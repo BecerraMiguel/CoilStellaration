@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 1.3 — 2026-11-26.
+> Documento vivo compartido entre Miguel y Claude. Versión 1.4 — 2026-12-01.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -33,9 +33,9 @@ Cada capa tiene valor por sí misma; no alcanzar la siguiente no invalida las an
 | Capa | Éxito | Evidencia medible |
 |---|---|---|
 | L1 Aprendizaje | Miguel puede explicar sin notas el problema de stage 2, las 4 métricas, el scoring y por qué fallan los baselines | Notas propias en `docs/notes/`, "test de Feynman" al cierre de cada fase registrado en BITACORA |
-| L2 Baseline reproducible | Baselines del paper reproducidos y evaluados con un harness propio | Resultados dentro de la variación entre seeds del paper (Tbl. 1–2); `make reproduce-baseline` funciona en una máquina limpia |
-| L3 Single-pass puro | Un modelo de **un solo forward pass sin física en el grafo** supera a todos los baselines publicados en el leaderboard | Fixed-shape: S medio y strict por encima de los baselines de Proxima (≈0.177 / ≈5.1 % en el board en vivo) **y** del baseline de círculos (6.6 % strict). Objetivo tentativo: S̄ ≥ 0.30 y strict ≥ 10 %; stretch: strict > 0 % en el estrato tight |
-| L4 Híbrido competitivo | Un enfoque aprendido + refinamiento, claramente etiquetado, competitivo con la mejor entrada híbrida (0.961 / 78.8 %) | S̄ ≥ 0.9 y strict ≥ 70 % en fixed-shape, con coste de inferencia reportado; idealmente igual calidad con menos cómputo por instancia |
+| L2 Baseline reproducible | Baselines del paper **y una receta pública pura fuerte** (MSE de arranque + pérdida física diferenciable, tipo `petro-popov`) reproducidos y evaluados con un harness propio | Baselines del paper dentro de la variación entre seeds (Tbl. 1–2); receta pública dentro de la variación que declara su ficha; `make reproduce-baseline` funciona en una máquina limpia |
+| L3 Single-pass puro con sustento físico (línea principal, D-018) | Un modelo de **un solo forward pass sin física en el grafo** que responde con evidencia a la pregunta del paper: ¿puede una red sustituir la optimización? Sus coilsets deben ser físicamente plausibles, no solo puntuar | (i) Mejora **medida** frente a la línea base pública pura reproducida por nosotros (misma metodología, ≥ 3 seeds, IC por bootstrap); (ii) análisis de fallos y de plausibilidad física por estrato, N_FP y métrica; (iii) se informa con honestidad aunque la mejora sea pequeña o nula. **Sin umbrales absolutos de ranking** (el leaderboard está saturado por híbridos) |
+| L4 Hueco puro–híbrido (opcional / trabajo futuro) | ~~Competir con los híbridos del leaderboard~~ (ya superado por terceros: ≥ 0.9 / ≥ 70 % lo cumplen muchos). Pasa a ser un estudio offline de cuánto refinamiento hace falta sobre la salida del modelo puro | Curva score vs. nº de pasos de refinamiento, por estrato y punto de partida; solo si hay tiempo tras L3 |
 | L5 Difusión pública | Repo público, informe técnico estilo arXiv y posts | Repo con CI verde y resultados reproducibles; informe en `docs/reports/final/`; contacto respetuoso con los autores |
 
 Los umbrales numéricos de L3/L4 son tentativos y se revisan en cada hito, porque el leaderboard se mueve.
@@ -110,7 +110,7 @@ Ordenadas por relación valor/riesgo. Cada una tiene un experimento barato que l
 
 El paper exige "un solo forward pass, sin optimización costosa en inferencia", pero el contrato real es solo "un `model.onnx` ≤ 50 MiB". Una entrada de terceros embebe retrieval + un optimizador Levenberg–Marquardt de ~150 pasos con `Loop` de ONNX (1.5–2.7 s/instancia en CPU) y logra 0.961 / 78.8 %. Cumple la letra del contrato y contradice el espíritu del paper. Es previsible que los organizadores aclaren las reglas.
 
-**Postura:** perseguir dos tracks, etiquetados sin ambigüedad en nombres de repos, model cards e informes.
+**Postura (actualizada en v1.4, D-018):** la **línea principal es el Track A**; el Track B (refinamiento, retrieval, híbridos) pasa a trabajo futuro y no se persigue como objetivo de ranking. Los resultados de ambos tipos, si los hay, se etiquetan sin ambigüedad en nombres de repos, model cards e informes.
 
 | Track | Definición operativa | Repos HF (propuesta) |
 |---|---|---|
@@ -212,9 +212,21 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] Sensibilidad: perturbar coilsets de referencia con ruido gaussiano en coeficientes y medir cuánto cae S. Da la **precisión objetivo** que necesita un modelo (¿error relativo 1e−2? ¿1e−3?).
 - [ ] Definir el **split de validación propio**: 5 % de las fronteras de train por hash, estratificado; el split oficial de evaluación queda como test y se usa con moderación.
 
-**Entregables.** `src/coilgen/data/{loading,tracks,splits}.py`; `notebooks/01_dataset_overview.ipynb`, `02_symmetries_gauge.ipynb`, `03_multimodality.ipynb`, `04_trivial_baselines.ipynb`, `05_sensitivity.ipynb`; `docs/reports/01_eda.md`; `configs/data.yaml`.
+**Bloque B — Estudio de los resultados públicos del leaderboard (añadido en v1.4, D-018).** Los 71+ envíos publican en `proxima-fusion/coilstellaration-bench-results` el score, las violaciones por métrica y el coilset predicho de **cada instancia del split de evaluación** (~1.6 GB; fijar la revisión del dataset). Se usan **solo para análisis**: nunca como datos de entrenamiento (son instancias del split de evaluación: sería fuga). Se cita siempre su origen.
 
-**Definition of Done.** Recuentos de tracks y estratos idénticos al paper; tabla de la escalera trivial con score por estrato; respuesta escrita (sí/no + evidencia) a cada pregunta de simetría; curva de sensibilidad; decisión registrada en BITACORA sobre A3 (canonicalizar o no).
+- [ ] Cargador perezoso (solo columnas de score y violaciones; sin `coilset_json`) y tabla maestra instancia × envío en `data/` (no versionada); revisión del dataset de resultados anotada.
+- [ ] **Dificultad real de cada instancia:** fracción de envíos que la resuelven (strict) y score medio; el "núcleo duro" que casi nadie resuelve. Relación con N_FP, N_C, estrato, los 4 requisitos y la geometría de la frontera.
+- [ ] **¿Reflejan los estratos la dificultad real?** (los estratos son terciles del error de campo de la referencia, no de lo que cuesta a los modelos). Comparar estrato vs. dificultad empírica.
+- [ ] **Taxonomía de fallos** por métrica y por familia de método: qué violación domina en cada caso y cuánto se correlacionan los fallos entre modelos.
+- [ ] **Clasificación de enfoques con procedencia:** a partir de las fichas públicas, etiquetar cada envío (puro de un solo paso / corrector o física en el grafo / optimizador en el grafo / retrieval); cada etiqueta con su fuente o marcada como "no verificada". Tabla `docs/reports/01b_public_results.md`.
+- [ ] **Hueco puro–híbrido:** en qué instancias aciertan los híbridos y fallan los puros; qué dicen sobre dónde falta física en un modelo de un solo paso.
+- [ ] **Curva calidad–coste** (strict/mean vs. tiempo y nº de parámetros) con el frente de Pareto y su evolución en el tiempo (capturas del leaderboard).
+- [ ] **Sensibilidad del ranking:** strict vs. mean, efecto del estrato `loose` y del baseline de círculos, IC por bootstrap sobre instancias; ¿el orden de los primeros puestos es estadísticamente robusto?
+- [ ] **Técnicas de los mejores modelos puros** (pérdida física, mezcla de fronteras, correctores...): resumir qué hace cada receta, con licencia y cita, y listar lo que **no** se ha probado (candidatas a nuestra aportación: A3, A4, A5, A6).
+
+**Entregables.** `src/coilgen/data/{loading,tracks,splits}.py`; `src/coilgen/analysis/public_results.py`; `notebooks/01_dataset_overview.ipynb`, `02_symmetries_gauge.ipynb`, `03_multimodality.ipynb`, `04_trivial_baselines.ipynb`, `05_sensitivity.ipynb`, `06_public_results.ipynb`; `docs/reports/01_eda.md`, `docs/reports/01b_public_results.md`; `configs/data.yaml`.
+
+**Definition of Done.** Recuentos de tracks y estratos idénticos al paper; tabla de la escalera trivial con score por estrato; respuesta escrita (sí/no + evidencia) a cada pregunta de simetría; curva de sensibilidad; decisión registrada en BITACORA sobre A3 (canonicalizar o no). **Bloque B:** tabla de enfoques con procedencia; respuesta escrita (con evidencia) a cada pregunta del bloque (dificultad real, validez de los estratos, taxonomía de fallos, hueco puro–híbrido, robustez del ranking); lista de técnicas aún no exploradas con su prioridad para la Fase 5–6.
 
 **Aprendizaje para Miguel.** Representación de Fourier de superficies y curvas (`FourierRZToroidalSurface`, `FourierXYZCoil` en la documentación de DESC); simetría de stellarator; qué significan físicamente d_CP, d_CC y κ (acceso, blanket, límites de HTS). Lectura: Kappel, Landreman & Malhotra (2024) sobre la longitud de escala del gradiente magnético y por qué ciertos plasmas exigen bobinas cercanas; secciones 2 y apéndices D–E del paper. Miguel hace él mismo al menos dos de los notebooks (01 y 05), con Claude como revisor.
 
@@ -245,7 +257,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 **Entregables.** `src/coilgen/eval/{harness,stats,cache}.py`, `src/coilgen/export/onnx.py`, `src/coilgen/training/`, `src/coilgen/models/baselines.py`, `scripts/{train,evaluate,export_onnx,submit}.py`, `configs/baselines/*.yaml`, `notebooks/06_baseline_diagnostics.ipynb`, `docs/reports/02_baselines.md`, tests de exportación.
 
-**Definition of Done.** S̄ y strict reproducidos dentro de ±2σ entre seeds del paper para al menos un modelo por track; score oficial del envío vs. local con diferencia < 0.005 en S̄; coste por instancia de DESC documentado; `dev-300` evaluable de principio a fin con un comando.
+**Definition of Done.** S̄ y strict reproducidos dentro de ±2σ entre seeds del paper para al menos un modelo por track; **reproducida con nuestro pipeline una receta pública pura fuerte** (MSE de arranque + pérdida física diferenciable) como línea base de referencia para L3; score oficial del envío vs. local con diferencia < 0.005 en S̄; coste por instancia de DESC documentado; `dev-300` evaluable de principio a fin con un comando.
 
 **Aprendizaje para Miguel.** JAX (transformaciones `jit`/`grad`/`vmap`, PRNG explícito) y Flax NNX; tutoriales de DESC sobre optimización de bobinas; cómo funciona REGCOIL (Landreman 2017) y por qué deja bobinas bien separadas pero cerca del plasma; ONNX y `onnxruntime`. Flujo de trabajo en cluster (SLURM, job arrays, entornos reproducibles). Miguel lanza él mismo los entrenamientos en el cluster y hace el envío.
 
@@ -347,7 +359,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 **Entregables.** `src/coilgen/training/{losses,loop,curriculum}.py`, `src/coilgen/models/`, `configs/track_a/*.yaml`, `notebooks/09_track_a_analysis.ipynb`, `docs/reports/05_track_a_v1.md`, repos HF `coilgen-a-*`.
 
-**Definition of Done.** En `val-full` y en el leaderboard, fixed-shape: S̄ y strict por encima de los mejores baselines de Proxima y del baseline de círculos, con intervalos de confianza que no se solapan (3 seeds). Tabla de ablations completa. Informe con análisis de fallos por estrato.
+**Definition of Done.** En `val-full`, fixed-shape: mejora **medida** (S̄, strict y violación mediana de error de campo) frente a la línea base pública pura reproducida en la Fase 2, con intervalos de confianza (3 seeds); el envío al leaderboard es opcional y solo informativo. Tabla de ablations completa. Informe con análisis de fallos y de plausibilidad física por estrato.
 
 **Aprendizaje para Miguel.** Physics-informed learning y aprendizaje auto-supervisado por objetivo; optimización con restricciones (penalización, Lagrangiano aumentado — el mismo método que usa DESC en el pipeline del dataset); optimización amortizada (Amos); buenas prácticas de experimentación (una variable por experimento, ablations, seeds). Miguel diseña y ejecuta él mismo al menos una ablation completa.
 
@@ -389,7 +401,9 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 ---
 
-### Fase 7 — Track B: retrieval y refinamiento híbrido
+### Fase 7 — Track B: retrieval y refinamiento híbrido (TRABAJO FUTURO, baja prioridad desde v1.4)
+
+> D-018: el leaderboard está saturado por híbridos (≥ 0.9 / ≥ 70 % lo cumplen muchos). Esta fase solo se aborda tras cerrar L3, y entonces como estudio offline (curva score vs. pasos de refinamiento sobre la salida del Track A), sin perseguir ranking.
 
 **Objetivo.** Un sistema aprendido + refinamiento competitivo con la mejor entrada híbrida, y la curva completa calidad vs. cómputo de inferencia.
 
@@ -610,6 +624,8 @@ Cada run registra: commit, config completo, revisión del dataset, seed, hardwar
 
 Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se revisa en cada hito.
 
+**Sin compromiso de horas semanales (Miguel, 2026-12-01):** las fechas son orientativas; mandan el orden de las fases y las puertas de decisión, y se avanza a medida que haya tiempo.
+
 **Recalibrado en v1.3 (2026-11-26):** M0 no se cerró en su fecha (faltaban CI, verificación de métricas, `docs/COMPUTE.md`, pregunta de reglas y lectura del paper). Se desplaza M0 al 2026-12-06 y todos los hitos siguientes **+2 semanas**. Las fechas originales quedan entre paréntesis. Se vuelve a calibrar cuando Miguel confirme sus horas semanales reales (§9).
 
 | Hito | Fecha tentativa | Contenido | Tag |
@@ -619,9 +635,9 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 | M2 | 2027-01-11 (2026-12-28) | Baselines reproducidos, harness, primer envío | `v0.2.0` |
 | M3 | 2027-01-24 (2027-01-10) | Revisión de literatura y síntesis | — |
 | M4 | 2027-02-14 (2027-01-31) | `coilgen.physics` validado contra DESC | `v0.3.0` |
-| M5 | 2027-03-21 (2027-03-07) | Track A v1 por encima de los baselines, enviado | `v0.4.0` |
+| M5 | 2027-03-21 (2027-03-07) | Track A v1 con mejora medida frente a la línea base pública pura | `v0.4.0` |
 | M6 | 2027-05-02 (2027-04-18) | Track A v2 (o informe negativo) | `v0.5.0` |
-| M7 | 2027-05-30 (2027-05-16) | Track B: curva calidad–cómputo (y envío si procede) | `v0.6.0` |
+| M7 | 2027-05-30 (2027-05-16) | (Opcional) estudio offline de refinamiento: curva calidad–cómputo | `v0.6.0` |
 | M8 | 2027-06-13 (2027-05-30) | Evaluación final congelada | `v1.0.0` |
 | M9 | 2027-07-04 (2027-06-20) | Informe, posts y contacto con autores | `v1.0.1` |
 
@@ -634,7 +650,7 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 | G3 | Mitad de la Fase 5 | El fine-tune con pérdida física mejora S̄ en `dev-300` de forma significativa | Sesión de diagnóstico con Fable; probar refinamiento offline para separar "pérdida" de "capacidad del modelo" |
 | G4 | Inicio de la Fase 6 | El oráculo best-of-K muestra margen sustancial | Saltar a la Fase 7 y reducir la 6 a destilación |
 | G5 | Inicio de la Fase 7 | Respuesta de los organizadores sobre reglas | Prohibido → estudio offline; permitido → envío etiquetado |
-| G6 | M5 y M7 | Revisión de alcance y calendario frente al leaderboard actual | Recalibrar los objetivos de L3/L4 |
+| G6 | M5 y M7 | Revisión de alcance y calendario frente al leaderboard actual | Recalibrar los objetivos de L3/L4. **Activado el 2026-12-01** (leaderboard saturado): resultado en D-018 |
 
 Punto de control permanente: en cada hito se captura el leaderboard y se releen las reglas del Space.
 
@@ -717,7 +733,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - **Al cerrar una fase:** se comprueba la Definition of Done punto por punto, se escribe el informe de fase, Miguel hace su test de Feynman, y se revisan las fases siguientes a la luz de lo aprendido.
 - **Cambios de plan:** cualquier cambio de alcance, orden u objetivos se anota en el registro de cambios de abajo con fecha y motivo, y la decisión razonada va a la BITACORA. No se borran tareas: se marcan como `~~descartada~~` con el motivo.
 - **Hipótesis:** cuando un "(a verificar)" se confirma o se refuta, se actualiza el texto y se enlaza la evidencia.
-- **Fase activa actual:** Fase 0.
+- **Fase activa actual:** Fase 0 cerrada con tareas diferidas (ver BITACORA, Entrada 7); siguiente: Fase 1.
 
 ---
 
@@ -729,3 +745,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-11-12 | 1.1 | Estrategia de cómputo en tres niveles: local (desarrollo), Colab (prototipos), GPUs del grupo de la universidad (recurso principal); cloud de pago solo como respaldo. Tareas de cluster añadidas a las fases 0 y 2 | Claude (Fable) + Miguel |
 | 2026-11-12 | 1.2 | Hallazgo del setup: la CPU local no tiene AVX y JAX/DESC no corren en local. Todo lo que use JAX pasa a Colab o al cluster (fase 0, riesgos, tabla de §6.1) | Claude (Opus) + Miguel |
 | 2026-11-26 | 1.3 | Segundo PC (Ryzen, con AVX) en §6.1 y en la Fase 0 (D-013); casillas de la Fase 0 actualizadas con sus commits; `check_env.py` y CI hechos; primera medida del coste de DESC; calendario recalibrado +2 semanas (M0 → 2026-12-06); supuesto 2 parcialmente verificado | Claude (Sonnet) + Miguel |
+| 2026-12-01 | 1.4 | Revisión estratégica (G6 adelantado, D-018): se ignora el ranking del leaderboard (saturado); Track A (un solo pase, con sustento físico) como línea principal; L3 pasa a ser relativo a una línea base pública pura reproducida; L4 y Fase 7 (híbridos) pasan a trabajo futuro; Fase 1 ampliada con el estudio de los resultados públicos del leaderboard (bloque B); Fase 2 reproduce también una receta pública pura fuerte; sin compromiso de horas semanales | Claude (Sonnet) + Miguel |

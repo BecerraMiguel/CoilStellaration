@@ -458,3 +458,67 @@ cita en la Entrada 7).
 
 ### Modelo(s) de Claude usados
 - Sonnet 5.5 (sesión principal en el PC Ryzen; sin subagentes).
+
+---
+
+## Entrada 7 — 2026-12-01 — Revisión estratégica (G6) y cierre de la Fase 0
+
+**Fecha:** 2026-12-01
+**Sesión / Fase:** sesión 4, cierre de la Fase 0 y paso a la Fase 1
+**Commits:** `72f161f` docs: leaderboard snapshot 2026-11-26, phase 0 status, journal entry 6 (commit de la
+bitácora de la Entrada 6); más el commit que añade esta entrada, ROADMAP v1.4, la captura del
+2026-12-01 y los cambios de `CLAUDE.md` (su hash se cita en la Entrada 8).
+
+### Qué se hizo
+- **Estado del leaderboard al 2026-12-01** (71 envíos; captura `docs/reports/leaderboard_snapshots/2026-12-01.md`,
+  revisión de resultados `2ef1e7b`). fixed_shape: máximo 1.000 strict; variable_shape: 0.996
+  (`a-hernandez/coilstellaration-net-lm`, ~0.6 s/instancia).
+- **Lectura de fichas públicas** de modelos clave para clasificar enfoques (solo 3 de ~20 leídas;
+  no es exhaustivo):
+  - `petro-popov/...-direct-phys-resmlp`: ResMLP puro (Loop = 0, ~1.8 ms), MSE de arranque (3,000 pasos) + pérdida
+    física diferenciable (Biot–Savart + hinge de las 4 métricas con margen del 5 %), *boundary mixup*; ~7 min en una
+    CPU de portátil. Strict 0.22, media 0.38 (tight ≈ 0).
+  - `phanerozoic/coilstellaration-direct`: MLP residual puro (`model.onnx`, `variable.onnx`) y variantes con
+    una red "correctora" que lee el error de campo y las distancias de la primera predicción
+    (`corrected*.onnx`); entrenadas con un modelo diferenciable de las métricas y mezcla de fronteras. Strict
+    ~0.44–0.49 (puro, ~1 ms) y 0.62–0.72 (con corrector, 60–270 ms). Que las variantes lentas sean las
+    correctoras es una deducción por latencia, no confirmada.
+  - `Oursdesvosges/...-phys-resnet-loopfree-fixed`: "Loop = 0" pero con 20 etapas de Lagrangiano aumentado
+    desenrolladas dentro del grafo (física en el grafo): strict 0.90. Que un grafo no tenga bucles **no** lo hace
+    un solo pase en nuestro sentido (Track B).
+- **Hallazgo:** los resultados por instancia de todos los envíos (score, violaciones por métrica, coilset predicho)
+  son públicos (71 ficheros parquet, 1.6 GB). Base única de análisis; **nunca** para entrenar (instancias del
+  split de evaluación).
+- **ROADMAP v1.4** (ver D-018): Track A como línea principal, objetivos relativos, bloque B del EDA con el
+  estudio de los resultados públicos, receta pública pura reproducida en la Fase 2, Fase 7 (híbridos) como trabajo
+  futuro, sin compromiso de horas semanales. `CLAUDE.md` actualizado.
+- **MCP de Colab:** Miguel cree que está conectado, pero **no lo está**: `claude mcp list` solo muestra Claude Docs,
+  Picsart, Notion (sin autenticar), Google Drive, Gmail y Google Calendar. Existe un MCP oficial de Google
+  (anunciado el 2026-03-17): servidor local `uvx git+https://github.com/googlecolab/colab-mcp` que se conecta a un
+  cuaderno abierto en el navegador, y un endpoint alojado `https://colaboratory.googleapis.com/mcp` (autenticación de
+  Google Cloud) con herramientas `create_runtime`, `execute_code`, `list_runtime_specs`, etc. (`execute_code`
+  se corta a los 600 s pero el código sigue ejecutándose). Los detalles de instalación y los límites del plan
+  gratuito no están documentados en esas páginas; pendiente de verificar antes de instalar (ver Próximos pasos).
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-018 | **Se ignora el ranking del leaderboard. Línea principal: Track A** (un solo forward pass, sin física en el grafo, con sustento físico), que responde a la pregunta del paper (¿puede una red sustituir la optimización?). Refinamiento, retrieval e híbridos pasan a **trabajo futuro**. El EDA (Fase 1) se amplía con el estudio de los 71+ resultados públicos (bloque B, solo análisis). L3 pasa a ser **relativo** a una línea base pública pura que reproducimos nosotros; L4 y la Fase 7 quedan como opcionales. | El leaderboard está saturado por híbridos (~100 % strict en 3 semanas); competir por ranking ya no aporta, mientras que la pregunta del paper sigue abierta (lo mejor conocido de un solo paso ronda ~0.45 strict y ~0.1 en tight). A un empleador de fusión + IA le aporta más criterio, análisis honesto y una pregunta bien elegida. Decisión de Miguel. | Perseguir la frontera de Pareto con refinamiento aprendido (opción B: terreno ocupado por híbridos); ir más allá del benchmark (opción D: se deja abierta como extensión futura). |
+
+### Estado de la Fase 0 (cierre)
+- **Cumplido:** entorno reproducible y CI verde, `check_env.py` (S = 1), scoring de baseline en local, captura del leaderboard,
+  repo público, README/CLAUDE/BITACORA/ROADMAP, cuentas de GitHub/HF/W&B, paper leído.
+- **Diferido por decisión de Miguel:** `docs/COMPUTE.md` (acceso al cluster, aún sin acceso; se usa Colab), pregunta de
+  reglas a los organizadores, notebook de Colab (D-017), ejercicio de Biot–Savart.
+- **Pendiente de la Definition of Done:** el "test de Feynman" (Miguel explica en 5 minutos, sin notas, qué entra y qué
+  sale del modelo y cómo se puntúa); se registra en la bitácora cuando lo haga.
+
+### Próximos pasos
+- [ ] **Colab autónomo:** decidir y verificar la vía (servidor local con navegador vs. endpoint alojado), instalar con
+  autorización de Miguel, definir permisos y reglas (sin secretos en Colab; solo datos públicos; tokens de HF/W&B en
+  los secretos de Colab que configura Miguel).
+- [ ] Fase 1 (EDA): bloque A (dataset) y bloque B (resultados públicos).
+- [ ] Test de Feynman de la Fase 0 (Miguel).
+
+### Modelo(s) de Claude usados
+- Sonnet 5.5 (sesión principal en el PC Ryzen); un subagente de lectura web (`web-fetch`) para las páginas de Colab MCP.

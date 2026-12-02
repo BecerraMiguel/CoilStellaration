@@ -10,6 +10,14 @@ Owner: Miguel Becerra (Spanish-speaking; goal: professional fusion+AI portfolio,
 The codebase is nearly empty (scaffolding + upstream submodule); most of this file is context.
 Status and plan live in `docs/ROADMAP.md`; the running journal in `docs/BITACORA.md` (both Spanish).
 
+**Strategy since 2026-12-01 (D-018):** the leaderboard is saturated by hybrids (in-graph optimizers reach
+~100% strict), so rank is NOT a goal. Main line = **Track A**: a pure single-forward-pass model with
+physical grounding (answers the paper's question: can a network replace the optimization?). Refinement/
+retrieval/hybrids are future work. Phase 1 (EDA) also studies the 71+ public leaderboard results
+(per-instance scores, violations, predicted coilsets in `proxima-fusion/coilstellaration-bench-results`):
+use them ONLY for analysis, never as training data (they are eval-split instances: leakage) and always
+cite their origin. No weekly-hours commitment from Miguel: work as time allows; phase order and gates rule.
+
 ## What CoilStellaration is
 
 Second step after ConStellaration (NeurIPS 2025: ~158k quasi-isodynamic (QI) plasma boundaries +
@@ -121,7 +129,7 @@ The board moved fast; the 2026-11-12 numbers above are history. Regenerate with
 - variable_shape: top strict 0.947 / mean 0.971 (`wolfoftizirane/...-screened-projection`, ~0.46 s).
 - **Fast entries (~0-1 ms, likely no in-graph optimizer)**: `phanerozoic/coilstellaration-direct`
   fixed strict 0.44-0.49 / mean 0.68-0.74; `petro-popov/...-direct-phys-resmlp` 0.22 / 0.38. The
-  ROADMAP L3 targets (S>=0.30, strict>=10%) are already beaten by others: strategy review pending (G6).
+  old ROADMAP L3 targets (S>=0.30, strict>=10%) were already beaten by others; resolved by the G6 review (D-018, ROADMAP v1.4).
 - Results do not record pure vs. hybrid; Proxima's own baselines are not in the results dataset.
 
 ## Repository layout
