@@ -29,6 +29,9 @@ dev = [
   "pandas",
   "pyarrow",
   "datasets",
+  "onnx<1.23",
+  "markdown>=3.11.4",
+  "weasyprint>=70.0",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -36,6 +39,13 @@ packages = ["src/coilgen"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+  "network: needs the Hugging Face dataset (cache or download); opt in with -m network",
+  "slow: takes more than a few seconds",
+  "desc: runs the DESC metric evaluation (~4 GB RAM)",
+]
+addopts = "-m 'not network and not desc'"
 
 [tool.ruff]
 line-length = 100
