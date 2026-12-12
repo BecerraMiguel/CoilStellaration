@@ -1,0 +1,29 @@
+# Pinned Hugging Face revisions used by coilgen (Phase 1 EDA onwards).
+# Read by `coilgen.data.config.load_data_config()`. Changing a revision is a deliberate,
+# logged decision (docs/BITACORA.md): every number in docs/reports/ depends on these.
+
+coilstellaration:
+  repo: proxima-fusion/coilstellaration
+  # Same revision upstream pins in data_utils.COILSTELLARATION_REPO_REVISION.
+  revision: f505cc890ff2f5cf24a6d68f4b5156d0a3fecb5c
+  subsets_used: [results, coilsets, requirements]   # never `metrics` (213 GB)
+
+constellaration:
+  repo: proxima-fusion/constellaration
+  # Same revision upstream pins in data_utils.CONSTELLARATION_REPO_REVISION.
+  revision: 3346beff09e2e57f2b568d49e08e899c82900367
+  subsets_used: [default]          # boundaries (r_cos, z_sin, ...) and desc_equilibrium ids
+
+bench_results:
+  repo: proxima-fusion/coilstellaration-bench-results
+  # Public per-instance leaderboard results (eval split). ANALYSIS ONLY: never used for
+  # training or for tuning anything that will be trained (eval-split leakage).
+  revision: 2ef1e7b228e0a4dd7de1912e8995507f938d6d49   # 2026-12-01 19:10 UTC, 71 submissions
+
+# Own validation split (coilgen.data.splits): 5 % of TRAIN boundaries, chosen by hash,
+# stratified by (N_FP, has fixed_shape rows). The index file is versioned.
+validation_split:
+  version: v1
+  fraction: 0.05
+  salt: coilgen-val-v1
+  index_file: configs/splits/val_boundaries_v1.txt
