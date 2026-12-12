@@ -1,0 +1,161 @@
+# Classification of the public leaderboard submissions (Phase 1, block B).
+# Source of results: proxima-fusion/coilstellaration-bench-results@2ef1e7b (configs/data.yaml).
+# Each rule matches submissions by `model` (and optionally a commit prefix and/or ONNX stem prefix);
+# the first matching rule wins. Evidence: model card (README.md downloaded at the submitted commit,
+# cached in data/public_results/cards/) and static inspection of the submitted ONNX graph
+# (scripts/fase1/public_results.py -> data/public_results/onnx_inspection.csv).
+#
+# family:   short method family (used for colours/aggregation)
+# pure:     true = one fixed-depth network (or closed-form formula) with NO physics evaluation and NO
+#           embedded training data in the graph = compatible with our Track A definition (D-018).
+# verified: "card+onnx" (card describes it and the graph structure agrees), "paper+onnx" (described
+#           in the paper, graph agrees), "onnx" (only the graph; card missing at that commit),
+#           "card" (only the card), "no verificada".
+
+rules:
+  - model: proxima-fusion/coilstellaration-models
+    family: paper_baseline_mse
+    pure: true
+    verified: paper+onnx
+    method: "Paper baselines (MLP/ResMLP/PerCoil/Masked, single and ensemble; 3 seeds each), supervised MSE on spectrally scaled coefficients; 109-564 ONNX nodes, 0 Loop"
+    source: "arXiv:2611.12689 (baselines section); HF proxima-fusion/coilstellaration-models@6bafa33 (README is a 21-byte stub; per-model JSON configs in the repo)"
+
+  - model: petro-popov/coilstellaration-mlp-v1
+    family: pure_supervised
+    pure: true
+    verified: card+onnx
+    method: "Upstream 4-layer MLP retrained (4,000 steps, MSE), exported with upstream script; 125 nodes, 0 Loop"
+    source: "petro-popov/coilstellaration-mlp-v1@7796552 README"
+
+  - model: petro-popov/coilstellaration-direct-phys-resmlp
+    family: pure_physics_loss
+    pure: true
+    verified: card+onnx
+    method: "6-layer pre-norm ResMLP (3.2 M params); MSE warm start (3,000 steps) then differentiable JAX physics loss log1p(v_i/alpha_i) (Biot-Savart field error, 48-pt curvature, clearances, 5 % margin), w_mse 1->0.05, w_phys 0.5->2.5, boundary mixup; ~7 min on a laptop CPU; 230 nodes, 0 Loop"
+    source: "petro-popov/coilstellaration-direct-phys-resmlp@4527437 README"
+
+  - model: mart1401/pinn-resmlp-coilstellaration
+    commit: 3f4e9a6
+    family: optimizer_loop
+    pure: false
+    verified: card+onnx
+    method: "PINN-ResMLP warm start (order 4) + analytic Gauss-Newton/LM on Biot-Savart residuals in ONNX Loop (order 6); 3 Loop. Card reports local checks on eval-split instances (30 rows)"
+    source: "mart1401/pinn-resmlp-coilstellaration@3f4e9a6 README"
+
+  - model: mart1401/pinn-resmlp-coilstellaration
+    family: pure_supervised
+    pure: true
+    verified: card+onnx
+    method: "4-layer pre-norm ResMLP, Fourier order 4, supervised + Sobolev H2 smoothness and curvature barrier fine-tune (no field-error loss); 192 nodes, 0 Loop"
+    source: "mart1401/pinn-resmlp-coilstellaration@095123f README (b055090: identical card)"
+
+  - model: phanerozoic/coilstellaration-circle-baseline
+    onnx: model
+    family: trivial_geometry
+    pure: true
+    verified: card+onnx
+    method: "No learning: planar circles of radius 0.3 R0 on the midplane circle R0, equal currents; 44 nodes"
+    source: "phanerozoic/coilstellaration-circle-baseline@77e1917 README + make_circle_onnx.py"
+
+  - model: phanerozoic/coilstellaration-circle-baseline
+    onnx: clearance
+    family: heuristic_geometry
+    pure: false
+    verified: card+onnx
+    method: "No learning: circles centred on each plasma cross-section, radius from the d_CP target (x1.03) and enlarged up to 0.45 R0 if d_CC allows; evaluates boundary geometry in the graph (235 nodes)"
+    source: "phanerozoic/coilstellaration-circle-baseline@77e1917 README"
+
+  - model: phanerozoic/coilstellaration-direct
+    onnx: corrected
+    family: corrector_physics
+    pure: false
+    verified: onnx
+    method: "Residual MLP + corrector network that reads the field error and clearances (and, for corrected_variable, penalty gradients) of the first coilset; physics evaluated once in the graph, no Loop (1,203-36,524 nodes)"
+    source: "phanerozoic/coilstellaration-direct@44c12b3 README (HEAD); no README at earlier commits -> description of earlier revisions inferred from HEAD card + ONNX"
+
+  - model: phanerozoic/coilstellaration-direct
+    family: pure_physics_loss
+    pure: true
+    verified: onnx
+    method: "Residual MLP (fixed: model.onnx; 17 shapes: variable.onnx) trained on the 4 requirements via a differentiable model of the metrics, with boundaries blended from pairs of training boundaries; 79-97 nodes, 0 Loop"
+    source: "phanerozoic/coilstellaration-direct@44c12b3 README (HEAD); purity verified from ONNX at each submitted commit; training recipe of earlier revisions not verified"
+
+  - model: phanerozoic/coilstellaration-coil-optimizer
+    commit: c9e5be9
+    family: optimizer_unrolled
+    pure: false
+    verified: card+onnx
+    method: "Proxima per-coil ensemble seed + 16 LM steps on analytic Jacobians (unrolled, 0 Loop, 14,511 nodes) + planar-circle fallback"
+    source: "phanerozoic/coilstellaration-coil-optimizer@c9e5be9 README"
+
+  - model: phanerozoic/coilstellaration-coil-optimizer
+    onnx: variable
+    family: optimizer_loop
+    pure: false
+    verified: card+onnx
+    method: "Per-shape LM optimizer under If nodes (17 shapes), seeded by the per-coil ensemble only (no training coilsets); 34 Loop, 17 If"
+    source: "phanerozoic/coilstellaration-coil-optimizer@be28d2e README (variable_shape section)"
+
+  - model: phanerozoic/coilstellaration-coil-optimizer
+    commit: eefb878
+    family: optimizer_loop
+    pure: false
+    verified: onnx
+    method: "Per-coil ensemble seed + LM in ONNX Loop (1 Loop, no coilset database)"
+    source: "phanerozoic/coilstellaration-coil-optimizer@eefb878 README + ONNX"
+
+  - model: phanerozoic/coilstellaration-coil-optimizer
+    family: optimizer_retrieval
+    pure: false
+    verified: card+onnx
+    method: "Retrieval of training coilsets (all 53,206 fixed-shape coilsets in fp16: ONNX initializer (53206, 225)) + per-coil ensemble seed + multi-start LM in ONNX Loop + planar circles"
+    source: "phanerozoic/coilstellaration-coil-optimizer@be28d2e README; ONNX at f386d7f/3a379d1/5c1d406"
+
+  - model: Oursdesvosges/coilstellaration-coil-optimizer
+    family: optimizer_retrieval
+    pure: false
+    verified: card+onnx
+    method: "Fork of the phanerozoic optimizer: train-split coilset database (53,206 rows at 3e65871; 17,375-row per-shape DB at 7741a89) + per-coil ensemble prior + multi-start LM with CG solves"
+    source: "Oursdesvosges/coilstellaration-coil-optimizer@3e65871 and @7741a89 README"
+
+  - model: Oursdesvosges/coilstellaration-phys-resnet-loopfree
+    family: physics_unrolled
+    pure: false
+    verified: card+onnx
+    method: "FiLM PhysResNet with differentiable corrector stages + neural-REGCOIL / conformal-atlas warm starts + unrolled Gauss-Newton (6 steps, a7dac8f; If-gated, b567ab4) or 20 unrolled augmented-Lagrangian stages (aa5424a, 69b032d, 98d0373); Loop = 0 but physics in the graph"
+    source: "Oursdesvosges/coilstellaration-phys-resnet-loopfree-{fixed,universal} README at each commit"
+
+  - model: Oursdesvosges/coilstellaration-phys-resnet-lm
+    family: optimizer_loop
+    pure: false
+    verified: card+onnx
+    method: "PhysResNet + neural-REGCOIL warm start + augmented-Lagrangian solver in ONNX Loop (+ dual-FISTA minimum-displacement repair in v5)"
+    source: "Oursdesvosges/coilstellaration-phys-resnet-lm-{fixed,universal} README at each commit"
+
+  - model: a-hernandez/coilstellaration-net-lm
+    family: optimizer_loop
+    pure: false
+    verified: card+onnx
+    method: "Per-coil network (ported from upstream, retrained on train) + LM in ONNX Loop with early stop on the scorer's grids (+ circle shortcut at ad864c5)"
+    source: "a-hernandez/coilstellaration-net-lm README at each commit"
+
+  - model: wolfoftizirane/Coilstellaration-screened-projection
+    family: optimizer_loop
+    pure: false
+    verified: card+onnx
+    method: "Residual MLPs + LM corrector + compatibility projection (QP by ADMM) with screening on worst field nodes; 340 Loop"
+    source: "wolfoftizirane/Coilstellaration-screened-projection@3d4b5da README"
+
+  - model: wolfoftizirane/Coilstellaration-resmlp-lm
+    family: optimizer_loop
+    pure: false
+    verified: card+onnx
+    method: "Residual MLP + LM corrector in the graph (+ minimum-displacement repair step in the -repair version)"
+    source: "wolfoftizirane/Coilstellaration-resmlp-lm-fixed@4c97a6d, -repair-fixed@e46f0dd README"
+
+  - model: Carbon787/coilstellaration-flow
+    family: generative_plus_optimizer
+    pure: false
+    verified: card+onnx
+    method: "Conditional flow matching (16 Euler steps, 2 fixed latent draws) proposes starts; LM loops adapted from a-hernandez refine them; retry rule on a physics check"
+    source: "Carbon787/coilstellaration-flow-lm-{two-start,retry-2,retry-3} README"
