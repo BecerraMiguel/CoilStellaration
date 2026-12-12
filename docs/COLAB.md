@@ -253,9 +253,17 @@ ya trae JAX 0.11.1 con GPU, útil para prototipos sin dependencias del repo.
   mientras el proyecto no tenga facturación ni recursos, el alcance práctico es mínimo. Revoca con
   el comando de la sección 3 si ya no se usan.
 
-## 8. Permisos propuestos (`permissions.allow`)
+## 8. Permisos (`permissions.allow`)
 
-Todas las herramientas del MCP salvo `delete_runtime`, que sigue pidiendo confirmación:
+**Aplicado el 2026-12-12 (decisión de Miguel, ámbito usuario `~/.claude/settings.json` del PC
+Ryzen):** `mcp__colab` (todas las herramientas, **incluida** `delete_runtime`) y los subcomandos
+`status`, `runtimes`, `specs`, `subscription`, `create`, `delete`, `exec`, `put`, `get` y `job` del
+helper (forma `Bash(python3 scripts/colab/colab_mcp.py <sub>:*)`). Siguen pidiendo confirmación
+`login`, `register`, `call` y `headers`. La regla de conducta no cambia: borrar solo runtimes creados
+por nosotros. Claude Code no deja que el agente edite sus propios permisos: los añadió Miguel con
+`!` en el prompt. En otro PC hay que repetirlo.
+
+Propuesta original (más conservadora): todas las herramientas del MCP salvo `delete_runtime`:
 
 ```json
 {

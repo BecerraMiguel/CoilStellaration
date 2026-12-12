@@ -726,8 +726,10 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
   inactivo con el PC despierto). El de la Fase 1 se reanudó el 12-12 y la cerró (Entrada 8).
 
 ### Próximos pasos
-- [ ] Miguel: aprobar (o no) las reglas de permisos de Colab de `docs/COLAB.md` §8, sin
-  `delete_runtime`.
+- [x] Miguel: aprobar las reglas de permisos de Colab. **Hecho el 2026-12-12**: Miguel decidió permitir
+  **todas** las herramientas (incluida `delete_runtime`) y los subcomandos de runtimes del helper; las
+  añadió él a `~/.claude/settings.json` (Claude Code impide que el agente edite sus propios permisos).
+  Verificado: `get_subscription` y `list_runtimes` sin confirmación. Detalle en `docs/COLAB.md` §8.
 - [ ] Medir cuánto vive un runtime inactivo con el PC despierto (`docs/COLAB.md` §10).
 - [ ] Miguel: leer `docs/reports/01_fase1_informe.pdf`, reproducir un script y hacer el test de
   Feynman de la Fase 1; pendientes de la Fase 0 (`docs/COMPUTE.md`, pregunta a los organizadores).
