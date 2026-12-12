@@ -332,7 +332,7 @@ def main() -> int:
             ladder(df, results)
         else:
             fn(df)
-    OUT.write_text(json.dumps(NUM, indent=1, default=float))
+    OUT.write_text(json.dumps(NUM, indent=1, default=float) + "\n")
     print(f"wrote {OUT}")
     return 0
 

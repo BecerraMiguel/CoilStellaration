@@ -717,6 +717,7 @@ def main() -> int:
     own_split(df)
     OUT.write_text(
         json.dumps(NUM, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))
+        + "\n"
     )
     print(f"\nwrote {OUT} in {time.perf_counter() - t0:.0f}s")
     return 0
