@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 1.4 — 2026-12-01.
+> Documento vivo compartido entre Miguel y Claude. Versión 1.5 — 2026-12-12.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -198,37 +198,41 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 **Por qué importa.** Varias apuestas (A3, A4, A6, A7) se validan o descartan aquí con coste casi nulo, y la escalera de baselines triviales es la vara de medir honesta del resto del proyecto.
 
-**Tareas**
+**Tareas** (estado al 2026-12-12; detalle en `docs/reports/01_eda.md`, `01b_public_results.md`, `01_fase1_informe.pdf` y BITACORA, Entrada 8)
 
-- [ ] Descargar el subset `results` (0.3 GB) y `requirements`; fijar la revisión de HF (commit hash) en `configs/data.yaml`. No descargar `metrics` (213 GB).
-- [ ] Loader `coilgen.data` que une con las fronteras de `proxima-fusion/constellaration` por `constellaration_boundary_id` y cachea en parquet/npz local.
-- [ ] Reconstruir exactamente los tracks: fixed (53,206 / 2,771) y variable (155,850 / 8,058) y los estratos tight/medium/loose (umbrales 0.31 % y 1.25 %). Los recuentos deben coincidir con el paper.
-- [ ] Documentar convenciones: layout de coeficientes `[sin N..sin 1, const, cos 1..cos N]`, simetría de periodo y de stellarator, normalización R = 1 m y B₀ = 1 T, definición del radio menor `a`.
-- [ ] Distribuciones y correlaciones de las 4 métricas y de los requisitos por N_FP, N_C y estrato; reproducir cualitativamente Fig. 3–4 del paper.
-- [ ] **Simetrías gauge:** ¿orden de bobinas canónico (ángulo toroidal)? ¿origen de `t` consistente? ¿orientación consistente? ¿corrientes iguales dentro de un coilset? Cuantificar.
-- [ ] **Multimodalidad real:** para fronteras con varios coilsets, distancia geométrica entre ellos en función de la distancia entre sus requisitos. ¿Requisitos parecidos ⇒ bobinas parecidas?
-- [ ] Espectro de Fourier: energía por modo de fronteras y bobinas; motivar (o cuestionar) el escalado espectral 1.2^q de los baselines.
-- [ ] **Escalera de baselines triviales** sobre un subconjunto estratificado del split de validación propio: círculos planos (réplica de la entrada de terceros), coilset medio del train, vecino más próximo en (frontera, requisitos), coilset REGCOIL de la misma muestra. Score por estrato de cada uno.
-- [ ] Sensibilidad: perturbar coilsets de referencia con ruido gaussiano en coeficientes y medir cuánto cae S. Da la **precisión objetivo** que necesita un modelo (¿error relativo 1e−2? ¿1e−3?).
-- [ ] Definir el **split de validación propio**: 5 % de las fronteras de train por hash, estratificado; el split oficial de evaluación queda como test y se usa con moderación.
+- [x] Descargar el subset `results` (0.3 GB) y `requirements`; fijar la revisión de HF (commit hash) en `configs/data.yaml`. No descargar `metrics` (213 GB). (`configs/data.yaml`: coilstellaration `f505cc8`, constellaration `3346bef`, resultados `2ef1e7b`; también `coilsets` decodificado a `data/coilsets/`)
+- [x] Loader `coilgen.data` que une con las fronteras de `proxima-fusion/constellaration` por `constellaration_boundary_id` y cachea en parquet/npz local. (`src/coilgen/data/`, `data/boundaries.parquet`, `scripts/fase1/build_caches.py`)
+- [x] Reconstruir exactamente los tracks: fixed (53,206 / 2,771) y variable (155,850 / 8,058) y los estratos tight/medium/loose (umbrales 0.31 % y 1.25 %). Los recuentos deben coincidir con el paper. (coinciden; `tests/test_data_network.py`; discrepancias resueltas en `01_eda.md` §A1)
+- [x] Documentar convenciones: layout de coeficientes `[sin N..sin 1, const, cos 1..cos N]`, simetría de periodo y de stellarator, normalización R = 1 m y B₀ = 1 T, definición del radio menor `a`. (`01_eda.md` §A2; imágenes simétricas testadas contra DESC en `tests/test_curves.py`)
+- [x] Distribuciones y correlaciones de las 4 métricas y de los requisitos por N_FP, N_C y estrato; reproducir cualitativamente Fig. 3–4 del paper. (`01_eda.md` §A2, figuras `a2_*`)
+- [x] **Simetrías gauge:** ¿orden de bobinas canónico (ángulo toroidal)? ¿origen de `t` consistente? ¿orientación consistente? ¿corrientes iguales dentro de un coilset? Cuantificar. (`01_eda.md` §A3; orden y orientación sí, origen de `t` no, corrientes no; escala de corriente exactamente invariante con DESC; desplazar `t` NO es invariante para el evaluador)
+- [x] **Multimodalidad real:** para fronteras con varios coilsets, distancia geométrica entre ellos en función de la distancia entre sus requisitos. ¿Requisitos parecidos ⇒ bobinas parecidas? (`01_eda.md` §A4: solo en parte; 0.59 a con requisitos casi iguales; con DESC, la media de dos soluciones con requisitos casi idénticos es strict en 1/60)
+- [x] Espectro de Fourier: energía por modo de fronteras y bobinas; motivar (o cuestionar) el escalado espectral 1.2^q de los baselines. (`01_eda.md` §A5: los datos caen ~1.7×/modo)
+- [x] **Escalera de baselines triviales** sobre un subconjunto estratificado del split de validación propio: círculos planos (réplica de la entrada de terceros), coilset medio del train, vecino más próximo en (frontera, requisitos), coilset REGCOIL de la misma muestra. Score por estrato de cada uno. (`01_eda.md` §A6; 120 instancias con DESC + REGCOIL y retrieval de la misma frontera sin DESC: todo lo trivial S̄ ≤ 0.12 y 0 strict en tight/medium)
+- [x] Sensibilidad: perturbar coilsets de referencia con ruido gaussiano en coeficientes y medir cuánto cae S. Da la **precisión objetivo** que necesita un modelo (¿error relativo 1e−2? ¿1e−3?). (`01_eda.md` §A7; 24 instancias, 264 evaluaciones: S ≈ 0.9 tolera ~1.5 mm de error RMS a R = 1 m, pero el strict se pierde con 0.05–0.5 mm ⇒ apuntar dentro con ~2 % de margen)
+- [x] Definir el **split de validación propio**: 5 % de las fronteras de train por hash, estratificado; el split oficial de evaluación queda como test y se usa con moderación. (`configs/splits/val_boundaries_v1.txt`, 690 fronteras; `src/coilgen/data/splits.py`)
 
 **Bloque B — Estudio de los resultados públicos del leaderboard (añadido en v1.4, D-018).** Los 71+ envíos publican en `proxima-fusion/coilstellaration-bench-results` el score, las violaciones por métrica y el coilset predicho de **cada instancia del split de evaluación** (~1.6 GB; fijar la revisión del dataset). Se usan **solo para análisis**: nunca como datos de entrenamiento (son instancias del split de evaluación: sería fuga). Se cita siempre su origen.
 
-- [ ] Cargador perezoso (solo columnas de score y violaciones; sin `coilset_json`) y tabla maestra instancia × envío en `data/` (no versionada); revisión del dataset de resultados anotada.
-- [ ] **Dificultad real de cada instancia:** fracción de envíos que la resuelven (strict) y score medio; el "núcleo duro" que casi nadie resuelve. Relación con N_FP, N_C, estrato, los 4 requisitos y la geometría de la frontera.
-- [ ] **¿Reflejan los estratos la dificultad real?** (los estratos son terciles del error de campo de la referencia, no de lo que cuesta a los modelos). Comparar estrato vs. dificultad empírica.
-- [ ] **Taxonomía de fallos** por métrica y por familia de método: qué violación domina en cada caso y cuánto se correlacionan los fallos entre modelos.
-- [ ] **Clasificación de enfoques con procedencia:** a partir de las fichas públicas, etiquetar cada envío (puro de un solo paso / corrector o física en el grafo / optimizador en el grafo / retrieval); cada etiqueta con su fuente o marcada como "no verificada". Tabla `docs/reports/01b_public_results.md`.
-- [ ] **Hueco puro–híbrido:** en qué instancias aciertan los híbridos y fallan los puros; qué dicen sobre dónde falta física en un modelo de un solo paso.
-- [ ] **Curva calidad–coste** (strict/mean vs. tiempo y nº de parámetros) con el frente de Pareto y su evolución en el tiempo (capturas del leaderboard).
-- [ ] **Sensibilidad del ranking:** strict vs. mean, efecto del estrato `loose` y del baseline de círculos, IC por bootstrap sobre instancias; ¿el orden de los primeros puestos es estadísticamente robusto?
-- [ ] **Técnicas de los mejores modelos puros** (pérdida física, mezcla de fronteras, correctores...): resumir qué hace cada receta, con licencia y cita, y listar lo que **no** se ha probado (candidatas a nuestra aportación: A3, A4, A5, A6).
+- [x] Cargador perezoso (solo columnas de score y violaciones; sin `coilset_json`) y tabla maestra instancia × envío en `data/` (no versionada); revisión del dataset de resultados anotada. (`src/coilgen/analysis/public_results.py`; revisión `2ef1e7b`; alineación instancia ↔ fila verificada exacta)
+- [x] **Dificultad real de cada instancia:** fracción de envíos que la resuelven (strict) y score medio; el "núcleo duro" que casi nadie resuelve. Relación con N_FP, N_C, estrato, los 4 requisitos y la geometría de la frontera. (`01b_public_results.md` §B2)
+- [x] **¿Reflejan los estratos la dificultad real?** (los estratos son terciles del error de campo de la referencia, no de lo que cuesta a los modelos). Comparar estrato vs. dificultad empírica. (§B3: sí para puros, apenas para optimizadores)
+- [x] **Taxonomía de fallos** por métrica y por familia de método: qué violación domina en cada caso y cuánto se correlacionan los fallos entre modelos. (§B4)
+- [x] **Clasificación de enfoques con procedencia:** a partir de las fichas públicas, etiquetar cada envío (puro de un solo paso / corrector o física en el grafo / optimizador en el grafo / retrieval); cada etiqueta con su fuente o marcada como "no verificada". Tabla `docs/reports/01b_public_results.md`. (§B1 + `configs/fase1/public_approaches.yaml`; fichas en el commit enviado + inspección del ONNX)
+- [x] **Hueco puro–híbrido:** en qué instancias aciertan los híbridos y fallan los puros; qué dicen sobre dónde falta física en un modelo de un solo paso. (§B5)
+- [x] **Curva calidad–coste** (strict/mean vs. tiempo y nº de parámetros) con el frente de Pareto y su evolución en el tiempo (capturas del leaderboard). (§B6; frente strict vs. tiempo; el eje nº de parámetros queda en la tabla de enfoques, sin figura propia)
+- [x] **Sensibilidad del ranking:** strict vs. mean, efecto del estrato `loose` y del baseline de círculos, IC por bootstrap sobre instancias; ¿el orden de los primeros puestos es estadísticamente robusto? (§B7; bootstrap por fronteras)
+- [x] **Técnicas de los mejores modelos puros** (pérdida física, mezcla de fronteras, correctores...): resumir qué hace cada receta, con licencia y cita, y listar lo que **no** se ha probado (candidatas a nuestra aportación: A3, A4, A5, A6). (§B8; A3 descartada, prioridad A5 > A4 > A6)
 
-**Entregables.** `src/coilgen/data/{loading,tracks,splits}.py`; `src/coilgen/analysis/public_results.py`; `notebooks/01_dataset_overview.ipynb`, `02_symmetries_gauge.ipynb`, `03_multimodality.ipynb`, `04_trivial_baselines.ipynb`, `05_sensitivity.ipynb`, `06_public_results.ipynb`; `docs/reports/01_eda.md`, `docs/reports/01b_public_results.md`; `configs/data.yaml`.
+**Cambio de ejecución (v1.5):** Miguel delegó la fase completa en un subagente (antes: "Miguel hace él mismo los notebooks 01 y 05"). Los notebooks se sustituyeron por scripts reproducibles en `scripts/fase1/` (D-020); Miguel revisa el informe PDF y hace su test de Feynman.
+
+**Entregables.** `src/coilgen/data/{config,loading,tracks,splits}.py`; `src/coilgen/analysis/{scoring,curves,surface,public_results,onnx_inspect,desc_runner,plotting}.py`; ~~`notebooks/01..06_*.ipynb`~~ → `scripts/fase1/{build_caches,eda_dataset,public_results,desc_experiments,desc_summary,build_report_pdf}.py` (D-020); `docs/reports/01_eda.md`, `docs/reports/01b_public_results.md`, `docs/reports/01_fase1_informe.{md,pdf}`; `configs/data.yaml`, `configs/splits/val_boundaries_v1.txt`, `configs/fase1/public_approaches.yaml`.
 
 **Definition of Done.** Recuentos de tracks y estratos idénticos al paper; tabla de la escalera trivial con score por estrato; respuesta escrita (sí/no + evidencia) a cada pregunta de simetría; curva de sensibilidad; decisión registrada en BITACORA sobre A3 (canonicalizar o no). **Bloque B:** tabla de enfoques con procedencia; respuesta escrita (con evidencia) a cada pregunta del bloque (dificultad real, validez de los estratos, taxonomía de fallos, hueco puro–híbrido, robustez del ranking); lista de técnicas aún no exploradas con su prioridad para la Fase 5–6.
 
-**Aprendizaje para Miguel.** Representación de Fourier de superficies y curvas (`FourierRZToroidalSurface`, `FourierXYZCoil` en la documentación de DESC); simetría de stellarator; qué significan físicamente d_CP, d_CC y κ (acceso, blanket, límites de HTS). Lectura: Kappel, Landreman & Malhotra (2024) sobre la longitud de escala del gradiente magnético y por qué ciertos plasmas exigen bobinas cercanas; secciones 2 y apéndices D–E del paper. Miguel hace él mismo al menos dos de los notebooks (01 y 05), con Claude como revisor.
+**Aprendizaje para Miguel.** Representación de Fourier de superficies y curvas (`FourierRZToroidalSurface`, `FourierXYZCoil` en la documentación de DESC); simetría de stellarator; qué significan físicamente d_CP, d_CC y κ (acceso, blanket, límites de HTS). Lectura: Kappel, Landreman & Malhotra (2024) sobre la longitud de escala del gradiente magnético y por qué ciertos plasmas exigen bobinas cercanas; secciones 2 y apéndices D–E del paper. ~~Miguel hace él mismo al menos dos de los notebooks (01 y 05), con Claude como revisor.~~ (v1.5: fase delegada en un subagente; Miguel estudia el informe `01_fase1_informe.pdf` y reproduce al menos un script.)
+
+**Estado de la Definition of Done (2026-12-12):** recuentos idénticos ✔; escalera trivial por estrato ✔; respuestas de simetría ✔; curva de sensibilidad ✔; decisión A3 ✔ (D-021, no canonicalizar); bloque B completo ✔. Pendiente: test de Feynman de Miguel.
 
 **Riesgos y mitigación.** Memoria local insuficiente para joins → procesar por lotes con `pyarrow`/`polars` en streaming, o hacer el join una vez en Colab o en el cluster y guardar el artefacto. Convenciones mal entendidas → test de ida y vuelta: reconstruir un coilset con DESC y comparar métricas con las del dataset.
 
@@ -733,7 +737,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - **Al cerrar una fase:** se comprueba la Definition of Done punto por punto, se escribe el informe de fase, Miguel hace su test de Feynman, y se revisan las fases siguientes a la luz de lo aprendido.
 - **Cambios de plan:** cualquier cambio de alcance, orden u objetivos se anota en el registro de cambios de abajo con fecha y motivo, y la decisión razonada va a la BITACORA. No se borran tareas: se marcan como `~~descartada~~` con el motivo.
 - **Hipótesis:** cuando un "(a verificar)" se confirma o se refuta, se actualiza el texto y se enlaza la evidencia.
-- **Fase activa actual:** Fase 0 cerrada con tareas diferidas (ver BITACORA, Entrada 7); siguiente: Fase 1.
+- **Fase activa actual:** Fase 1 completada por el subagente (BITACORA, Entrada 8), pendiente de revisión de Miguel y de su test de Feynman; siguiente: Fase 2 (con las prioridades de `docs/reports/01_fase1_informe.pdf` §7).
 
 ---
 
@@ -746,3 +750,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-11-12 | 1.2 | Hallazgo del setup: la CPU local no tiene AVX y JAX/DESC no corren en local. Todo lo que use JAX pasa a Colab o al cluster (fase 0, riesgos, tabla de §6.1) | Claude (Opus) + Miguel |
 | 2026-11-26 | 1.3 | Segundo PC (Ryzen, con AVX) en §6.1 y en la Fase 0 (D-013); casillas de la Fase 0 actualizadas con sus commits; `check_env.py` y CI hechos; primera medida del coste de DESC; calendario recalibrado +2 semanas (M0 → 2026-12-06); supuesto 2 parcialmente verificado | Claude (Sonnet) + Miguel |
 | 2026-12-01 | 1.4 | Revisión estratégica (G6 adelantado, D-018): se ignora el ranking del leaderboard (saturado); Track A (un solo pase, con sustento físico) como línea principal; L3 pasa a ser relativo a una línea base pública pura reproducida; L4 y Fase 7 (híbridos) pasan a trabajo futuro; Fase 1 ampliada con el estudio de los resultados públicos del leaderboard (bloque B); Fase 2 reproduce también una receta pública pura fuerte; sin compromiso de horas semanales | Claude (Sonnet) + Miguel |
+| 2026-12-12 | 1.5 | Fase 1 ejecutada completa (bloques A y B) por un subagente (Miguel la delegó; iniciada el 12-02, interrumpida y cerrada el 12-12); notebooks sustituidos por scripts reproducibles (D-020); A3 descartada como palanca (D-021); prioridad de apuestas para las fases 5–6: A2 (base) → A5 → A4 → A6 (D-022); split de validación propio v1 (D-023); criterio de «puro» (D-024); DESC en local siempre por bloques en procesos nuevos (D-025); casillas de la Fase 1 marcadas con su evidencia | Claude (Opus, subagente) |

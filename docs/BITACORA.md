@@ -522,3 +522,218 @@ bitácora de la Entrada 6); más el commit que añade esta entrada, ROADMAP v1.4
 
 ### Modelo(s) de Claude usados
 - Sonnet 5.5 (sesión principal en el PC Ryzen); un subagente de lectura web (`web-fetch`) para las páginas de Colab MCP.
+
+---
+
+## Entrada 8 — 2026-12-02 — Fase 1 completa: EDA del dataset (bloque A) y estudio de los resultados públicos (bloque B)
+
+**Fecha:** 2026-12-02 → 2026-12-12 (interrumpida el 12-02 a las ~19:55; reanudada y cerrada el 12-12)
+**Sesión / Fase:** sesión 5, Fase 1 (ejecutada completa por un subagente; Miguel la delegó)
+**Commits:** `90d76cf` docs: roadmap v1.4 (strategy review D-018), snapshot 2026-12-01, journal entry 7
+(commit de la bitácora de la Entrada 7); los commits de esta fase los hace la sesión principal y se
+citan en la entrada siguiente.
+
+### Qué se hizo
+- **Código** (`src/coilgen/`): `coilgen.data` (revisiones fijadas en `configs/data.yaml`, lectura
+  por columnas, cachés `.npy` memory-mapped de los 177,341 coilsets DESC y 266,549 REGCOIL,
+  fronteras de ConStellaration, tracks/estratos exactos, split de validación propio) y
+  `coilgen.analysis` (score vectorizado con paridad exacta con upstream, geometría de curvas de
+  Fourier en NumPy testada contra DESC, resultados públicos del leaderboard, inspección de grafos
+  ONNX, ejecutor reanudable de evaluaciones DESC, estilo de figuras).
+- **Scripts reproducibles** (`scripts/fase1/`): `build_caches.py`, `eda_dataset.py` (bloque A sin
+  DESC), `public_results.py` (bloque B), `desc_experiments.py` + `desc_summary.py` (experimentos con
+  DESC en el split de validación: gauge, escalera trivial, sensibilidad, punto medio),
+  `build_report_pdf.py`, y `run_desc_chunks.sh` (DESC por bloques en procesos nuevos, D-025).
+- **Tests**: score (paridad con upstream), curvas (circunferencia, derivadas, gauge, Parseval,
+  imágenes de simetría vs. DESC), splits y tracks sobre datos sintéticos, clasificación de envíos;
+  tests con datos reales marcados `network` (recuentos del paper, split) y saltados por defecto.
+- **Informes**: `docs/reports/01_eda.md` (bloque A), `docs/reports/01b_public_results.md`
+  (bloque B, tabla de enfoques con procedencia), `docs/reports/01_fase1_informe.pdf` (+ fuente
+  `.md`) para Miguel; figuras y cifras en `docs/reports/figures/fase1/`.
+- **Datos descargados** (caché de HF, no versionados): `coilsets` (2.3 GB), `requirements`,
+  `default` de ConStellaration (0.6 GB), resultados públicos completos con los ONNX (3.0 GB) en la
+  revisión `2ef1e7b`, ~80 shards de equilibrios DESC. Nunca `metrics`.
+- **Dependencias de desarrollo** añadidas con `uv add --dev`: `onnx<1.23` (inspección de grafos),
+  `markdown`, `weasyprint` (PDF).
+- ROADMAP v1.5 (casillas de la Fase 1 con su evidencia, fase activa, registro de cambios) y
+  `CLAUDE.md` (layout, comandos, hechos del dataset corregidos).
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-020 | **Scripts en `scripts/fase1/` en vez de los notebooks 01–06** del ROADMAP; la lógica en `src/coilgen/`; cada cifra va a un `numbers_*.json` versionado. | Reproducibles con un comando, pasan lint/CI, sin salidas que limpiar; la fase se delegó a un subagente y Miguel la revisa a través del informe. | Notebooks con jupytext (más interactivos, pero duplican lógica y salidas). |
+| D-021 | **A3: no canonicalizar los objetivos** en el espacio de coeficientes; mantener la representación del dataset y evaluar κ/distancias del modelo en la rejilla de 200 puntos del evaluador. | El dataset ya es canónico en orden (99.0 %) y orientación (98.8 %); el origen de `t` no, pero desplazarlo cambia κ_max hasta 0.79 % (no es simetría del evaluador) y un prototipo de canonicalización aumentó la distancia entre soluciones (×1.12). | Canonicalizar origen/orden/orientación (sin ganancia y con riesgo de romper la factibilidad estricta). |
+| D-022 | **Prioridad de apuestas para las Fases 5–6:** base A1+A2 (pérdida física diferenciable con margen, como los mejores puros) → **A5** (multimodalidad dentro del modelo: multi-hipótesis + selector o generativo destilado) → **A4** (hindsight relabeling + coilsets REGCOIL y los 13,433 DESC sin métricas) → **A6** (residuo sobre plantilla geométrica). Objetivo operativo: bajar la violación mediana de ε al fallar de ~0.6 a < 0.1. | Bloque B: los puros fallan casi solo ε, fallan en las mismas instancias (la unión de 12 puros ≈ el mejor) y nadie ha probado A5/A4/A6 en un modelo puro; bloque A: multimodalidad real. | Priorizar A3 (descartada en D-021); priorizar retrieval A7 (Track B por nuestra definición). |
+| D-023 | **Split de validación propio v1**: 690 fronteras (5 % por celda N_FP × «tiene filas fixed», `sha256('coilgen-val-v1'+id)`), ids versionados en `configs/splits/val_boundaries_v1.txt`; todos los experimentos con DESC de la Fase 1 usan solo este split; el eval oficial = test. | Disjunto por frontera como el oficial; reproducible; estratificado por la variable que más cambia la retención (N_FP). | Estratificar por estrato (cambia por fila, no por frontera); muestrear al azar sin fichero (no reproducible si cambian datos o código). |
+| D-024 | **Criterio de «puro» (Track A) para clasificar envíos**: grafo de profundidad fija sin evaluación de física y sin datos embebidos; un grafo sin `Loop` pero con pasos de optimización desenrollados o un corrector que evalúa el campo **no** es puro. Evidencia = ficha en el commit enviado + inspección del ONNX. | Las fichas son autodeclaraciones; el grafo es verificable (nodos, `Loop`, tablas `(53206, 225)`). | Fiarse solo del nombre o de la ficha («loop-free»). |
+| D-025 | **Evaluación DESC en este PC siempre por bloques** de ≤ 25–50 evaluaciones en procesos nuevos (`desc_experiments.py --max-jobs`, `scripts/fase1/run_desc_chunks.sh`), con checkpoint JSONL, log con hora y memoria entre bloques, y sin otros análisis pesados en paralelo. | Un proceso largo acumula memoria (~35 MB/evaluación; ~4 GB tras 50) con solo ~1.8–3 GB libres; bloques de 50 llegaban a ~1.7–2.3 GB de swap, se bajó a 25. (La «parada» de ~9 h fue una suspensión del portátil, no el swap.) | Un solo proceso largo (incidente); limpiar cachés de JAX en caliente (frágil, no libera todo). |
+
+### Discusiones y hallazgos
+- **Recuentos del paper reproducidos exactamente** (fixed 53,206 / 2,771; variable 155,850 /
+  8,058). Las discrepancias abiertas se deben a **13,433 coilsets DESC sin métricas DESC** (sin
+  estrato): explican el track variable «de más» (168,576 / 8,765) y las celdas (3,7) y (5,8). La
+  hipótesis del filtro `meets_relative_error_thresholds` era falsa. (3,8) no tiene coilsets DESC.
+  El d_CC muestreado va de 0.10 a 0.70 (la ficha de HF tenía razón, el paper no).
+- **Los objetivos son lo que alcanzó DESC, no los requisitos muestreados** (DESC cumple el
+  requisito muestreado solo 35/55/14 % de las veces en d_CC/d_CP/κ). El estrato **loose está lleno
+  de objetivos degenerados** (eval fixed loose: 48 % con ε ≥ 50 %, 38 % con d_CP < 0.05 a, 18 % con
+  a·κ ≥ 10): por eso los círculos sin aprendizaje superan en strict a los 24 baselines del paper.
+- **Gauge**: permutación, orientación (con −I) y escala de corriente son simetrías exactas del
+  evaluador (DESC, 1e−15). **Desplazar el origen de `t` no lo es** (rejilla fija de 200 puntos).
+- **Multimodalidad real**: 0.59 a de distancia mediana entre soluciones de la misma frontera con
+  requisitos casi iguales (1.68 a entre fronteras distintas).
+- **Espectro**: las bobinas caen ~1.7× por modo; el escalado 1.2^q es mucho más plano.
+- **Bloque B**: los baselines del paper **sí están** en los resultados (24 envíos). Toda instancia
+  fixed la resuelve algún envío; el núcleo duro es de los puros (51 % sin resolver por ningún
+  puro). La dificultad pura la explica el objetivo ε (Spearman 0.79; AUC 0.94). Correlación de
+  fallos puro–puro 0.34 vs. puro–híbrido 0.09; la unión de los 12 puros (0.490) ≈ el mejor (0.487).
+  El 62 % de los fallos del mejor puro son solo ε, con violación mediana 0.59; solo el 8 % está a
+  menos del 10 %. Top-2 del ranking robusto; 3–10 indistinguibles.
+- **Incidente: «paradas» de DESC que eran suspensiones del portátil.** El primer lanzamiento corrió
+  todos los experimentos DESC en un solo proceso: ~90 evaluaciones a ~5 s cada una y luego, en
+  apariencia, ~9 h casi sin progreso. Se interpretó primero como *swap thrashing* y la sesión
+  principal detuvo el proceso (con permiso de Miguel; 204 filas de la escalera y 15 de gauge ya
+  guardadas, nada perdido gracias al checkpoint JSONL). **La causa real fue la suspensión por
+  inactividad de KDE**: `journalctl` muestra suspensiones 12-01 23:59→12-02 06:51, 07:24→16:04 (las
+  «9 h») y 16:47→19:38; el reloj monotónico del script (que no avanza en suspensión) marcaba
+  minutos donde el reloj de pared marcaba horas. **Lección:** ante una «parada», mirar
+  `journalctl | grep "PM: suspend"` y comparar reloj de pared con reloj monotónico; para trabajos
+  largos, portátil enchufado y suspensión desactivada. **Aun así, la memoria es un límite real**:
+  un proceso DESC crece ~35 MB por evaluación (cachés JAX/DESC por equilibrio) y llegó a ~4 GB
+  (1.8 GB residentes + 1.7–2.3 GB en swap tras 50 evaluaciones), con ~1.8–3 GB libres con el
+  escritorio abierto. Por eso se añadió la ejecución por bloques en procesos nuevos (D-025):
+  `desc_experiments.py --max-jobs N` + `scripts/fase1/run_desc_chunks.sh` (bloques de 25, log con
+  hora y memoria entre bloques, reanudable desde los JSONL).
+- **Interrupción 2026-12-02 → 2026-12-12.** La sesión de Claude Code se cerró hacia las 19:55 del
+  2026-12-02 con la escalera en 323/360 (el bloque en curso quedó en 10/25; nada se perdió) y sin
+  haber lanzado aún `midpoint` ni `sensitivity`. Se reanudó el 2026-12-12 con el portátil enchufado y
+  un bloqueo de suspensión (`systemd-inhibit`, 6 h) puesto por la sesión principal, en bloques de 25
+  (`run_desc_chunks.sh 25 ladder midpoint sensitivity`), con caja de tiempo de ~2 h de pared.
+  Observación al reanudar: las últimas instancias de la escalera (N_FP = 5, N_C = 7: 70 bobinas en el
+  toro) son las más pesadas; la compilación JIT de esa forma llevó el proceso a ~5 GB de pico
+  (RSS + swap ~7.7 GB momentáneamente) y luego cada evaluación tardó ~30 s (frente a ~6 s en
+  fixed_shape) mientras sus páginas volvían del swap. Se dejó continuar porque eran pocas (37) y los
+  experimentos siguientes son de forma fija (N_FP = 3, N_C = 5), mucho más ligeros. La parte DESC
+  restante (37 de la escalera + 60 del punto medio + 264 de sensibilidad) terminó en 67 min de
+  pared (14:18–15:25), sin reducir las muestras del diseño.
+- **Coste total de DESC de la fase**: 699 evaluaciones (15 gauge, 360 escalera, 60 punto medio, 264
+  sensibilidad), 0 errores, 1.8 h de cómputo DESC; mediana 4–6 s por evaluación (fixed), hasta
+  ~30 s en N_FP = 5 / N_C = 7; picos de memoria 2.7–5.1 GB por proceso.
+- **Escalera trivial** (validación propia, 60 fixed + 60 variable sin 3×5, 20 por estrato): círculos
+  S̄ 0.045 / strict 0/60 (fixed), 0.111 / 5/60 (variable); coilset medio 0.023 / 1/60 y 0.086 / 3/60;
+  vecino más próximo 0.062 / 1/60 y 0.120 / 2/60; REGCOIL de la misma muestra 0.039 / 1/60 en ambos;
+  solución DESC de la misma frontera con requisitos cercanos 0.495 / 4/60 y 0.396 / 2/60. **Cero
+  aciertos estrictos en tight/medium en los cuatro primeros peldaños.** Incluso con la frontera
+  verdadera, una solución «parecida» casi nunca domina a la referencia (7.6 % en todo el train fixed).
+- **Punto medio** (30 pares con requisitos casi idénticos, 60 evaluaciones): S̄ 0.30, 1/60 strict
+  (IC 95 % 0.3–8.9 %); viola κ 70 %, d_CC 68 %, ε 62 %. Promediar soluciones no da una solución.
+- **Sensibilidad** (24 instancias fixed, 264 evaluaciones): S mediano 0.997 / 0.980 / 0.908 / 0.539
+  con desplazamientos RMS de 0.05 / 0.5 / 1.5 / 4.9 mm (R = 1 m); strict 50 % ya con 0.05 mm y 0/24
+  con 0.5 mm ⇒ **copiar la referencia no da factibilidad estricta**: hay que apuntar dentro con
+  ~2 % de margen. Corrientes: 1 % de ruido relativo → ε ±1.2 %, strict 38 %. Modos |n| ≥ 5 dañan
+  κ ~10× más que |n| ≤ 2 a igual desplazamiento.
+
+### Ideas (backlog)
+- Usar los 13,433 coilsets DESC sin métricas (celdas (3,7) y (5,8)) como datos extra calculándoles
+  las métricas (A4), en el cluster.
+- Plantilla física para A6: los círculos de *clearance* ya cumplen d_CP; predecir un residuo.
+- Explicar la «distancia de Chamfer» en unidades de a como métrica de diversidad para A5.
+- Preguntar a los organizadores si el estrato loose con objetivos degenerados es intencionado
+  (feedback sobre el benchmark, ROADMAP §8.3).
+
+### Preguntas abiertas
+- [ ] Corriente total: |I|·2·N_FP·N_C tiene mediana 10.3 MA con B0 ≈ 1 T, el doble de la
+  estimación ingenua de Ampère (5 MA); sin consecuencias para el score (ε es invariante a la
+  escala), pero no lo entendemos aún.
+- [ ] ¿Las métricas `regcoil_metrics/*` se calcularon con el mismo código que las DESC? (se asume).
+- [ ] ¿Qué fracción exacta del hueco puro–híbrido se debe a d_CC (19 % de las instancias del hueco)?
+- [ ] Los círculos dan 0/20 strict en el loose de nuestra validación fixed frente al 17.9 % del eval
+  oficial (p ≈ 0.02 si la tasa fuese la misma): ¿muestreo o un loose menos degenerado en validación?
+
+### Próximos pasos
+- [ ] Miguel: revisar `docs/reports/01_fase1_informe.pdf`, reproducir al menos un script y hacer el
+  test de Feynman de la Fase 1.
+- [ ] Sesión principal: revisar y commitear (código, configs, informes, ROADMAP, CLAUDE.md).
+- [ ] Fase 2: reproducir un baseline del paper y la receta pura `phanerozoic/direct` /
+  `petro-popov` como línea base L3, evaluando en el split de validación propio.
+
+### Modelo(s) de Claude usados
+- Opus 5.5, subagente de la Fase 1 (sin subagentes propios).
+
+---
+
+## Entrada 9 — 2026-12-12 — Colab autónomo por MCP alojado, revisión de la Fase 1 y commits
+
+**Fecha:** 2026-12-02 → 2026-12-12
+**Sesión / Fase:** sesión 5 (sesión principal en el PC Ryzen); infraestructura de cómputo + cierre de la Fase 1
+**Commits:**
+
+| Hash | Mensaje |
+|---|---|
+| `3ba4b37` | build: add phase-1 dev dependencies and pytest markers |
+| `de461e7` | feat(data): pinned data loaders, exact tracks/strata and own validation split |
+| `2c238d9` | feat(analysis): vectorised score, Fourier-coil geometry and DESC runner |
+| `b064ab9` | feat(scripts): reproducible phase-1 analysis scripts |
+| `438fd96` | docs(reports): phase-1 EDA and public-results reports with PDF |
+| `660598e` | fix(scripts): end phase-1 numbers JSON files with a newline |
+| `95eff1d` | feat(colab): hosted Colab MCP helper, runtime bootstrap and guide |
+
+Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–9).
+
+### Qué se hizo
+- **Organización del trabajo.** Miguel pidió dos subagentes en paralelo: uno (Sonnet 5, esfuerzo
+  máximo) para dejar Colab utilizable de forma autónoma y otro (Opus 5.5, esfuerzo alto) para
+  ejecutar toda la Fase 1 (Entrada 8). La sesión principal respondió sus preguntas, vigiló el
+  progreso, revisó los entregables y hace los commits.
+- **Colab por el endpoint MCP alojado de Google** (`https://colaboratory.googleapis.com/mcp`):
+  Google Cloud CLI sin sudo solo para el login; credenciales ADC con el scope `colaboratory` y el
+  proyecto de cuota `coilgen-colab` (gratis, sin facturación, solo la API de Colab habilitada); el
+  MCP `colab` registrado en Claude Code a nivel de usuario con `headersHelper`
+  (`scripts/colab/colab_mcp.py headers`), que entrega un token fresco en cada conexión, así que no
+  hay que renovar nada a mano. Helper de biblioteca estándar (`scripts/colab/colab_mcp.py`) y
+  `bootstrap.sh` (clona el commit fijado y hace `uv sync --locked` en el runtime). Guía completa con
+  límites medidos en `docs/COLAB.md`.
+- **Prueba de que sirve:** en una T4 del plan gratuito, tests del repo y `check_env.py` con
+  S = 1 PASS; JAX con GPU instalando `jax[cuda12]` (la misma versión que `uv.lock`) solo en el venv
+  del runtime, sin tocar el lock. Esto adelanta lo que D-017 había pospuesto a la Fase 2.
+- **Revisión de la Fase 1** por la sesión principal: `uv sync --locked`, `pytest` (24 passed,
+  2 deselected `network`), `scoring_test.py` de upstream (41 passed) y `pre-commit` en verde; cifras
+  del informe contrastadas con `numbers_*.json`; PDF revisado (18 páginas, 728 KB) sin marcadores
+  pendientes. Único arreglo: los `numbers_*.json` se escribían sin salto de línea final y el hook
+  `end-of-file-fixer` bloqueaba el commit (`660598e`).
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-019 | **Colab autónomo por el endpoint MCP alojado**, con ADC + `headersHelper`, en el plan gratuito y sin facturación. Reglas: solo datos y código públicos en el runtime, ningún token (los *Secrets* de Colab no funcionan por API); trabajos de más de ~5 min como procesos desacoplados con checkpoints; borrar solo runtimes creados por nosotros; `delete_runtime` sigue pidiendo confirmación. Las reglas de permisos (`docs/COLAB.md` §8) se aplican solo con la aprobación de Miguel. | Es la única vía sin pasos manuales: el servidor local `colab-mcp` necesita un cuaderno abierto en el navegador. Las credenciales se renuevan solas. | Servidor MCP local con navegador (no autónomo); cuadernos manuales (Miguel tendría que intervenir); cloud de pago. |
+
+### Discusiones y hallazgos
+- **Límites medidos del plan gratuito:** CPU, T4 (15 GB) y TPU v5e-1 elegibles; **un runtime a
+  la vez** (`FAILED_PRECONDITION` con dos); creación de 4 s a 2.5 min; ~1 MB/s de transferencia.
+  **Google corta cada llamada a ~300 s** (HTTP 502), no a los 600 s documentados: el código sigue
+  corriendo y se reengancha con el mismo `executionId`.
+- **Incidente y diagnóstico erróneo (mío).** El 12-02 los dos subagentes parecían colgados durante
+  horas. Diagnostiqué *swap thrashing* y, con permiso de Miguel, detuve el proceso DESC. La causa
+  real era la **suspensión por inactividad de KDE** (`journalctl | grep "PM: suspend"`): con el
+  portátil dormido, los trabajos locales se congelan y Colab recicla los runtimes sin cliente (los 3
+  runtimes T4 de la prueba habían desaparecido al despertar). Corregí el diagnóstico ante Miguel y
+  ante ambos agentes. **Lección:** ante una «parada», comparar reloj de pared con reloj monotónico y
+  mirar el journal antes de culpar a la memoria; para trabajos largos, portátil enchufado y
+  `systemd-inhibit --what=sleep:idle` (se usó un bloqueo de 6 h al reanudar). El helper ahora tiene
+  plazos de reloj de pared y comprueba que el runtime existe antes de esperar.
+- **Interrupción 12-02 → 12-12:** Claude Code se cerró hacia las 19:55 del 12-02 con ambos agentes a
+  medias. El de Colab ya había terminado lo esencial (solo faltaba medir la vida de un runtime
+  inactivo con el PC despierto). El de la Fase 1 se reanudó el 12-12 y la cerró (Entrada 8).
+
+### Próximos pasos
+- [ ] Miguel: aprobar (o no) las reglas de permisos de Colab de `docs/COLAB.md` §8, sin
+  `delete_runtime`.
+- [ ] Medir cuánto vive un runtime inactivo con el PC despierto (`docs/COLAB.md` §10).
+- [ ] Miguel: leer `docs/reports/01_fase1_informe.pdf`, reproducir un script y hacer el test de
+  Feynman de la Fase 1; pendientes de la Fase 0 (`docs/COMPUTE.md`, pregunta a los organizadores).
+- [ ] Fase 2: reproducir un baseline del paper y la receta pura más fuerte como línea base L3, en el
+  split de validación propio; entrenamiento en la T4 de Colab.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal; revisión y commits). Subagentes: Sonnet 5 con esfuerzo máximo
+  (Colab) y Opus 5.5 con esfuerzo alto (Fase 1).

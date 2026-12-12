@@ -34,11 +34,17 @@ eps = |B.n|/|B| on the boundary (<~1% good).
 
 ### Dataset (HF `proxima-fusion/coilstellaration`, MIT)
 - Pipeline: filtered ConStellaration QI boundaries -> sampled requirements (N_C in [4,8],
-  d_CP/a in [0.5,1.0], d_CC/a in [0.3,0.7] (HF card says 0.1-0.7), a*kappa in [1.5,5.0]) -> REGCOIL
+  d_CP/a in [0.5,1.0], d_CC/a in [0.1,0.7] (data; paper says 0.3-0.7), a*kappa in [1.5,5.0]) -> REGCOIL
   warm start (~0.1 CPUh) -> DESC augmented-Lagrangian optimization (~1.3 CPUh) -> normalize R=1 m,
   currents rescaled to B0=1 T -> metrics.
-- Scale: 14,496 boundaries; 266,549 samples; 177,341 DESC coilsets (66.5%); 138,765 after quality
+- Scale: 14,496 boundaries; 266,549 samples; 177,341 DESC coilsets (66.5%); 138,711 after quality
   filter. Multiple coilsets per boundary under different requirements (~12 DESC / boundary).
+  13,433 DESC coilsets have NO DESC metrics -> no stratum, not in the benchmark (why
+  `benchmark/variable_shape_track` counts 168,576/8,765 rows but the track is 155,850/8,058); they
+  fill the "empty" cells (3,7) and (5,8); (3,8) has no DESC coilset at all.
+- Benchmark targets = metrics the reference ACHIEVED, not the sampled `reqs/*` (DESC meets the
+  sampled d_CC/d_CP/kappa only 35/55/14 % of the time). The `loose` stratum is full of degenerate
+  targets (eval fixed loose: 48 % have eps_max >= 0.5). Details: `docs/reports/01_eda.md`.
 - Split disjoint by boundary hash 95/5: 253,250 train / 13,299 eval. N_FP in {2,3,4,5}, NFP=3
   oversampled; retention drops with N_FP; combos (NFP,NC) = (3,7),(3,8),(5,8) empty.
 - Subsets: `results` (default, 266,549 rows, 0.3 GB, start here), `coilsets` (2.3 GB),
@@ -130,11 +136,23 @@ The board moved fast; the 2026-11-12 numbers above are history. Regenerate with
 - **Fast entries (~0-1 ms, likely no in-graph optimizer)**: `phanerozoic/coilstellaration-direct`
   fixed strict 0.44-0.49 / mean 0.68-0.74; `petro-popov/...-direct-phys-resmlp` 0.22 / 0.38. The
   old ROADMAP L3 targets (S>=0.30, strict>=10%) were already beaten by others; resolved by the G6 review (D-018, ROADMAP v1.4).
-- Results do not record pure vs. hybrid; Proxima's own baselines are not in the results dataset.
+- Results do not record pure vs. hybrid; Proxima's paper baselines ARE in the results dataset (24
+  submissions of `proxima-fusion/coilstellaration-models@6bafa33`). Per-instance study of all 71
+  submissions with an approach classification (model cards + ONNX inspection):
+  `docs/reports/01b_public_results.md`. Pure single-pass models fail on the same instances (best
+  pure 0.487 strict fixed; union of all pure models 0.490).
 
 ## Repository layout
 
-- `src/coilgen/` our package (currently only `__version__`). Own code goes here, not in upstream.
+- `src/coilgen/` our package. `coilgen.data`: pinned revisions (`configs/data.yaml`), column-wise
+  loaders (`load_results`, `load_boundaries`, memory-mapped coilset caches `load_coilset_cache`),
+  exact tracks/strata (`benchmark_mask`), own validation split (`assign_own_split`; versioned ids in
+  `configs/splits/val_boundaries_v1.txt`). `coilgen.analysis`: vectorised score (parity-tested with
+  upstream), NumPy Fourier-coil geometry, public leaderboard results, ONNX inspection, resumable DESC
+  runner (`desc_runner`). Own code goes here, not in upstream.
+- `scripts/fase1/`: Phase 1 analysis scripts (every report number/figure); `configs/fase1/`:
+  approach classification of public submissions. Reports in `docs/reports/` (figures in
+  `docs/reports/figures/fase1/`, numbers in its `numbers_*.json`).
 - `external/coilstellaration/` upstream as a pinned git submodule (see `.gitmodules`), installed as
   an editable path dependency via `[tool.uv.sources]`. Never edit it in place; bump the pin
   deliberately and log it. Clone with `--recurse-submodules`.
@@ -155,6 +173,22 @@ JAX_PLATFORMS=cpu WANDB_MODE=offline uv run python external/coilstellaration/exa
 uv run python scripts/check_env.py --n 1              # reference coilset reproduces its targets (S=1)
 uv run python scripts/quickcheck_score.py --n 4       # score the bundled MLP checkpoint, in-process
 ```
+Phase 1 data/analysis:
+```bash
+uv run python scripts/fase1/build_caches.py --regcoil   # data/ caches (boundaries, decoded coilsets)
+uv run python scripts/fase1/eda_dataset.py              # block A (no DESC)
+uv run python scripts/fase1/public_results.py           # block B (leaderboard results, ~3 GB 1st run)
+bash scripts/fase1/run_desc_chunks.sh 25               # DESC experiments on own val split, chunks
+                                                        # of 25 in fresh processes (D-025, ~1.5-2 h)
+uv run python scripts/fase1/desc_summary.py && uv run python scripts/fase1/build_report_pdf.py
+uv run pytest -m network tests/                         # paper counts (needs the HF data)
+```
+Tests marked `network`/`desc` are skipped by default (`addopts` in `pyproject.toml`).
+The evaluator samples each coil at 200 fixed points of t: shifting a curve's parameter origin
+changes kappa_max/d_CC by up to ~0.8 % (not a scoring-invariant gauge; D-021).
+Precision target (Phase 1, DESC on our val split): S ~0.9 tolerates ~1.5 mm RMS coil error at R=1 m,
+but strict feasibility is lost with 0.05-0.5 mm (the reference sits exactly on all 4 constraint
+boundaries), so a model must aim inside the feasible set with ~2 % margin per metric.
 Upstream `examples/run_benchmark_scoring.py` is BROKEN at our pin (and on upstream main as of
 2026-11-26): its per-instance worker imports `coilstellaration.examples`, which is not in the
 package, so every instance silently scores 0. Use `scripts/quickcheck_score.py` instead.
@@ -198,7 +232,10 @@ current one with `grep -m1 'model name' /proc/cpuinfo` (or `grep -c avx /proc/cp
   same process); with the desktop open only ~3.6 GB are free; with the stock 512 MB swap this got the
   process OOM-killed (silently: output just stops; check `journalctl -k | grep -i oom`). Run one
   DESC job at a time; free models/JAX caches before DESC. Swap enlarged to 8 GB on 2026-11-26:
-  `quickcheck_score.py --n 4` now runs without OOM (peak ~3.5 GB). Use it for JAX/DESC development, upstream
+  `quickcheck_score.py --n 4` now runs without OOM (peak ~3.5 GB). A long DESC process keeps growing
+  (~35 MB per evaluation; 2.7-5.1 GB peaks in Phase 1): evaluate in chunks of <=25 in fresh processes
+  (`scripts/fase1/run_desc_chunks.sh`, D-025). If progress seems to stall for hours, check laptop
+  suspends first (`journalctl | grep "PM: suspend"`). Use it for JAX/DESC development, upstream
   tests, scoring a handful of instances, tiny training smoke runs. Still not for real training or
   full-eval DESC scoring (RAM). uv is in `~/.local/bin`. `booz-xform` (via `constellaration`) has no
   wheel and builds from source: needs apt `build-essential cmake ninja-build libnetcdf-dev`; if the
@@ -209,7 +246,13 @@ current one with `grep -m1 'model name' /proc/cpuinfo` (or `grep -c avx /proc/cp
   before switching PCs. `.venv/`, `data/`, HF cache, `outputs/` and Claude's auto-memory are
   per-machine and NOT synced: shared context must live in the repo (CLAUDE.md, ROADMAP, BITACORA).
   Each PC has its own SSH key registered on GitHub (never copy private keys between machines).
-- **Google Colab GPUs**: interactive experiments and prototyping.
+- **Google Colab GPUs** (free tier: T4 15 GB, ONE runtime at a time): driven autonomously through
+  Google's hosted MCP (`mcp__colab__*` tools; auth = gcloud ADC + Claude Code `headersHelper`,
+  quota project `coilgen-colab`, no billing; D-019). Read `docs/COLAB.md` before using it: calls
+  are cut at ~300 s (re-attach by `executionId`, run long jobs detached with checkpoints), Colab
+  Secrets do not work via the API (never send tokens to a runtime; public data only), delete only
+  runtimes we created, keep the PC from suspending during long jobs. Helper:
+  `python3 scripts/colab/colab_mcp.py` (`status`, `create`, `exec`, `put`/`get`, `job ...`).
 - **University research-group GPUs**: the MAIN resource for training, sweeps and large DESC
   evaluations. Keep training scripts config-driven (`configs/`) so they run unchanged off-machine.
 - Never download the `metrics` subset; avoid loading `coilsets` fully into RAM on either PC.
