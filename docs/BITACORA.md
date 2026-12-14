@@ -739,3 +739,61 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal; revisión y commits). Subagentes: Sonnet 5 con esfuerzo máximo
   (Colab) y Opus 5.5 con esfuerzo alto (Fase 1).
+
+---
+
+## Entrada 10 — 2026-12-13 — Lectura del informe de la Fase 1: dudas de Miguel y referencias degeneradas
+
+**Fecha:** 2026-12-12 → 2026-12-13
+**Sesión / Fase:** sesión 5 (sesión principal en el PC Ryzen); revisión de la Fase 1 por Miguel
+**Commits:** el que añade esta entrada (ROADMAP v1.6).
+
+### Qué se hizo
+- Miguel lee `docs/reports/01_fase1_informe.pdf` y resuelve dudas con Claude, sección a sección
+  (§2, §4.1–4.4): qué es cada dataset y cómo se enlazan por ids, qué son las `desc_metrics` y por
+  qué los objetivos son lo logrado y no lo pedido, train/eval oficial frente al split de validación
+  propio, qué es una instancia, la fórmula del score y los estratos.
+- Dos cálculos nuevos para responder (no estaban en el informe):
+  - **Los 13,433 coilsets DESC sin métricas** están casi todos (98 %) en dos celdas enteras:
+    (N_FP, N_C) = (3, 7) con 10,463 y (5, 8) con 2,701; los 269 restantes repartidos. 12,726 en train,
+    707 en eval. Parece un cálculo de métricas que no se corrió para esas celdas (hipótesis; Proxima no
+    lo explica). Recuperarlos (A4) cuesta ~13k evaluaciones DESC: Colab o cluster.
+  - **Cumplimiento del requisito sorteado por estrato** (track variable, train + eval, 54,636 filas
+    por estrato):
+
+    | Estrato | d_CC | d_CP | κ | (con 5 % de tolerancia: d_CC / d_CP / κ) |
+    |---|---|---|---|---|
+    | tight | 26 % | 84 % | 9 % | 75 / 97 / 51 % |
+    | medium | 35 % | 60 % | 12 % | 64 / 77 / 49 % |
+    | loose | 43 % | 22 % | 22 % | 49 / 32 / 45 % |
+    | todos | 35 % | 55 % | 14 % | 63 / 68 / 48 % |
+
+    En `loose` DESC casi nunca respeta d_CP: es donde «pega» las bobinas al plasma.
+
+### Discusiones y hallazgos
+- **Referencias degeneradas del estrato `loose`** (picos en d_CP ≈ 0, d_CC ≈ 0, a·κ enorme y
+  ε ≈ 100 % en `a2_targets_by_stratum.png`): son optimizaciones DESC fallidas, que caen en `loose`
+  porque ese estrato agrupa el tercio con peor error de campo. Como instancias del examen son
+  triviales (objetivos laxos). Como **ejemplos de entrenamiento supervisado son dañinos**: enseñan a
+  imitar bobinas con quiebros o pegadas al plasma. Miguel insiste en que lo prioritario es que el
+  modelo aprenda física correcta, así que **hay que tratarlas**, no ahora sino al llegar a esa parte.
+  Opciones:
+  - **A. Filtrar** las referencias degeneradas del entrenamiento (umbrales a fijar con datos, p. ej.
+    d_CP < 0.05 a, a·κ ≥ 10, ε ≥ 50 %). Simple; riesgo: elegir mal los umbrales.
+  - **B. Bajar su peso** en la pérdida. Suave, pero siguen enseñando algo malo.
+  - **C. Usar sus objetivos y no su bobina:** en esas filas se quita el término supervisado
+    (distancia a la bobina de referencia) y se conserva solo la pérdida física, que mide las
+    violaciones de los 4 objetivos sobre la bobina que predice el modelo. El modelo aprende a dar una
+    bobina buena, que cumple de sobra esos objetivos laxos, sin copiar la mala. Requiere la pérdida
+    física (Fase 4).
+  - Recomendación de Claude: A en la Fase 2 (con el filtro de Proxima,
+    `baseline_labels/used_for_ml_baseline`, como primer candidato a revisar) y C en la Fase 5.
+    **Sin decidir:** queda como tarea en el ROADMAP v1.6 (Fases 2 y 5) y se registrará como D-NNN.
+
+### Próximos pasos
+- [ ] Miguel: seguir con el informe (§4.4 en adelante) y el test de Feynman de la Fase 1.
+- [ ] Fase 2: decidir A/B con el split de validación (tarea del ROADMAP).
+- [ ] Fase 5: probar C frente a la opción elegida (tarea del ROADMAP).
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).

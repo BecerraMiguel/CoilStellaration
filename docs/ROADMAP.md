@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 1.5 — 2026-12-12.
+> Documento vivo compartido entre Miguel y Claude. Versión 1.6 — 2026-12-13.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -258,6 +258,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] **Primer envío ("plumbing")** de un baseline reproducido al leaderboard, etiquetado como reproducción. Comprobar que el score oficial coincide con el local.
 - [ ] Reentrenar un baseline con el pipeline propio (`coilgen.training`) y confirmar que iguala al de upstream: a partir de aquí se itera sobre código propio.
 - [ ] Diagnóstico del baseline: desglose de violaciones por métrica y estrato, casos peores, visualización 3D de aciertos y fallos.
+- [ ] **Referencias degeneradas como datos de entrenamiento (decisión pendiente, BITACORA Entrada 10):** cuantificar en el train las referencias DESC fallidas (sobre todo en `loose`: d_CP < 0.05 a, d_CC ≈ 0, a·κ ≥ 10, ε ≥ 50 %), comprobar si el filtro de Proxima (`baseline_labels/used_for_ml_baseline`) ya las quita y decidir con el split de validación la **opción A** (filtrarlas del entrenamiento supervisado) frente a B (bajar su peso). Registrar la decisión como D-NNN.
 
 **Entregables.** `src/coilgen/eval/{harness,stats,cache}.py`, `src/coilgen/export/onnx.py`, `src/coilgen/training/`, `src/coilgen/models/baselines.py`, `scripts/{train,evaluate,export_onnx,submit}.py`, `configs/baselines/*.yaml`, `notebooks/06_baseline_diagnostics.ipynb`, `docs/reports/02_baselines.md`, tests de exportación.
 
@@ -355,6 +356,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] Canonicalización de targets y/o pérdida geométrica invariante a reparametrización (según la decisión de la Fase 1).
 - [ ] Hindsight relabeling: añadir coilsets REGCOIL y DESC filtrados con `r = g(c)`; relabeling online de las salidas del propio modelo.
 - [ ] Aumento de requisitos: para una frontera, entrenar con requisitos más laxos que los de una referencia factible (siguen siendo factibles).
+- [ ] **Opción C para las referencias degeneradas** (BITACORA Entrada 10): en esas filas, quitar el término supervisado (no imitar la bobina) y conservar solo la pérdida física con sus objetivos; comparar con la opción elegida en la Fase 2.
 - [ ] Arquitectura: mejoras incrementales sobre ResMLP/PerCoil (capacidad, normalización, condicionamiento de requisitos tipo FiLM, embeddings de N_FP/N_C, parametrización de corrientes relativas).
 - [ ] Parametrización de salida con sesgo físico (A6): residuo sobre plantilla; evaluar el error de representación antes de entrenar.
 - [ ] Estabilidad: clipping, ponderación de las 4 violaciones, detección de colapsos (bobinas que se cruzan o se alejan al infinito).
@@ -751,3 +753,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-11-26 | 1.3 | Segundo PC (Ryzen, con AVX) en §6.1 y en la Fase 0 (D-013); casillas de la Fase 0 actualizadas con sus commits; `check_env.py` y CI hechos; primera medida del coste de DESC; calendario recalibrado +2 semanas (M0 → 2026-12-06); supuesto 2 parcialmente verificado | Claude (Sonnet) + Miguel |
 | 2026-12-01 | 1.4 | Revisión estratégica (G6 adelantado, D-018): se ignora el ranking del leaderboard (saturado); Track A (un solo pase, con sustento físico) como línea principal; L3 pasa a ser relativo a una línea base pública pura reproducida; L4 y Fase 7 (híbridos) pasan a trabajo futuro; Fase 1 ampliada con el estudio de los resultados públicos del leaderboard (bloque B); Fase 2 reproduce también una receta pública pura fuerte; sin compromiso de horas semanales | Claude (Sonnet) + Miguel |
 | 2026-12-12 | 1.5 | Fase 1 ejecutada completa (bloques A y B) por un subagente (Miguel la delegó; iniciada el 12-02, interrumpida y cerrada el 12-12); notebooks sustituidos por scripts reproducibles (D-020); A3 descartada como palanca (D-021); prioridad de apuestas para las fases 5–6: A2 (base) → A5 → A4 → A6 (D-022); split de validación propio v1 (D-023); criterio de «puro» (D-024); DESC en local siempre por bloques en procesos nuevos (D-025); casillas de la Fase 1 marcadas con su evidencia | Claude (Opus, subagente) |
+| 2026-12-13 | 1.6 | Tareas nuevas en las Fases 2 y 5 para tratar las referencias degeneradas del estrato `loose` (opciones A/B/C, decisión pendiente; BITACORA Entrada 10) | Claude (Opus) + Miguel |
