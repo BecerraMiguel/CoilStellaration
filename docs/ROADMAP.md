@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 1.6 — 2026-12-13.
+> Documento vivo compartido entre Miguel y Claude. Versión 1.7 — 2026-12-14.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -318,6 +318,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] `score.py`: violaciones, s_i, S y strict en JAX, idénticos a `benchmark/scoring.py`.
 - [ ] **Tests de paridad** contra upstream en ≥ 200 instancias estratificadas (todas las N_FP y N_C): error relativo por métrica.
 - [ ] Estudio de convergencia en resolución: puntos de cuadratura por bobina y malla de la frontera vs. error, e igualación de las mallas que usa el evaluador.
+- [ ] **Dos modos de medir la geometría (D-026):** modo *evaluación* con la rejilla fija de 200 puntos por bobina del evaluador (paridad, reportes) y modo *entrenamiento* independiente del origen de `t` (muestreo denso o desplazamiento aleatorio de `t` en cada paso). Test: en el modo entrenamiento, κ_max y las distancias no cambian al desplazar el origen; medir la brecha rejilla–continuo (esperada ≲ 0.8 %) y fijar con ella el margen.
 - [ ] Tests de gradiente (diferencias finitas vs. autodiff) y de invariancias (reparametrización, permutación, escala de corriente).
 - [ ] Casos analíticos: espira circular, dos espiras coaxiales, toro con bobinas toroidales ideales.
 - [ ] Benchmark de rendimiento: instancias/segundo en CPU local, GPU de Colab y GPUs del cluster; memoria por tamaño de lote.
@@ -754,3 +755,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-01 | 1.4 | Revisión estratégica (G6 adelantado, D-018): se ignora el ranking del leaderboard (saturado); Track A (un solo pase, con sustento físico) como línea principal; L3 pasa a ser relativo a una línea base pública pura reproducida; L4 y Fase 7 (híbridos) pasan a trabajo futuro; Fase 1 ampliada con el estudio de los resultados públicos del leaderboard (bloque B); Fase 2 reproduce también una receta pública pura fuerte; sin compromiso de horas semanales | Claude (Sonnet) + Miguel |
 | 2026-12-12 | 1.5 | Fase 1 ejecutada completa (bloques A y B) por un subagente (Miguel la delegó; iniciada el 12-02, interrumpida y cerrada el 12-12); notebooks sustituidos por scripts reproducibles (D-020); A3 descartada como palanca (D-021); prioridad de apuestas para las fases 5–6: A2 (base) → A5 → A4 → A6 (D-022); split de validación propio v1 (D-023); criterio de «puro» (D-024); DESC en local siempre por bloques en procesos nuevos (D-025); casillas de la Fase 1 marcadas con su evidencia | Claude (Opus, subagente) |
 | 2026-12-13 | 1.6 | Tareas nuevas en las Fases 2 y 5 para tratar las referencias degeneradas del estrato `loose` (opciones A/B/C, decisión pendiente; BITACORA Entrada 10) | Claude (Opus) + Miguel |
+| 2026-12-14 | 1.7 | Tarea nueva en la Fase 4: medir la geometría en modo evaluación (rejilla oficial de 200 puntos) y en modo entrenamiento independiente del origen de `t` (D-026, matiza D-021) | Claude (Opus) + Miguel |

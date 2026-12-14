@@ -185,7 +185,11 @@ uv run pytest -m network tests/                         # paper counts (needs th
 ```
 Tests marked `network`/`desc` are skipped by default (`addopts` in `pyproject.toml`).
 The evaluator samples each coil at 200 fixed points of t: shifting a curve's parameter origin
-changes kappa_max/d_CC by up to ~0.8 % (not a scoring-invariant gauge; D-021).
+changes kappa_max/d_CC by up to ~0.8 % (not a scoring-invariant gauge; D-021). D-026: TRAINING
+losses measure geometry origin-independently (dense sampling or a random t-offset per step: the
+sampled max kappa <= true max and sampled min distance >= true min, so meeting targets on the true
+curve passes any 200-point grid); the evaluator's fixed 200-point grid is only for parity/eval; the
+gap (<~0.8 %) is covered by the ~2 % margin. Never train against the fixed grid (Goodhart).
 Precision target (Phase 1, DESC on our val split): S ~0.9 tolerates ~1.5 mm RMS coil error at R=1 m,
 but strict feasibility is lost with 0.05-0.5 mm (the reference sits exactly on all 4 constraint
 boundaries), so a model must aim inside the feasible set with ~2 % margin per metric.

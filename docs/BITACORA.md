@@ -797,3 +797,37 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 11 — 2026-12-14 — D-026: entrenar con la geometría real, evaluar con la rejilla oficial
+
+**Fecha:** 2026-12-14
+**Sesión / Fase:** sesión 5 (sesión principal en el PC Ryzen); lectura del informe de la Fase 1 (§4.4)
+**Commits:** el que añade esta entrada (ROADMAP v1.7, `CLAUDE.md`).
+
+### Qué se hizo
+- Discusión de la §4.4 (simetrías gauge). La pregunta de Miguel: si desplazar el origen de `t` no
+  cambia la curva, preocuparse por la rejilla de 200 puntos del evaluador ¿no es sobreajustar a la
+  métrica en vez de aprender la física y la matemática reales? Claude corrige su recomendación
+  anterior («usar la misma rejilla de 200 puntos para la pérdida física»).
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-026 | **Matiza D-021.** Las pérdidas de **entrenamiento** miden κ y las distancias de forma **independiente del origen de `t`** (muestreo denso o desplazamiento aleatorio de `t` en cada paso, que actúa como aumento de datos). La **rejilla fija de 200 puntos** del evaluador se usa solo para **evaluar** (paridad, reportes). La diferencia entre curva real y rejilla (≲ 0.8 %) la cubre el margen de ~2 % por métrica (§4.8 del informe). La salida del modelo sigue la convención de origen del dataset (no se canonicaliza). | Muestrear no puede ver más de lo que hay: κ_max muestreada ≤ κ_max real y distancia mínima muestreada ≥ distancia real. Por tanto, si la curva **real** cumple los objetivos, cumple en **cualquier** rejilla de 200 puntos, empiece donde empiece `t`: respetar la física garantiza aprobar la métrica. Entrenar contra la rejilla fija enseñaría a esconder curvatura entre los puntos de muestreo (ley de Goodhart; la referencia DESC ya está «ajustada a la rejilla»), lo que además es un defecto de ingeniería real (deformación del cable superconductor). | Entrenar con la rejilla fija del evaluador (sobreajuste al instrumento de medida); canonicalizar el origen de `t` (descartado en D-021). |
+
+### Discusiones y hallazgos
+- Hay dos partes del modelo: la pérdida física con medición independiente del origen es invariante
+  por construcción (ahí el modelo aprende que el origen no importa); la salida tiene que elegir un
+  representante, y con el término supervisado aprende la convención del dataset (heredada de
+  REGCOIL), que es una elección de coordenadas y no algo antifísico. Si hiciera falta, D-021 deja
+  abierta una pérdida geométrica auxiliar invariante al origen (mejor desplazamiento de `t` entre la
+  curva predicha y la de referencia), para probar en la Fase 5.
+
+### Próximos pasos
+- [ ] Fase 4: implementar los dos modos de medida y medir la brecha rejilla–continuo (tarea en el
+  ROADMAP v1.7).
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
