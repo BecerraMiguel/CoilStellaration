@@ -58,6 +58,11 @@ class PhysicsConfig(pydantic.BaseModel, extra="forbid"):
     """Share of each batch that takes a made-up (blended) boundary."""
     move: float = 0.6
     """Largest weight of the other boundary in a blend."""
+    even: Literal["none", "diag", "full"] = "none"
+    """Even out the loss's pull on the outputs: their gradient is multiplied by the inverse square
+    root of its running second moment (refreshed every 100 steps; off in the first 100)."""
+    damp: float = 1e-3
+    """With ``even: full``, the share of the largest eigenvalue added to every eigenvalue."""
     ema: float = 0.002
     eval_every: int = 1_000
     eval_rows: int = 512

@@ -52,6 +52,42 @@ def _adamw(peak: float, steps: int, pct_start: float, clip: float | None):
     return optax.chain(optax.clip_by_global_norm(clip), adam) if clip else adam
 
 
+def new_shaper(n_out: int) -> dict:
+    """State of the gradient evening (``physics.even``): running second moment of the gradient with
+    respect to the outputs, number of updates, and the matrix applied to that gradient."""
+    return {
+        "moment": jnp.zeros((n_out, n_out), jnp.float32),
+        "count": jnp.zeros((), jnp.int32),
+        "matrix": jnp.eye(n_out, dtype=jnp.float32),
+    }
+
+
+def observe(shaper: dict, g: jax.Array) -> dict:
+    """Add one batch's output gradient ``g [batch, n_out]`` to the running second moment."""
+    live = jnp.abs(g).max(1) > 0
+    count = shaper["count"]
+    w = jnp.where(count >= 50, 0.02, 1.0 / (count + 1)).astype(g.dtype)
+    moment = (1 - w) * shaper["moment"] + w * (g.T @ g) / jnp.maximum(live.sum(), 1)
+    some = live.any()
+    return shaper | {
+        "moment": jnp.where(some, moment, shaper["moment"]),
+        "count": count + some,
+    }
+
+
+def evening_matrix(moment: np.ndarray, kind: str, damp: float) -> np.ndarray:
+    """Inverse square root of ``moment`` (``full``) or of its diagonal (``diag``), scaled so the
+    gradient keeps its mean square."""
+    moment = np.asarray(moment, np.float64)
+    if kind == "diag":
+        matrix = np.diag(np.maximum(np.diag(moment), 1e-30) ** -0.5)
+    else:
+        lam, vec = np.linalg.eigh(moment)
+        matrix = (vec * (np.maximum(lam, 0) + damp * lam.max()) ** -0.5) @ vec.T
+    scale = np.sqrt(np.trace(moment) / np.trace(matrix @ moment @ matrix))
+    return (matrix * scale).astype(np.float32)
+
+
 def validate(predictor: Predictor, rows: Rows, grid: EvalGrid = VALIDATION_GRID) -> dict:
     """Strict feasibility and score on ``rows`` with exact metrics on ``grid``."""
     from coilgen.eval.fast import evaluate_many
@@ -118,7 +154,7 @@ def train_seed(
         in_axes=(0, 0, 0, 0, 0, None),
     )
 
-    def physics_loss(params, key):
+    def physics_batch(key):
         k_row, k_other, k_move, k_grid = jax.random.split(key, 4)
         i = jax.random.randint(k_row, (h.batch,), 0, n)
         x = flat[data["boundary"][i]]
@@ -128,10 +164,12 @@ def train_seed(
             mixed = jnp.sqrt(1 - w * w) * (x[:n_fresh] - blend_mean) + w * (other - blend_mean)
             x = jnp.concatenate([blend_mean + mixed, x[n_fresh:]])
         r_cos, z_sin = x[:, :45].reshape(-1, 5, 9), x[:, 45:].reshape(-1, 5, 9)
-        target = data["target"][i]
-        pred = forward(params, r_cos, z_sin, target)
-        c, cur = decode(transform, *pred, r_cos)
         u = jax.random.uniform(k_grid, (3,))
+        return i, (r_cos, z_sin, data["target"][i]), u
+
+    def objective(pred, i, inputs, u):
+        r_cos, z_sin, target = inputs
+        c, cur = decode(transform, *pred, r_cos)
         offsets = Offsets(u[0], u[1], u[2] if h.random_coil_origin else 0.0)
         field, geometry, _ = penalty(r_cos, z_sin, target, c, cur, offsets)
         labelled = jnp.arange(h.batch) >= n_fresh
@@ -139,18 +177,33 @@ def train_seed(
         aux = {"field": jnp.median(field), "geometry": jnp.median(geometry)}
         return jnp.log1p(per).mean(), aux
 
-    def runner(loss_fn, tx, ema: float):
+    def fit_grads(params, key, shaper):
+        return *jax.value_and_grad(fit_loss, has_aux=True)(params, key), shaper
+
+    def physics_grads(params, key, shaper):
+        i, inputs, u = physics_batch(key)
+        pred, pull = jax.vjp(lambda p: forward(p, *inputs), params)
+        value, g = jax.value_and_grad(objective, has_aux=True)(pred, i, inputs, u)
+        if shaper is not None:
+            row = jnp.concatenate([g[0].reshape(h.batch, -1), g[1]], 1)
+            shaper = observe(shaper, row)
+            row = row @ shaper["matrix"]
+            n_c = g[0][0].size
+            g = (row[:, :n_c].reshape(g[0].shape), row[:, n_c:])
+        return value, pull(g)[0], shaper
+
+    def runner(grad_fn, tx, ema: float):
         @jax.jit
-        def run(params, opt, average, keys):
+        def run(params, opt, average, shaper, keys):
             def step(carry, key):
-                params, opt, average = carry
-                (value, aux), grads = jax.value_and_grad(loss_fn, has_aux=True)(params, key)
+                params, opt, average, shaper = carry
+                (value, aux), grads, shaper = grad_fn(params, key, shaper)
                 updates, opt = tx.update(grads, opt, params)
                 params = optax.apply_updates(params, updates)
                 average = jax.tree.map(lambda a, p: a + ema * (p - a), average, params)
-                return (params, opt, average), {"loss": value} | aux
+                return (params, opt, average, shaper), {"loss": value} | aux
 
-            carry, values = jax.lax.scan(step, (params, opt, average), keys)
+            carry, values = jax.lax.scan(step, (params, opt, average, shaper), keys)
             return *carry, jax.tree.map(jnp.mean, values)
 
         return run
@@ -159,12 +212,12 @@ def train_seed(
     snapshot, path = out / f"seed{seed}_state.pkl", out / f"seed{seed}.npz"
     out.mkdir(parents=True, exist_ok=True)
     phases = [
-        ("fit", fit_loss, _adamw(h.fit_learning_rate, h.fit_steps, 0.3, None), h.fit_steps),
-        ("physics", physics_loss, _adamw(h.learning_rate, h.steps, 0.05, 1.0), h.steps),
+        ("fit", fit_grads, _adamw(h.fit_learning_rate, h.fit_steps, 0.3, None), h.fit_steps),
+        ("physics", physics_grads, _adamw(h.learning_rate, h.steps, 0.05, 1.0), h.steps),
     ]
-    saved = {"phase": 0, "step": 0, "best": -1.0, "seconds": 0.0}
+    saved = {"phase": 0, "step": 0, "best": -1.0, "seconds": 0.0, "shaper": None}
     if resume and snapshot.exists():
-        saved = pickle.loads(snapshot.read_bytes())
+        saved |= pickle.loads(snapshot.read_bytes())
         print(f"resumed at {phases[saved['phase']][0]} step {saved['step']}", flush=True)
     else:
         params = networks.init(root, model, n_features(transform, model))
@@ -172,19 +225,26 @@ def train_seed(
         saved["average"] = params
     t0 = time.time() - saved["seconds"]
     for p in range(saved["phase"], len(phases)):
-        name, loss_fn, tx, steps = phases[p]
-        run = runner(loss_fn, tx, h.ema if name == "physics" else 1.0)
+        name, grad_fn, tx, steps = phases[p]
+        run = runner(grad_fn, tx, h.ema if name == "physics" else 1.0)
         if p != saved["phase"]:
             start = saved["params"]
             saved |= {"phase": p, "step": 0, "opt": tx.init(start), "average": start}
+            if h.even != "none":
+                n_out = model.n_coefficients + model.max_coils
+                saved["shaper"] = new_shaper(n_out)
         while saved["step"] < steps:
             # 100-step calls keep each compiled call short; validation every `eval_every`
             size = min(100, steps - saved["step"])
             key = jax.random.fold_in(jax.random.fold_in(root, p + 1), saved["step"])
-            params, opt, average, info = run(
-                saved["params"], saved["opt"], saved["average"], jax.random.split(key, size)
+            params, opt, average, shaper, info = run(
+                *(saved[k] for k in ("params", "opt", "average", "shaper")),
+                jax.random.split(key, size),
             )
-            saved |= {"params": params, "opt": opt, "average": average}
+            if shaper is not None:
+                matrix = evening_matrix(jax.device_get(shaper["moment"]), h.even, h.damp)
+                shaper = shaper | {"matrix": jnp.asarray(matrix)}
+            saved |= {"params": params, "opt": opt, "average": average, "shaper": shaper}
             saved["step"] += size
             if saved["step"] % h.eval_every and saved["step"] < steps:
                 continue
