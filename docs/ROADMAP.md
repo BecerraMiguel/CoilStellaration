@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 1.7 — 2026-12-14.
+> Documento vivo compartido entre Miguel y Claude. Versión 1.8 — 2026-12-14.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -315,6 +315,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] `surface.py`: puntos, normales y elementos de área de la frontera a partir de los coeficientes R/Z; radio menor `a` con la misma definición que upstream.
 - [ ] `biot_savart.py`: campo de filamentos por cuadratura; versión por bloques para acotar memoria; opción float32/float64.
 - [ ] `metrics.py`: d_CC (entre todas las bobinas del toro completo), d_CP, a·κ_max, ε_max y ε_mean, en versión **exacta** (para evaluar) y **suave** (soft-min/soft-max con temperatura, para entrenar).
+- [ ] **d_CP con signo (D-027):** en el modo entrenamiento, la distancia bobina–plasma es positiva fuera del plasma y negativa dentro (p. ej. signo de la normal exterior en el punto más cercano de la frontera, o test punto-dentro-de-sección en el plano φ de cada punto de la bobina). Una bobina que cruza la frontera debe dar d_CP < 0 y violación grande. El modo evaluación conserva la d_CP sin signo del evaluador (paridad). Test: los círculos de 0.3 R0 que cortan la sección del plasma (`01b_public_results.md` §B3) dan d_CP < 0.
 - [ ] `score.py`: violaciones, s_i, S y strict en JAX, idénticos a `benchmark/scoring.py`.
 - [ ] **Tests de paridad** contra upstream en ≥ 200 instancias estratificadas (todas las N_FP y N_C): error relativo por métrica.
 - [ ] Estudio de convergencia en resolución: puntos de cuadratura por bobina y malla de la frontera vs. error, e igualación de las mallas que usa el evaluador.
@@ -756,3 +757,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-12 | 1.5 | Fase 1 ejecutada completa (bloques A y B) por un subagente (Miguel la delegó; iniciada el 12-02, interrumpida y cerrada el 12-12); notebooks sustituidos por scripts reproducibles (D-020); A3 descartada como palanca (D-021); prioridad de apuestas para las fases 5–6: A2 (base) → A5 → A4 → A6 (D-022); split de validación propio v1 (D-023); criterio de «puro» (D-024); DESC en local siempre por bloques en procesos nuevos (D-025); casillas de la Fase 1 marcadas con su evidencia | Claude (Opus, subagente) |
 | 2026-12-13 | 1.6 | Tareas nuevas en las Fases 2 y 5 para tratar las referencias degeneradas del estrato `loose` (opciones A/B/C, decisión pendiente; BITACORA Entrada 10) | Claude (Opus) + Miguel |
 | 2026-12-14 | 1.7 | Tarea nueva en la Fase 4: medir la geometría en modo evaluación (rejilla oficial de 200 puntos) y en modo entrenamiento independiente del origen de `t` (D-026, matiza D-021) | Claude (Opus) + Miguel |
+| 2026-12-14 | 1.8 | Tarea nueva en la Fase 4: d_CP con signo en las pérdidas de entrenamiento (D-027) | Claude (Opus) + Miguel |

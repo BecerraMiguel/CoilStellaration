@@ -190,6 +190,9 @@ losses measure geometry origin-independently (dense sampling or a random t-offse
 sampled max kappa <= true max and sampled min distance >= true min, so meeting targets on the true
 curve passes any 200-point grid); the evaluator's fixed 200-point grid is only for parity/eval; the
 gap (<~0.8 %) is covered by the ~2 % margin. Never train against the fixed grid (Goodhart).
+D-027: the evaluator's d_CP is UNSIGNED and grid-sampled, so coils crossing the plasma can pass
+(61 % of the circle baseline's strict fixed hits cut the plasma section). Our training d_CP must
+be SIGNED (negative inside the plasma); keep the unsigned version only for parity/eval.
 Precision target (Phase 1, DESC on our val split): S ~0.9 tolerates ~1.5 mm RMS coil error at R=1 m,
 but strict feasibility is lost with 0.05-0.5 mm (the reference sits exactly on all 4 constraint
 boundaries), so a model must aim inside the feasible set with ~2 % margin per metric.

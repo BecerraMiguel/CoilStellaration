@@ -831,3 +831,32 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 12 — 2026-12-14 — D-027: d_CP con signo en la pérdida física
+
+**Fecha:** 2026-12-14
+**Sesión / Fase:** sesión 5 (sesión principal en el PC Ryzen); lectura del informe de la Fase 1 (§5.3)
+**Commits:** el que añade esta entrada (ROADMAP v1.8, `CLAUDE.md`).
+
+### Qué se hizo
+- Discusión de la §5.3 del informe (dificultad real por instancia) y de la §B3 de
+  `docs/reports/01b_public_results.md`: en el 61 % (fixed) y el 48 % (variable) de las instancias
+  que el baseline de círculos resuelve con factibilidad estricta, el círculo de radio 0.3 R0 corta la
+  sección del plasma. La d_CP del evaluador es una distancia mínima **sin signo** y calculada en una
+  rejilla, así que no distingue una bobina fuera del plasma de una que lo atraviesa; con objetivos
+  d_CP degenerados (< 0.05 a, típicos de `loose`) esas bobinas «cumplen».
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-027 | **La d_CP de nuestras pérdidas de entrenamiento lleva signo**: positiva fuera del plasma, negativa dentro, de modo que una bobina que cruza la frontera produce una violación grande. La d_CP sin signo del evaluador se conserva solo para evaluar (paridad, reportes), como en D-026. Tarea en la Fase 4 del ROADMAP v1.8, con un test: los círculos que cortan la sección dan d_CP < 0. | Con la métrica sin signo, el modelo podría aprender que atravesar el plasma «sale gratis» en las instancias con objetivos d_CP degenerados. Una bobina dentro del plasma es físicamente inaceptable, y el objetivo del proyecto es un modelo con sustento físico (D-018), no uno que explote huecos de la métrica. Idea propuesta por Claude y aprobada por Miguel. | Usar la d_CP sin signo del evaluador también para entrenar (deja abierto el hueco); confiar en que el filtrado de referencias degeneradas (Entrada 10) baste (no protege frente a las salidas del propio modelo). |
+
+### Próximos pasos
+- [ ] Fase 4: implementar la d_CP con signo y su test (ROADMAP v1.8).
+- [ ] Comunicar el defecto a los organizadores como feedback del benchmark (ROADMAP §8.3), cuando
+  Miguel haga sus preguntas pendientes.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
