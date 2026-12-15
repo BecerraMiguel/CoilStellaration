@@ -40,7 +40,10 @@ def field(
     def one_image(points, m, sign):
         # field of image m = m @ (field of the unique coils at m^T x): all maps are rotations
         q = points @ m
-        d2 = (q * q).sum(-1)[:, None] + src2[None] - 2 * q @ src.T
+        if x.dtype == jnp.float64:  # fastest on a CPU; cancellation is harmless in float64
+            d2 = (q * q).sum(-1)[:, None] + src2[None] - 2 * q @ src.T
+        else:
+            d2 = sum((q[:, None, i] - src[None, :, i]) ** 2 for i in range(3))
         d2 = jnp.maximum(d2, 1e-12)
         sums = (1.0 / (d2 * jnp.sqrt(d2))) @ sources
         return sign * (jnp.cross(sums[:, :3], q) - sums[:, 3:]) @ m.T

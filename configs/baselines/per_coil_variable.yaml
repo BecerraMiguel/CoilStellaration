@@ -1,0 +1,5 @@
+# Paper baseline PerCoilMLP (arXiv:2611.12689, Tables 13-14), variable_shape.
+name: per_coil_variable
+data: {track: variable_shape, rows: proxima}
+model: {kind: per_coil, hidden: 512, layers: 4, max_coils: 8}
+supervised: {}   # defaults = Table 14

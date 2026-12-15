@@ -1,0 +1,6 @@
+# The same recipe with our two changes: random coil sampling origin (D-026) and signed plasma
+# distance (D-027).
+name: direct_d026_d027
+data: {track: fixed_shape, rows: benchmark, drop_outliers: false}
+model: {kind: direct, hidden: 768, layers: 6, max_coils: 5}
+physics: {random_coil_origin: true, signed_plasma_distance: true}

@@ -1,0 +1,6 @@
+# Recipe of phanerozoic/coilstellaration-direct (MIT, commit 44c12b3) with its train.py defaults.
+# The submitted models' exact options are not published; `physics.fresh` is chosen on validation.
+name: direct_faithful
+data: {track: fixed_shape, rows: benchmark, drop_outliers: false}
+model: {kind: direct, hidden: 768, layers: 6, max_coils: 5}
+physics: {}
