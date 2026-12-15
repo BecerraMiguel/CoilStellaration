@@ -260,7 +260,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] **Primer envío ("plumbing")** de un baseline reproducido al leaderboard, etiquetado como reproducción. Comprobar que el score oficial coincide con el local.
 - [ ] Reentrenar un baseline con el pipeline propio (`coilgen.training`) y confirmar que iguala al de upstream: a partir de aquí se itera sobre código propio.
 - [ ] Diagnóstico del baseline: desglose de violaciones por métrica y estrato, casos peores, visualización 3D de aciertos y fallos.
-- [ ] **Referencias degeneradas como datos de entrenamiento (decisión pendiente, BITACORA Entrada 10):** cuantificar en el train las referencias DESC fallidas (sobre todo en `loose`: d_CP < 0.05 a, d_CC ≈ 0, a·κ ≥ 10, ε ≥ 50 %), comprobar si el filtro de Proxima (`baseline_labels/used_for_ml_baseline`) ya las quita y decidir con el split de validación la **opción A** (filtrarlas del entrenamiento supervisado) frente a B (bajar su peso). Registrar la decisión como D-NNN.
+- [x] **Referencias degeneradas como datos de entrenamiento (decisión pendiente, BITACORA Entrada 10):** cuantificar en el train las referencias DESC fallidas (sobre todo en `loose`: d_CP < 0.05 a, d_CC ≈ 0, a·κ ≥ 10, ε ≥ 50 %), comprobar si el filtro de Proxima (`baseline_labels/used_for_ml_baseline`) ya las quita y decidir con el split de validación la **opción A** (filtrarlas del entrenamiento supervisado) frente a B (bajar su peso). Registrar la decisión como D-NNN. **Resuelta (2026-12-15): D-032**, filtro de Proxima + umbrales, provisional hasta la Fase 5 (BITACORA Entrada 15).
 
 **Entregables.** `src/coilgen/eval/{harness,stats,cache}.py`, `src/coilgen/export/onnx.py`, `src/coilgen/training/`, `src/coilgen/models/baselines.py`, `scripts/{train,evaluate,export_onnx,submit}.py`, `configs/baselines/*.yaml`, `notebooks/06_baseline_diagnostics.ipynb`, `docs/reports/02_baselines.md`, tests de exportación.
 
@@ -360,7 +360,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] Canonicalización de targets y/o pérdida geométrica invariante a reparametrización (según la decisión de la Fase 1).
 - [ ] Hindsight relabeling: añadir coilsets REGCOIL y DESC filtrados con `r = g(c)`; relabeling online de las salidas del propio modelo.
 - [ ] Aumento de requisitos: para una frontera, entrenar con requisitos más laxos que los de una referencia factible (siguen siendo factibles).
-- [ ] **Opción C para las referencias degeneradas** (BITACORA Entrada 10): en esas filas, quitar el término supervisado (no imitar la bobina) y conservar solo la pérdida física con sus objetivos; comparar con la opción elegida en la Fase 2.
+- [ ] **Opción C para las referencias degeneradas** (BITACORA Entrada 10): en esas filas, quitar el término supervisado (no imitar la bobina) y conservar solo la pérdida física con sus objetivos; comparar con la opción elegida en la Fase 2. **Revalidar ahí D-032 con nuestro modelo** (filtro de Proxima solo, Proxima + umbrales y opción C), juzgando por los objetivos sanos y no por el total.
 - [ ] Arquitectura: mejoras incrementales sobre ResMLP/PerCoil (capacidad, normalización, condicionamiento de requisitos tipo FiLM, embeddings de N_FP/N_C, parametrización de corrientes relativas).
 - [ ] Parametrización de salida con sesgo físico (A6): residuo sobre plantilla; evaluar el error de representación antes de entrenar.
 - [ ] Estabilidad: clipping, ponderación de las 4 violaciones, detección de colapsos (bobinas que se cruzan o se alejan al infinito).

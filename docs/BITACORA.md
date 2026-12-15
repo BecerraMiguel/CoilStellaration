@@ -1003,8 +1003,25 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
   piloto no usó (`--init`, `--even`, `--teach`) y el número de pasos es libre. Miguel aprueba dos pruebas de 100,000
   pasos con 50 % de mezcla, sin y con `--even full` (1 seed, solo validación).
 - Sin mezcla hay sobreajuste: la pérdida de entrenamiento baja de 1.8 a 0.8 desde el paso 12,000 y strict no mejora.
-- **Red:** el servidor de ficheros de Hugging Face (`us.aws.cdn.hf.co`) no responde desde el PC Ryzen; la medida de
-  coste de DESC queda pendiente. Desde Colab sí funciona.
+- **Red:** el servidor de ficheros de Hugging Face (`us.aws.cdn.hf.co`) dejó de responder desde el PC Ryzen entre las
+  ~15:08 y las 16:07; volvió solo.
+- **DESC real frente a nuestras métricas** en 50 predicciones de baselines (25 ResMLP, 25 PerCoilMLP): error relativo
+  ≤ 5e−11 y la misma decisión strict en todas. Coste en el PC Ryzen: mediana ~8 s por instancia más la compilación.
+  En variable, un bloque de 25 agotó la RAM en la última instancia (pico 4.8 GB): usar `CHUNK=12`.
+- **Ablation de referencias (ResMLP, `val-full`, 3 seeds; peso 0.1 con 1 seed).** S / strict sobre todas las instancias:
+  sin filtro 0.071 / 3.4 %; Proxima 0.073 / 3.8 %; Proxima + umbrales 0.137 / 7.1 %; peso 0.1 0.071 / 3.6 %.
+  **Toda la mejora viene de los objetivos degenerados** (456 de 2,755): en los 2,299 sanos, umbrales − Proxima =
+  −0.001 en S (IC 95 % [−0.004, 0.002]) y +0.09 puntos en strict ([−0.13, 0.35]). Cruces con el plasma: 12.2 % → 3.6 %.
+- **El 99 % de los aciertos strict del ResMLP son objetivos degenerados.** El strict total apenas mide diseño de
+  bobinas en estos baselines. En `dev-300` (ponderado), el piloto con 50 % de mezcla cumple el 20 % de los sanos (IC 95 %
+  14–26 %) y el ResMLP, ninguno. Desde ahora todo resultado se da en total y en objetivos sanos.
+- **Colab retiró la T4 a las ~4 h** (17:10) y no concede otra por ahora. Sin ejecutar: las dos pruebas de 100,000 pasos, el
+  control del MLP con el código original y dos evaluaciones de la variante de peso 0.1.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-032 | **Los entrenamientos supervisados propios usan el filtro de Proxima más nuestros umbrales** (`rows: proxima_thresholds`; fuera si d_CP < 0.05 a, d_CC < 0.02 a, a·κ ≥ 10 o ε ≥ 50 %). Es **provisional**: se vuelve a comprobar en la Fase 5 con nuestro modelo, frente a la opción C y al filtro de Proxima solo, mirando los objetivos sanos. Los baselines del paper siguen con el filtro de Proxima y la receta `direct`, con sus filas originales. Decisión de Miguel, con la revalidación a propuesta suya. | No empeora en los objetivos sanos, reduce las bobinas que cruzan el plasma y quita solo un 0.8 % más de filas. No se adopta por la subida de S, que es un efecto de los objetivos triviales. | Sin filtro; filtro de Proxima solo; bajar el peso a 0.1 (sin ventaja en 1 seed). |
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
