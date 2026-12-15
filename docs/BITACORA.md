@@ -972,3 +972,39 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal); subagentes: Opus (harness) y Sonnet (exportación ONNX).
+
+---
+
+## Entrada 15 — 2026-12-15 — Fase 2 (II): baselines entrenados y piloto de la receta fuerte
+
+**Fecha:** 2026-12-15
+**Sesión / Fase:** sesión 6 (continuación), Fase 2 (etapas 3–5)
+**Commits** (rama `feat/fase2`):
+
+| Hash | Mensaje |
+|---|---|
+| `e7f5d91` | feat(fase2): reference-quality study, ablation configs, job watcher, journal entry 14 |
+| `c704580` | feat(models): convert upstream baselines; script to train with upstream's loop on our split |
+| `6c228b4` | feat(scripts): pilot and ablation queues |
+| `b3e0fb1` | feat(training): gradient evening for the physics recipe; 100k-step pilot queue |
+
+### Qué se hizo
+- **Baselines del paper** (3 seeds, `val-full`; variable con 2,000 instancias). Media ± desviación entre seeds:
+  ResMLP S 0.073 ± 0.006, strict 3.8 ± 0.2 % (paper, en `test`: 0.076 ± 0.017, 3.8 ± 0.6 %); MLP 0.060 ± 0.003,
+  2.1 ± 0.1 % (0.067 ± 0.002, 2.6 ± 0.4 %); PerCoilMLP 0.079 ± 0.005, 2.9 ± 0.15 % (0.082 ± 0.005, 2.5 ± 0.1 %).
+  La puerta P2 se decide en `test`, al final.
+- **Piloto de la receta fiel** (1 seed, 20,000 pasos, 512 instancias de validación): strict 30.3 / 33.6 / 32.8 %
+  con 0 / 25 / 50 % de fronteras mezcladas (IC 95 % ≈ ±4 puntos). Por debajo del 43.9–48.7 % público.
+- **`physics.even`**: opción `--even` del código original (iguala el tirón de la pérdida sobre las salidas).
+  Probada contra una transcripción de su código; con `none` los pesos son idénticos a los de antes.
+
+### Discusiones y hallazgos
+- **Consulta P3.** Los autores de `direct` no publican las opciones de sus envíos. Su código tiene tres que el
+  piloto no usó (`--init`, `--even`, `--teach`) y el número de pasos es libre. Miguel aprueba dos pruebas de 100,000
+  pasos con 50 % de mezcla, sin y con `--even full` (1 seed, solo validación).
+- Sin mezcla hay sobreajuste: la pérdida de entrenamiento baja de 1.8 a 0.8 desde el paso 12,000 y strict no mejora.
+- **Red:** el servidor de ficheros de Hugging Face (`us.aws.cdn.hf.co`) no responde desde el PC Ryzen; la medida de
+  coste de DESC queda pendiente. Desde Colab sí funciona.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
