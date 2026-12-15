@@ -898,3 +898,77 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 14 — 2026-12-15 — Fase 2 (I): métricas en JAX con paridad exacta, harness y pipeline de entrenamiento
+
+**Fecha:** 2026-12-15
+**Sesión / Fase:** sesión 6, Fase 2 (etapas 0–2 y código de las etapas 3–6 del plan aprobado)
+**Commits** (rama `feat/fase2`):
+
+| Hash | Mensaje |
+|---|---|
+| `0caa338` | build: add onnxruntime and jax2onnx as dev dependencies |
+| `f619bcc` | fix(analysis): realign rows of the October paper-baseline submissions; phase-1 errata |
+| `d4759e6` | feat(physics): JAX metrics at machine-precision parity with the official evaluator |
+| `a23270f` | docs: leaderboard snapshot 2026-12-15 |
+| `6b74079` | feat(colab): GPU runtime setup script |
+| `eabcbed` | feat(training): paper baselines and physics-informed recipe in JAX |
+| `926da55` | feat(eval): evaluation harness with physics and DESC backends |
+| `b28caf2` | feat(scripts): train-and-evaluate launcher |
+| `38dcf01` | feat(export): contract-conforming ONNX export with JAX parity check |
+| `9daf45e` | perf(physics): lean inside-plasma test; fix float32 test constant |
+
+### Qué se hizo
+- **Plan de la Fase 2** aprobado por Miguel, con cuatro decisiones suyas (D-028 a D-031).
+- **`coilgen.physics`**: las cuatro métricas del benchmark en JAX, diferenciables. **Puerta P1 superada**:
+  en 2,448 referencias del train (las 17 celdas N_FP × N_C y los tres estratos) el error relativo
+  máximo frente a DESC es 2.2e−5 en geometría y 1.5e−11 en ε (medianas ~1e−14); en 1,500 coilsets de
+  envíos públicos, 5e−6, con 100 % de acuerdo en la decisión strict. Coste: ~0.1 s por instancia fixed
+  en la T4 de Colab y ~2.5 s en el PC Ryzen. Cifras en `figures/fase2/numbers_parity.json`.
+- **`coilgen.eval`** (subagente Opus): conjuntos `dev-300`, `val-full` y `test`, bootstrap por fronteras,
+  comparación pareada, caché y backends `physics` y `desc`. Reproduce los scores publicados con
+  |ΔS| ≤ 5e−8 en los 5 envíos probados.
+- **`coilgen.training`**: baselines del paper (salidas y pérdida iguales a las de upstream con los mismos
+  pesos, testado) y receta física de `phanerozoic/direct` en JAX. Control contra su `physics.py` en
+  PyTorch: término de campo igual a 1e−6, gradientes con coseno ≥ 0.9985; la diferencia en geometría
+  (≤ 0.5 %) se explica sobre todo por su radio menor (polígono de 64 lados).
+- **`coilgen.export`** (subagente Sonnet): ONNX con el contrato del leaderboard; error JAX–ONNX ≤ 1.4e−6.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-028 | **El núcleo de `coilgen.physics` se adelanta de la Fase 4 a la Fase 2** (modo evaluación y modo entrenamiento, con paridad). La Fase 4 conserva convergencia en resolución, estudio del margen y derivaciones de Miguel. Lo escribe Claude, incluido `curves.py`. Decisión de Miguel. | La receta pura fuerte que exige la Definition of Done necesita una pérdida física; además, evaluar miles de instancias pasa de horas a minutos. | Que Miguel escribiera `curves.py` antes (bloqueaba la fase); dejar la receta fuerte para la Fase 5. |
+| D-029 | **La receta `phanerozoic/direct` se reproduce en dos versiones**: fiel (64 puntos fijos por bobina, d_CP sin signo) y con D-026/D-027. La fiel es una excepción declarada a la regla de no entrenar con rejilla fija: es la línea base de un tercero, no nuestro modelo. Decisión de Miguel. | Separa los errores de reproducción del efecto de nuestros cambios y mide cuánto cuestan o aportan. | Solo una de las dos. |
+| D-030 | **Sin envío al leaderboard por ahora.** El criterio «score oficial ≈ score local» se comprueba pasando los ONNX públicos por nuestro harness y comparando con lo publicado, instancia a instancia. Decisión de Miguel. | Valida el harness contra números oficiales sin publicar nada. | Enviar un baseline como prueba de fontanería. |
+| D-031 | **W&B offline** más JSON local en cada run; se sincroniza cuando Miguel haga `wandb login`. Decisión de Miguel. | A Colab no se le pueden pasar tokens (D-019). | Solo JSON. |
+
+### Discusiones y hallazgos
+- **La rejilla del evaluador es de 401 puntos por bobina y 161×161 en la superficie**, no 200 y 80×80:
+  en DESC, `LinearGrid(N=200)` son 2N + 1 nodos. Corregido en CLAUDE.md, ROADMAP e informes de la
+  Fase 1. No afecta a D-021 ni a D-026 (sus efectos se midieron con DESC).
+- **Convención de θ en DESC.** DESC usa −θ o θ + π según el sentido de giro de la sección; con 161
+  nodos (impar), θ + π desplaza la rejilla medio espaciado y cambia d_CP hasta ~6e−4 (un 41 % en un
+  caso de bobina que cruza el plasma). Sin tenerlo en cuenta no había paridad en d_CP.
+- **Error de la Fase 1, corregido.** La alineación instancia ↔ fila de los resultados públicos se dio por
+  «exacta» habiéndola comprobado solo con el envío de círculos. Los 22 envíos del 2026-10-16 (baselines
+  del paper) usan otro orden dentro de cada frontera (quicksort inestable de pandas). Detectado porque
+  las métricas nuevas coincidían a 1e−13 en unos envíos y fallaban en otros. Cifras regeneradas:
+  correlación de fallos entre puros 0.34 → 0.38; unión de puros 0.490 → 0.487 (= el mejor). Ninguna
+  conclusión cambia. Lección: comprobar una alineación en todas las fuentes, no en una.
+- **El 43 % de las referencias `loose` de fixed atraviesan el plasma** (38 % en variable; ~0 % en tight y
+  medium). El filtro de Proxima las elimina todas. Dato para la decisión A/B (Entrada 10).
+- **Los baselines del paper reciben el objetivo de curvatura en escala lineal y sin acotar**: con un
+  objetivo degenerado (a·κ = 27,698) la red extrapola hasta bobinas de cientos de metros.
+- **Incidente: suspensión del portátil** (12:23 → 13:10, enchufado). Colab borró la T4 y se perdió una
+  prueba de paridad a medias (repetida). Causa: solo algunos comandos llevaban `systemd-inhibit`.
+  Arreglo, a petición de Miguel: KDE ya no suspende por inactividad con corriente
+  (`~/.config/powerdevilrc`, `AutoSuspendAction=0`), bloqueo para toda la sesión y copia periódica de
+  resultados (`scripts/colab/watch_job.sh`).
+- **Usos del split `test` (solo validación del harness con modelos públicos ya publicados):** 12 a 40
+  instancias de `direct@083eae4`, `direct@dfbb872`, `circle-baseline`, `mlp_DHm` y `direct-phys-resmlp`, y
+  300 por envío en la prueba de paridad. Ninguna decisión de modelado usa esos números.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal); subagentes: Opus (harness) y Sonnet (exportación ONNX).

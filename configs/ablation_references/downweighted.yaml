@@ -1,0 +1,5 @@
+# Stage 4 ablation (journal, entry 10): every benchmark row, degenerate references with weight 0.1. ResMLP baseline otherwise unchanged.
+name: refs_downweighted
+data: {track: fixed_shape, rows: benchmark, degenerate_weight: 0.1}
+model: {kind: res_mlp, hidden: 512, layers: 4, dropout: 0.2, max_coils: 5}
+supervised: {}
