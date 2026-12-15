@@ -321,7 +321,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] `score.py`: violaciones, s_i, S y strict en JAX, idénticos a `benchmark/scoring.py`.
 - [ ] **Tests de paridad** contra upstream en ≥ 200 instancias estratificadas (todas las N_FP y N_C): error relativo por métrica.
 - [ ] Estudio de convergencia en resolución: puntos de cuadratura por bobina y malla de la frontera vs. error, e igualación de las mallas que usa el evaluador.
-- [ ] **Dos modos de medir la geometría (D-026):** modo *evaluación* con la rejilla fija de 200 puntos por bobina del evaluador (paridad, reportes) y modo *entrenamiento* independiente del origen de `t` (muestreo denso o desplazamiento aleatorio de `t` en cada paso). Test: en el modo entrenamiento, κ_max y las distancias no cambian al desplazar el origen; medir la brecha rejilla–continuo (esperada ≲ 0.8 %) y fijar con ella el margen.
+- [ ] **Dos modos de medir la geometría (D-026):** modo *evaluación* con la rejilla fija de 401 puntos por bobina del evaluador (paridad, reportes) y modo *entrenamiento* independiente del origen de `t` (muestreo denso o desplazamiento aleatorio de `t` en cada paso). Test: en el modo entrenamiento, κ_max y las distancias no cambian al desplazar el origen; medir la brecha rejilla–continuo (esperada ≲ 0.8 %) y fijar con ella el margen.
 - [ ] Tests de gradiente (diferencias finitas vs. autodiff) y de invariancias (reparametrización, permutación, escala de corriente).
 - [ ] Casos analíticos: espira circular, dos espiras coaxiales, toro con bobinas toroidales ideales.
 - [ ] Benchmark de rendimiento: instancias/segundo en CPU local, GPU de Colab y GPUs del cluster; memoria por tamaño de lote.
@@ -709,7 +709,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 **Supuestos de este plan**
 
 1. Dedicación a tiempo parcial de ~8–10 h/semana; el calendario escala proporcionalmente.
-2. El clon local de upstream no estaba disponible al redactar el plan; los detalles de `metrics_utils_v2`, de la exportación ONNX y de las mallas de evaluación se tomaron del resumen de contexto. **Parcialmente verificado (v1.3):** `metrics_utils_v2.evaluate_coilset_metrics` reproduce exactamente las métricas del dataset (mallas por defecto: superficie 80×80, 200 puntos por bobina); la exportación ONNX sigue por verificar en la Fase 2.
+2. El clon local de upstream no estaba disponible al redactar el plan; los detalles de `metrics_utils_v2`, de la exportación ONNX y de las mallas de evaluación se tomaron del resumen de contexto. **Parcialmente verificado (v1.3):** `metrics_utils_v2.evaluate_coilset_metrics` reproduce exactamente las métricas del dataset (mallas por defecto: superficie 161×161, 401 puntos por bobina); la exportación ONNX sigue por verificar en la Fase 2.
 3. Las referencias bibliográficas citadas están pendientes de verificación formal en la Fase 3.
 4. Los objetivos numéricos de L3/L4 se basan en el leaderboard del 2026-11-11/12.
 5. JAX + Flax NNX como framework (coherencia con upstream y DESC).

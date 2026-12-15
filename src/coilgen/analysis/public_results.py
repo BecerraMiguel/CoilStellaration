@@ -133,6 +133,45 @@ def load_instances(sub: Submission, columns: tuple[str, ...] = SCORE_COLUMNS) ->
     return pq.read_table(sub.parquet_path, columns=list(columns)).to_pandas()
 
 
+LEGACY_ORDER_BEFORE = "2026-11-01"
+"""Submissions scored before this date list the rows of a boundary in another order."""
+
+
+def legacy_row_order(track: str, results: pd.DataFrame | None = None) -> np.ndarray:
+    """``instance`` id of each row of a parquet file scored before :data:`LEGACY_ORDER_BEFORE`.
+
+    The evaluator sorted the rows by boundary with pandas' default (unstable) quicksort until it
+    switched to a stable sort, so in the 22 submissions of 2026-10-16 (paper baselines) the rows
+    are permuted **within** each boundary with respect to :func:`benchmark_instances`. Found in
+    Phase 2: the published violations match the published coilsets only under this order
+    (``tests/test_data_network.py`` checks it on this machine's NumPy).
+    """
+    if results is None:
+        results = load_results(split="eval")
+    current = benchmark_instances(track, results).set_index("requirements_id")["instance"]
+    ids = []
+    for stratum in ("loose", "medium", "tight"):
+        m = benchmark_mask(results, track, stratum, split="eval")
+        ids.append(results[m].sort_values("constellaration_boundary_id")["requirements_id"])
+    return current.loc[pd.concat(ids)].to_numpy()
+
+
+def aligned_instances(
+    sub: Submission,
+    track: str,
+    columns: tuple[str, ...] = SCORE_COLUMNS,
+    results: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Rows of ``sub`` for ``track`` in :func:`benchmark_instances` order, with ``instance``."""
+    df = load_instances(sub, tuple(dict.fromkeys(("track", *columns))))
+    df = df[df["track"] == track].reset_index(drop=True)
+    if df.empty:
+        return df.assign(instance=[])
+    legacy = sub.submitted[:10] < LEGACY_ORDER_BEFORE
+    df.insert(0, "instance", legacy_row_order(track, results) if legacy else np.arange(len(df)))
+    return df.sort_values("instance", ignore_index=True)
+
+
 def benchmark_instances(track: str, results: pd.DataFrame | None = None) -> pd.DataFrame:
     """Eval benchmark rows of ``track`` in the evaluator's order (strata concatenated).
 
@@ -162,17 +201,18 @@ def master_table(track: str, subs: list[Submission] | None = None, cache: bool =
     ``strictly_feasible``, ``v/<short metric>`` (4) and ``inference_time_s``.
     """
     cfg = load_data_config()
-    path = local_path("public_results", f"master_{track}_{cfg.bench_results.revision[:7]}.parquet")
+    path = local_path(
+        "public_results", f"master_{track}_{cfg.bench_results.revision[:7]}_v2.parquet"
+    )
     if cache and path.exists():
         return pd.read_parquet(path)
     subs = subs or list_submissions()
+    results = load_results(split="eval")
     frames = []
     for s in subs:
-        df = load_instances(s)
-        df = df[df["track"] == track].reset_index(drop=True)
+        df = aligned_instances(s, track, results=results)
         if df.empty:
             continue
-        df.insert(0, "instance", np.arange(len(df)))
         df.insert(0, "sub_id", s.sub_id)
         frames.append(df)
     out = pd.concat(frames, ignore_index=True)

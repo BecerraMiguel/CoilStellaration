@@ -23,3 +23,35 @@ def test_validation_split_file_matches_generator():
     vs = load_data_config().validation_split
     df = load_results()
     assert make_validation_boundaries(df, vs.fraction, vs.salt) == read_split_file()
+
+
+@pytest.mark.parametrize("label", ["mlp_DHm", "direct@083eae4:model", "res_mlp_ensemble_DPg"])
+def test_published_rows_are_aligned_with_the_dataset(label):
+    """The curvature of the published coilsets explains the published violations only if every row
+    is matched to its own targets (the October 2026 submissions use another row order)."""
+    import json
+
+    import numpy as np
+
+    from coilgen.analysis import curves
+    from coilgen.analysis.public_results import (
+        aligned_instances,
+        benchmark_instances,
+        list_submissions,
+    )
+    from coilgen.data import METRIC_NAMES, load_results
+    from coilgen.data.loading import default_columns
+
+    column = f"violation/{METRIC_NAMES[2]}"
+    results = load_results([*default_columns(), "desc_metrics/minor_radius"], split="eval")
+    inst = benchmark_instances("fixed_shape", results)
+    sub = next(s for s in list_submissions() if label in s.label)
+    rows = aligned_instances(sub, "fixed_shape", ("coilset_json", column), results)
+    kappa = []
+    for payload in rows["coilset_json"]:
+        c = json.loads(payload)
+        xyz = np.stack([c["coil_x_n"], c["coil_y_n"], c["coil_z_n"]], 1)
+        kappa.append(curves.curvature(xyz, 401).max())
+    target = inst[f"t/{METRIC_NAMES[2]}"].to_numpy()
+    v = np.maximum(np.array(kappa) * inst["desc_metrics/minor_radius"].to_numpy() / target - 1, 0)
+    np.testing.assert_allclose(v, rows[column], atol=1e-6)

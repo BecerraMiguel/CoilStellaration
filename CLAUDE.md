@@ -140,7 +140,7 @@ The board moved fast; the 2026-11-12 numbers above are history. Regenerate with
   submissions of `proxima-fusion/coilstellaration-models@6bafa33`). Per-instance study of all 71
   submissions with an approach classification (model cards + ONNX inspection):
   `docs/reports/01b_public_results.md`. Pure single-pass models fail on the same instances (best
-  pure 0.487 strict fixed; union of all pure models 0.490).
+  pure 0.487 strict fixed; union of all pure models also 0.487).
 
 ## Repository layout
 
@@ -184,11 +184,11 @@ uv run python scripts/fase1/desc_summary.py && uv run python scripts/fase1/build
 uv run pytest -m network tests/                         # paper counts (needs the HF data)
 ```
 Tests marked `network`/`desc` are skipped by default (`addopts` in `pyproject.toml`).
-The evaluator samples each coil at 200 fixed points of t: shifting a curve's parameter origin
+The evaluator samples each coil at 401 fixed points of t (`LinearGrid(N=200)` = 2N+1 nodes; surface 161x161): shifting a curve's parameter origin
 changes kappa_max/d_CC by up to ~0.8 % (not a scoring-invariant gauge; D-021). D-026: TRAINING
 losses measure geometry origin-independently (dense sampling or a random t-offset per step: the
 sampled max kappa <= true max and sampled min distance >= true min, so meeting targets on the true
-curve passes any 200-point grid); the evaluator's fixed 200-point grid is only for parity/eval; the
+curve passes any grid); the evaluator's fixed 401-point grid is only for parity/eval; the
 gap (<~0.8 %) is covered by the ~2 % margin. Never train against the fixed grid (Goodhart).
 D-027: the evaluator's d_CP is UNSIGNED and grid-sampled, so coils crossing the plasma can pass
 (61 % of the circle baseline's strict fixed hits cut the plasma section). Our training d_CP must

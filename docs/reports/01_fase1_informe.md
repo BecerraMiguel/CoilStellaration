@@ -12,6 +12,13 @@ Informe para Miguel Becerra · 2026-12-02 · Claude (Opus 5.5), subagente de la 
 Fuente versionada de este PDF: `docs/reports/01_fase1_informe.md`; se genera con
 `uv run python scripts/fase1/build_report_pdf.py`.
 
+> **Fe de erratas (2026-12-15, Fase 2).** (1) La rejilla del evaluador tiene **401** puntos por
+> bobina y 161×161 en la superficie, no 200 y 80×80: en DESC, `LinearGrid(N=200)` son 2N + 1 nodos.
+> Los efectos medidos no cambian, porque se midieron con el evaluador real. (2) Los 22 baselines del
+> paper publican sus filas en otro orden dentro de cada frontera; al realinearlos, la correlación de
+> fallos entre puros pasa de 0.34 a 0.38 y la unión de los 12 puros de 49.0 % a 48.7 % (igual que el
+> mejor). El texto y las figuras ya están corregidos; ninguna conclusión cambia.
+
 ## Resumen ejecutivo
 
 Esta fase tenía dos bloques. El **bloque A** estudia el dataset CoilStellaration: cómo se
@@ -31,7 +38,7 @@ Lo más importante, en diez frases:
    ε_max ≥ 50 %). Por eso unos círculos sin aprendizaje superan en strict a los 24 baselines del
    paper.
 3. El dataset **ya es canónico en orden y orientación** de bobinas; el origen del parámetro `t`
-   no lo es, pero **desplazarlo no es inocuo para el evaluador** (muestrea 200 puntos fijos: κ_max
+   no lo es, pero **desplazarlo no es inocuo para el evaluador** (muestrea 401 puntos fijos: κ_max
    cambia hasta un 0.8 % y basta para perder la factibilidad estricta). **Decisión: no
    canonicalizar (A3 descartada como palanca principal).**
 4. La **multimodalidad es real**: dos soluciones de la misma frontera con requisitos casi iguales
@@ -49,8 +56,8 @@ Lo más importante, en diez frases:
 8. La dificultad para un modelo puro la explica casi por completo **el objetivo de error de campo**
    (Spearman 0.79) y, en segundo plano, d_CP y la longitud de escala del gradiente de B de la
    frontera. Los estratos reflejan bien la dificultad *para puros* y mal *para optimizadores*.
-9. Los modelos puros **fallan en las mismas instancias** (correlación de fallos 0.34 frente a 0.09
-   con los híbridos): la unión de los 12 puros resuelve 49.0 % frente al 48.7 % del mejor. Cuando
+9. Los modelos puros **fallan en las mismas instancias** (correlación de fallos 0.38 frente a 0.09
+   con los híbridos): la unión de los 12 puros resuelve el 48.7 %, lo mismo que el mejor. Cuando
    el mejor puro falla, ε está de mediana un 59 % por encima del objetivo; solo el 8 % de sus
    fallos están a menos del 10 %. **Falta un orden de magnitud de precisión de campo, no un margen.**
 10. Lo que **nadie ha probado en un modelo puro** y priorizamos para las Fases 5–6: modelado
@@ -208,7 +215,7 @@ corrientes. Si el dataset las mezclara, una regresión vería «ruido» que no e
 | ¿Permutación y orientación son simetrías del evaluador? | **Sí, exactas** |
 | ¿Desplazar `t` es simetría del evaluador? | **No**: κ_max cambia hasta 0.79 %, d_CC 0.17 % |
 
-**El hallazgo sutil.** El evaluador calcula κ_max y las distancias mínimas en 200 puntos fijos
+**El hallazgo sutil.** El evaluador calcula κ_max y las distancias mínimas en 401 puntos fijos
 del parámetro `t`. DESC optimizó la referencia con esos mismos puntos, así que la referencia está
 «ajustada a la rejilla»: entre muestras la curvatura real puede ser mayor. Si se reproduce la
 misma curva pero desplazando el origen de `t`, los puntos de muestreo caen en otro sitio y κ_max
@@ -217,7 +224,7 @@ sube; en 1 de 3 casos probados basta para perder la factibilidad estricta (toler
 curva» pero no su parametrización puede fallar el strict. Además, un prototipo de canonicalización
 aumentó la distancia en coeficientes entre soluciones de la misma frontera (×1.12). **Decisión
 D-021: no canonicalizar**; mantener la representación del dataset (ya canónica en orden y
-orientación) y evaluar κ/distancias del modelo en la misma rejilla de 200 puntos.
+orientación) y evaluar κ/distancias del modelo en la misma rejilla de 401 puntos.
 
 ### 4.5 Multimodalidad real
 
@@ -405,7 +412,7 @@ por márgenes geométricos. Los círculos fallan d_CP (98 %) y ε.
 
 ![Correlación de los fallos entre modelos (φ). Bloques: familias.](figures/fase1/b3_failure_corr_fixed.png)
 
-Los modelos puros fallan **en las mismas instancias** (φ = 0.34 entre puros, 0.09 entre puros e
+Los modelos puros fallan **en las mismas instancias** (φ = 0.38 entre puros, 0.09 entre puros e
 híbridos).
 
 ### 5.5 Hueco puro–híbrido
@@ -415,7 +422,7 @@ híbridos).
 El 24 % de las instancias fixed (55 % tight, 41 % medium) las resuelve al menos el 80 % del panel
 híbrido y **ningún** puro. En ellas el mejor puro viola ε en el 92 % de los casos. De todos sus
 fallos, el 62 % es *solo* ε; la violación mediana de ε al fallar es 0.59 y solo el 8 % está a menos
-del 10 % del objetivo. Y el oráculo best-of-K entre los 12 puros apenas mejora (48.7 % → 49.0 %).
+del 10 % del objetivo. Y el oráculo best-of-K entre los 12 puros no mejora nada (48.7 %).
 **Qué significa:** no basta con añadir margen ni con combinar los modelos puros existentes; hace
 falta que la red prediga el campo un orden de magnitud mejor, o que proponga soluciones
 *diferentes* a las de los modelos actuales.
@@ -475,7 +482,7 @@ Nadie ha probado en un modelo puro: multimodalidad (A5), reetiquetado *hindsight
    instancias fixed no las resuelve ningún puro; todas las resuelve algún híbrido. *Evidencia:* §5.3.
 9. **La dificultad pura la marca el objetivo de campo** (Spearman 0.79; AUC 0.94 con objetivos y
    frontera, 0.87 con solo el estrato); N_FP y N_C no importan en variable. *Evidencia:* §5.3.
-10. **Los modelos puros fallan en las mismas instancias y casi solo por ε** (φ 0.34; unión de 12 ≈
+10. **Los modelos puros fallan en las mismas instancias y casi solo por ε** (φ 0.38; unión de 12 =
     el mejor; 62 % de los fallos del mejor puro son solo ε, violación mediana 0.59). *Evidencia:*
     §5.4–5.5.
 11. **Hay un vacío entre 0.5 ms y 60 ms** en el frente calidad–coste, y el mejor puro no mejora desde
@@ -507,8 +514,8 @@ Las fases siguen el ROADMAP (v1.5); aquí, qué cambia o se concreta a la luz de
 
 **Fase 4 (métricas diferenciables).**
 
-5. Reproducir **exactamente la rejilla del evaluador** (200 puntos por bobina en posiciones fijas
-   de `t`, superficie 80×80): κ_max y las distancias dependen de ella al nivel de 10⁻³ (§4.4).
+5. Reproducir **exactamente la rejilla del evaluador** (401 puntos por bobina en posiciones fijas
+   de `t`, superficie 161×161): κ_max y las distancias dependen de ella al nivel de 10⁻³ (§4.4).
 6. d_CP **con signo** (dentro/fuera del plasma) en la pérdida: la métrica oficial es sin signo y en
    rejilla, y deja pasar bobinas que cortan el plasma (§5.3 y `01b_public_results.md` §B3).
 7. La paridad de ε es lo más importante: es la métrica que decide el 90 % de los fallos puros.
