@@ -13,29 +13,12 @@ from flax import nnx
 from coilgen.models import networks
 from coilgen.models.networks import ModelConfig
 from coilgen.models.predictor import Predictor, decode, features
+from coilgen.models.upstream import from_upstream
 from coilgen.training.losses import supervised_loss
 
 REQ_MEAN, REQ_STD = [0.5, 0.9, 3.3, 0.03], [0.2, 0.2, 1.4, 0.05]
 I_MEAN, I_STD = 3.5e5, 5e4
 B = 6
-
-
-def to_ours(kind: str, m) -> dict:
-    def linear(layer):
-        return {"w": layer.kernel[...], "b": layer.bias[...]}
-
-    def norm(layer):
-        return {"scale": layer.scale[...], "bias": layer.bias[...]}
-
-    out = {"first": linear(m.input_layer)}
-    if kind != "res_mlp":
-        blocks = [linear(x) for x in m.block_linears]
-        return out | {"blocks": blocks, "last": linear(m.output_layer)}
-    pairs = zip(m.block_norms, m.block_linears, strict=True)
-    out["blocks"] = [{"norm": norm(a), "linear": linear(b)} for a, b in pairs]
-    out["coils"] = linear(m.coil_head)
-    h = m.currents_head
-    return out | {"currents": {"norm": norm(h.norm), "fc1": linear(h.fc1), "fc2": linear(h.fc2)}}
 
 
 def upstream_model(kind: str):
@@ -106,15 +89,7 @@ def test_outputs_and_loss_equal_upstream(kind):
     their_c = np.stack([np.stack([c.coil_x_n, c.coil_y_n, c.coil_z_n], 1) for c in theirs])
     their_i = np.stack([np.asarray(c.currents) for c in theirs])
 
-    cfg = ModelConfig(kind=kind, hidden=32, layers=4, max_coils=k)
-    transform = {
-        "kind": "paper",
-        "req_mean": np.float32(REQ_MEAN),
-        "req_std": np.float32(REQ_STD),
-        "i_mean": np.float32(I_MEAN),
-        "i_std": np.float32(I_STD),
-    }
-    ours = Predictor(cfg, transform, to_ours(kind, up))
+    ours = from_upstream(up)
     args = [jnp.asarray(a) for a in (r_cos, z_sin, target, nfp, nc)]
     c, i = ours(*args)
     np.testing.assert_allclose(c, their_c, atol=2e-6)
