@@ -32,6 +32,8 @@ dev = [
   "onnx<1.23",
   "markdown>=3.11.4",
   "weasyprint>=70.0",
+  "onnxruntime>=1.32.0",
+  "jax2onnx>=0.20.0",
 ]
 
 [tool.hatch.build.targets.wheel]
