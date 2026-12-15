@@ -860,3 +860,41 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 13 — 2026-12-15 — Cierre de la Fase 1 (M1) y traspaso a la Fase 2
+
+**Fecha:** 2026-12-15
+**Sesión / Fase:** sesión 5 (sesión principal en el PC Ryzen); cierre de la Fase 1
+**Commits:** el que añade esta entrada (ROADMAP v1.9); tag `v0.1.0` (hito M1).
+
+### Qué se hizo
+- Miguel terminó de revisar `docs/reports/01_fase1_informe.pdf` con Claude, sección a sección
+  (§2, §4.1–§4.9, §5.3–§5.8; §6–§8 resumidas). De la revisión salieron D-026 y D-027 y la discusión
+  sobre las referencias degeneradas de `loose` (Entradas 10–12).
+- **Fase 1 cerrada por decisión de Miguel**, que prefiere avanzar con el proyecto: todos los
+  puntos técnicos de la *Definition of Done* están cumplidos; quedan **diferidos a Miguel**, sin
+  bloquear nada, el test de Feynman de la Fase 1 (y el de la Fase 0) y reproducir él mismo un script
+  de `scripts/fase1/`. Hito M1 cumplido (fecha tentativa 2026-12-21) y marcado con el tag `v0.1.0`.
+- La Fase 2 se arrancará **en otra instancia de Claude**; esta sesión no la inicia.
+
+### Notas de traspaso para la Fase 2
+- Leer primero: ROADMAP §4 «Fase 2»; BITACORA Entradas 8–13; informe §7 (los puntos 5, 6 y 9
+  están matizados por D-026, D-027 y la variación del factor espectral entre coilsets); `docs/COLAB.md`.
+- Cómputo: PC Ryzen (DESC por bloques de ≤ 25 en procesos nuevos, D-025; vigilar suspensiones);
+  Colab gratuito (T4, un runtime, MCP con permisos ya concedidos, D-019); **sin cluster todavía**.
+- Cuentas: Miguel tiene Hugging Face y W&B; hay que **pedírselas cuando se vayan a usar** (envío
+  al leaderboard, seguimiento de experimentos). Nunca enviar tokens a un runtime de Colab.
+- `examples/run_benchmark_scoring.py` de upstream está roto en nuestro pin: usar
+  `scripts/quickcheck_score.py` / `coilgen.analysis.desc_runner` y `coilgen.analysis.scoring`.
+- Tarea de la Fase 2 ya registrada: decidir el tratamiento de las referencias degeneradas
+  (opción A frente a B, Entrada 10).
+
+### Ideas (backlog)
+- En el harness de la Fase 2, reportar además **comprobaciones físicas** que el benchmark no mide
+  (bobina que atraviesa el plasma, D-027; bobinas que se cruzan entre sí; longitud total y torsión),
+  para poder afirmar plausibilidad física y no solo «pasa la métrica» (D-018). Sin decidir.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
