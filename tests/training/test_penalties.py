@@ -10,7 +10,7 @@ from coilgen.physics.metrics import all_images
 from coilgen.training.losses import Offsets, penalties
 from tests.physics.test_physics import NFP, modular_coils, torus_boundary
 
-TARGET = jnp.array([1.0, 1.6, 0.3, 0.01])  # every constraint of the toy coils is violated
+TARGET = np.array([1.0, 1.6, 0.3, 0.01])  # every constraint of the toy coils is violated
 
 
 @pytest.fixture(autouse=True)
@@ -81,7 +81,7 @@ def test_gradients_match_finite_differences(signed):
 def test_signed_distance_sees_coils_inside_the_plasma():
     """D-027: with a degenerate target the unsigned penalty lets a coil sit inside the plasma."""
     c, i = modular_coils(radius=0.1)  # circles of radius 0.1 inside a plasma of radius 0.2
-    target = TARGET.at[1].set(0.02)
+    target = np.array([1.0, 0.02, 0.3, 0.01])
     _, unsigned, got = penalties(*torus_boundary(), target, c, i, NFP, Offsets())
     _, signed, got_signed = penalties(*torus_boundary(), target, c, i, NFP, Offsets(), signed=True)
     assert got[1] > 1 and got_signed[1] < 0

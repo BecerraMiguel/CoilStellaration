@@ -87,13 +87,14 @@ def inside(r_cos, z_sin, nfp: int, x: jax.Array, n_theta: int = 128) -> jax.Arra
     phi = jnp.arctan2(x[:, 1], x[:, 0])
     rho = jnp.hypot(x[:, 0], x[:, 1])
     theta = 2 * jnp.pi * jnp.arange(n_theta) / n_theta
-    th = jnp.tile(theta, x.shape[0])
-    ph = jnp.repeat(phi, n_theta)
-    (r, z), _, _ = _rz(r_cos, z_sin, nfp, th, ph)
-    ang = jnp.arctan2(
-        z.reshape(-1, n_theta) - x[:, 2:3],
-        r.reshape(-1, n_theta) - rho[:, None],
-    )
+    # cos(m theta - n phi) split into products: memory [P, n_theta], not [P, n_theta, modes]
+    n = (jnp.arange(r_cos.shape[1]) - r_cos.shape[1] // 2) * nfp
+    cos_n, sin_n = jnp.cos(phi[:, None] * n), jnp.sin(phi[:, None] * n)
+    mt = jnp.arange(r_cos.shape[0])[:, None] * theta
+    cos_m, sin_m = jnp.cos(mt), jnp.sin(mt)
+    r = (cos_n @ r_cos.T) @ cos_m + (sin_n @ r_cos.T) @ sin_m
+    z = (cos_n @ z_sin.T) @ sin_m - (sin_n @ z_sin.T) @ cos_m
+    ang = jnp.arctan2(z - x[:, 2:3], r - rho[:, None])
     step = jnp.diff(ang, axis=1, append=ang[:, :1])
     step = (step + jnp.pi) % (2 * jnp.pi) - jnp.pi
     return jnp.abs(step.sum(1)) > jnp.pi
