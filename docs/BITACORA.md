@@ -1034,6 +1034,8 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 | Hash | Descripción |
 |---|---|
 | `727ca1f` | feat(training): support Colab TPUs; accelerator precision check |
+| `4e72b6c` | docs: journal entry 16; accelerator quota seen on Colab |
+| (este) | feat(scripts): final recipe runs over several Colab sessions |
 
 ### Qué se hizo
 - **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
@@ -1043,12 +1045,26 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
   sirve para descargar trabajo del portátil, no para ir más rápido. Falta medir la T4.
 - **Preparada una prueba corta en TPU** (aprobada por Miguel): `setup_gpu.sh COMMIT tpu`, validación float64 en la CPU
   del servidor y `scripts/fase2/check_accelerator.py`, que compara pérdida y gradiente con la CPU en float64.
+- **Prueba larga de la receta fiel completa** (T4 de 12:10 a ~14:03; 100,000 pasos, 76.5 min, 50 % de mezcla, seed 0).
+  En `val-full` (2,755): strict 40.3 % (IC 95 % 36.5–44.3), S 0.654. Objetivos sanos (2,299): strict 29.0 %
+  (25.9–32.4), S 0.589; degenerados (456): 97.1 %. Por estrato (todas): tight 5.9 %, medium 24.4 %, loose 91.5 %.
+  Ningún acierto sano cruza el plasma. ε se incumple en el 58 % de los casos.
+- **`even full` interrumpida en el paso 38,000** al perder la T4: strict 31.8 % y S 0.500 (512 de validación), frente a
+  ~37 % y ~0.60 sin `even` a la misma altura.
 
 ### Discusiones y hallazgos
-- **Colab no concede T4 desde las ~17:10 del 2026-12-15, ni TPU el 2026-12-16** (3 intentos, 11:01–11:03), pero
+- **Cuota:** la T4 volvió a las 12:10, ~19 h después de perderla, y duró menos de 2 h.
+- **Receta frente a `direct`:** el IC incluye su envío de 43.9 %, pero no el de 48.7 %. Orientativo: validación frente a
+  `test`. Strict casi se estanca desde el paso 58,000 (40.0 %).
+- **Colab no concedía T4 desde las ~17:10 del 2026-12-15, ni TPU el 2026-12-16** (3 intentos, 11:01–11:03), pero
   una máquina sin acelerador se crea en 5 s. Apunta a la cuota de aceleradores de la cuenta; la API no lo confirma.
 - **El PC Ryzen no sirve para la receta con pérdida física:** 3.4 s por batch de 96 (solo pérdida y gradiente), frente a
   ~0.05 s por paso en la T4; 100,000 pasos serían ~4 días.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-033 | **Se abandona `even full` y se entrenan 3 seeds por versión** (fiel y D-026/D-027) con 100,000 pasos y 50 % de mezcla. La prueba larga cuenta como seed 0 de la fiel; faltan 5. Decisión de Miguel. | `even full` iba por detrás a igual número de pasos y la cuota de T4 es escasa. | Terminar antes `even full`; más pasos con una sola versión. |
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).

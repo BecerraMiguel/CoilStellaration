@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Follow a Colab job until it ends, copying /content/out (checkpoints, logs, evaluations; not the
 # resume snapshots) to outputs/colab/ every few minutes. A lost runtime then costs minutes.
-# With SNAPSHOTS=1 the newest resume snapshot (~120 MB for the recipe) is copied every 5th time.
+# With SNAPSHOTS=N the newest resume snapshot (~120 MB for the recipe) is copied every Nth time.
 #
 #   bash scripts/colab/watch_job.sh JOB [SECONDS_BETWEEN_COPIES]
 # Exit code: 0 finished, 1 failed, 3 runtime lost.
@@ -31,7 +31,7 @@ while true; do
   if echo "$status" | grep -q "no longer exists"; then echo "RUNTIME LOST"; exit 3; fi
   copy
   round=$((round + 1))
-  if [ "${SNAPSHOTS:-0}" = 1 ] && [ $((round % 5)) = 0 ]; then snapshot; fi
+  if [ "${SNAPSHOTS:-0}" -gt 0 ] && [ $((round % SNAPSHOTS)) = 0 ]; then snapshot; fi
   if echo "$status" | grep -q '"status": "finished"'; then
     code="$(echo "$status" | grep -o '"exit_code": "[0-9]*"' | grep -o '[0-9]*')"
     echo "$(date +%T) job $JOB finished, exit code $code"
