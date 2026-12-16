@@ -1036,6 +1036,7 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 | `727ca1f` | feat(training): support Colab TPUs; accelerator precision check |
 | `4e72b6c` | docs: journal entry 16; accelerator quota seen on Colab |
 | `fa82f93` | feat(scripts): final recipe runs over several Colab sessions |
+| (siguiente) | feat(scripts): run the final recipe trainings on Kaggle |
 
 ### Qué se hizo
 - **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
@@ -1060,6 +1061,9 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
   una máquina sin acelerador se crea en 5 s. Apunta a la cuota de aceleradores de la cuenta; la API no lo confirma.
 - **El PC Ryzen no sirve para la receta con pérdida física:** 3.4 s por batch de 96 (solo pérdida y gradiente), frente a
   ~0.05 s por paso en la T4; 100,000 pasos serían ~4 días.
+- **Segunda cuenta de Google para Colab: descartada.** El FAQ de Colab prohíbe «using multiple accounts to work around access
+  or resource usage restrictions». Se añade Kaggle (una cuenta de Miguel): unas 30 h de GPU por semana y dos T4 por sesión
+  según guías de terceros, por confirmar en su cuenta. `scripts/kaggle/` probado solo con una máquina simulada.
 
 ### Decisiones
 | ID | Decisión | Motivo | Alternativas descartadas |

@@ -4,6 +4,7 @@
 # is lost, start again. Deletes its runtime at the end.
 #
 #   systemd-inhibit --what=sleep:idle:handle-lid-switch bash scripts/fase2/colab_recipe_final.sh
+# RUNS="version:seed ..." restricts it to some runs (the rest may be training elsewhere).
 # Exit code: 0 all runs finished, 1 a job failed, 4 no T4 within MAX_HOURS, 5-8 setup problems,
 # 9 results not fully copied (runtime kept).
 set -u
@@ -11,7 +12,7 @@ cd "$(dirname "$0")/../.."
 H="python3 scripts/colab/colab_mcp.py"
 LOCAL=outputs/colab/out/runs
 COMMIT="$(git rev-parse '@{upstream}')"
-ALL="d026_d027:0 faithful:1 d026_d027:1 faithful:2 d026_d027:2"
+ALL="${RUNS:-d026_d027:0 faithful:1 d026_d027:1 faithful:2 d026_d027:2}"
 END=$(($(date +%s) + ${MAX_HOURS:-72} * 3600))
 say() { echo "$(date '+%d %T') $*"; }
 
