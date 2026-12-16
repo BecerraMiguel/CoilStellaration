@@ -1035,7 +1035,7 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 |---|---|
 | `727ca1f` | feat(training): support Colab TPUs; accelerator precision check |
 | `4e72b6c` | docs: journal entry 16; accelerator quota seen on Colab |
-| (este) | feat(scripts): final recipe runs over several Colab sessions |
+| `fa82f93` | feat(scripts): final recipe runs over several Colab sessions |
 
 ### Qué se hizo
 - **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
