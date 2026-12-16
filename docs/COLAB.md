@@ -323,6 +323,8 @@ las herramientas.
 - Un solo runtime a la vez en el plan gratuito; la capacidad de T4 no está garantizada
   (`FAILED_PRECONDITION` sin más detalle). El mensaje no distingue "demasiados runtimes", "sin
   capacidad" y "cuota agotada".
+- Medido el 2026-12-15/16: tras ~4 h de T4, la API negó T4 durante más de 18 h (y también TPU v5e-1),
+  mientras una CPU estándar se creaba en 5 s. Parece una cuota de aceleradores; sin confirmar.
 - Cuota de uso de la T4 gratuita sin cuantificar (Google no la publica; `colab usage` del CLI
   oficial muestra el saldo de unidades en cuentas de pago).
 - `drive.mount` y Colab Secrets exigen la interfaz de Colab: no sirven para trabajos por API.

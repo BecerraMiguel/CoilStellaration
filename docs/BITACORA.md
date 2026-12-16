@@ -1025,3 +1025,30 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 16 — 2026-12-16 — Fase 2 (III): confirmación con DESC y bloqueo de los aceleradores de Colab
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| `727ca1f` | feat(training): support Colab TPUs; accelerator precision check |
+
+### Qué se hizo
+- **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
+  la decisión strict es la misma y S difiere ≤ 1e−5. Límite: casi no hay aciertos strict en esa muestra.
+- **Coste de DESC en la CPU de Colab** (2 núcleos, 12 GB; las mismas 25 instancias de ResMLP): mediana 12.6 s por
+  instancia y ~99 s la primera, frente a 8.6 s y ~101 s en el PC Ryzen; pico de 4.2 GB. Mismos resultados. Colab CPU
+  sirve para descargar trabajo del portátil, no para ir más rápido. Falta medir la T4.
+- **Preparada una prueba corta en TPU** (aprobada por Miguel): `setup_gpu.sh COMMIT tpu`, validación float64 en la CPU
+  del servidor y `scripts/fase2/check_accelerator.py`, que compara pérdida y gradiente con la CPU en float64.
+
+### Discusiones y hallazgos
+- **Colab no concede T4 desde las ~17:10 del 2026-12-15, ni TPU el 2026-12-16** (3 intentos, 11:01–11:03), pero
+  una máquina sin acelerador se crea en 5 s. Apunta a la cuota de aceleradores de la cuenta; la API no lo confirma.
+- **El PC Ryzen no sirve para la receta con pérdida física:** 3.4 s por batch de 96 (solo pérdida y gradiente), frente a
+  ~0.05 s por paso en la T4; 100,000 pasos serían ~4 días.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
