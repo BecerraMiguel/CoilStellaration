@@ -94,8 +94,11 @@ def validate(predictor: Predictor, rows: Rows, grid: EvalGrid = VALIDATION_GRID)
 
     b = rows.boundary
     args = rows.r_cos[b], rows.z_sin[b]
-    c, i = predictor.predict(*args, rows.target, rows.nfp, rows.n_coils)
-    got = evaluate_many(*args, c, i, rows.nfp, rows.n_coils, grid)
+    # a TPU only emulates float64: use its host's CPU
+    host = jax.local_devices(backend="cpu")[0] if jax.default_backend() == "tpu" else None
+    with jax.default_device(host):
+        c, i = predictor.predict(*args, rows.target, rows.nfp, rows.n_coils)
+        got = evaluate_many(*args, c, i, rows.nfp, rows.n_coils, grid)
     s = scoring.instance_scores(got["metrics"], rows.target)
     out = {
         "strict": float(s["strict"].mean()),
