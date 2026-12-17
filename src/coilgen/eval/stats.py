@@ -108,12 +108,14 @@ def paired_comparison(
 ) -> dict[str, dict]:
     """``A - B`` of the mean score and of strict feasibility on the same instances.
 
-    ``p`` is the two-sided bootstrap p-value of "no difference": twice the smaller share of samples
-    on either side of zero (at least ``2 / (n_boot + 1)``).
+    ``strict`` may be an average over seeds (between 0 and 1); ``only_a`` and ``only_b`` then count
+    the instances where that side passes more often. ``p`` is the two-sided bootstrap p-value of
+    "no difference": twice the smaller share of samples on either side of zero (at least
+    ``2 / (n_boot + 1)``).
     """
     names, code = np.unique(np.asarray(boundary_id).astype(str), return_inverse=True)
-    sa, sb = np.asarray(strict_a, bool), np.asarray(strict_b, bool)
-    x = np.stack([np.asarray(score_a, float) - np.asarray(score_b, float), sa * 1.0 - sb])
+    sa, sb = np.asarray(strict_a, float), np.asarray(strict_b, float)
+    x = np.stack([np.asarray(score_a, float) - np.asarray(score_b, float), sa - sb])
     w = np.ones(len(code)) if weights is None else np.asarray(weights, float)
     boot = _boot_means(boundary_draws(len(names), n_boot, seed), code, w, x)
     out: dict[str, dict] = {}
@@ -124,7 +126,7 @@ def paired_comparison(
             "ci95": _interval(boot[:, i]),
             "p": float(min(1.0, 2 * (side + 1) / (n_boot + 1))),
         }
-    out["strict_feasibility"] |= {"only_a": int((sa & ~sb).sum()), "only_b": int((sb & ~sa).sum())}
+    out["strict_feasibility"] |= {"only_a": int((sa > sb).sum()), "only_b": int((sb > sa).sum())}
     return out
 
 

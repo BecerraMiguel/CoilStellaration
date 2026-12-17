@@ -1011,7 +1011,7 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 - **Ablation de referencias (ResMLP, `val-full`, 3 seeds; peso 0.1 con 1 seed).** S / strict sobre todas las instancias:
   sin filtro 0.071 / 3.4 %; Proxima 0.073 / 3.8 %; Proxima + umbrales 0.137 / 7.1 %; peso 0.1 0.071 / 3.6 %.
   **Toda la mejora viene de los objetivos degenerados** (456 de 2,755): en los 2,299 sanos, umbrales − Proxima =
-  −0.001 en S (IC 95 % [−0.004, 0.002]) y +0.09 puntos en strict ([−0.13, 0.35]). Cruces con el plasma: 12.2 % → 3.6 %.
+  −0.001 en S (IC 95 % [−0.004, 0.002]) y +0.04 puntos en strict ([−0.05, 0.16]; corregido en la Entrada 16). Cruces con el plasma: 12.2 % → 3.6 %.
 - **El 99 % de los aciertos strict del ResMLP son objetivos degenerados.** El strict total apenas mide diseño de
   bobinas en estos baselines. En `dev-300` (ponderado), el piloto con 50 % de mezcla cumple el 20 % de los sanos (IC 95 %
   14–26 %) y el ResMLP, ninguno. Desde ahora todo resultado se da en total y en objetivos sanos.
@@ -1037,6 +1037,7 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 | `4e72b6c` | docs: journal entry 16; accelerator quota seen on Colab |
 | `fa82f93` | feat(scripts): final recipe runs over several Colab sessions |
 | `d873a95` | feat(scripts): run the final recipe trainings on Kaggle |
+| (siguiente) | fix(eval): paired comparison of strict rates averaged over seeds |
 
 ### Qué se hizo
 - **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
@@ -1061,6 +1062,12 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
   una máquina sin acelerador se crea en 5 s. Apunta a la cuota de aceleradores de la cuenta; la API no lo confirma.
 - **El PC Ryzen no sirve para la receta con pérdida física:** 3.4 s por batch de 96 (solo pérdida y gradiente), frente a
   ~0.05 s por paso en la T4; 100,000 pasos serían ~4 días.
+- **Corrección.** `stats.paired_comparison` redondeaba a «acierto» el strict promediado entre seeds (contaba cualquier
+  instancia acertada por alguna seed). Afectaba solo a la diferencia pareada de strict de la ablation: en los sanos,
+  umbrales − Proxima es +0.04 puntos ([−0.05, 0.16]), no +0.09 ([−0.13, 0.35]). S y los porcentajes por modelo estaban
+  bien, y D-032 no cambia. Arreglado y con test.
+- **Ablation completa, peso 0.1 con 3 seeds** (`val-full`): S 0.071, strict 3.5 %; frente al filtro de Proxima, en los sanos:
+  S +0.0002 ([−0.002, 0.003]), strict +0.03 puntos ([−0.06, 0.12]). Sin ventaja, como con 1 seed.
 - **Segunda cuenta de Google para Colab: descartada.** El FAQ de Colab prohíbe «using multiple accounts to work around access
   or resource usage restrictions». Se añade Kaggle (una cuenta de Miguel): unas 30 h de GPU por semana y dos T4 por sesión
   según guías de terceros, por confirmar en su cuenta. `scripts/kaggle/` probado solo con una máquina simulada.

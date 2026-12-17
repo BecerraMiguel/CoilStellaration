@@ -90,6 +90,15 @@ def test_paired_comparison():
         stats.compare_frames(a, b.iloc[1:])
 
 
+def test_paired_comparison_of_seed_averages():
+    """A strict rate averaged over seeds is not rounded up to a pass."""
+    b = np.array([0.0, 1 / 3, 1.0, 0.0])
+    a = np.array([1 / 3, 1 / 3, 1 / 3, 0.0])
+    out = stats.paired_comparison(a, b, a, b, np.arange(4))["strict_feasibility"]
+    assert out["difference"] == pytest.approx((a - b).mean())
+    assert (out["only_a"], out["only_b"]) == (1, 1)
+
+
 def test_violation_stats():
     v = np.array([[0, 0.5e-3, 1, np.inf], [0, 0, 3, np.inf], [0, 0, 2, 0.1], [0, 0, 0, 0]])
     out = stats.violation_stats(v)
