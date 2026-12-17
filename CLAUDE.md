@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `coilgen`: learning-based generation of stellarator coilsets for the **CoilStellaration** benchmark
 (Proxima Fusion; paper arXiv:2611.12689, NeurIPS 2026 Evaluations & Datasets; released 2026-11-11).
 Owner: Miguel Becerra (Spanish-speaking; goal: professional fusion+AI portfolio, learn along the way).
-The codebase is nearly empty (scaffolding + upstream submodule); most of this file is context.
+Phases 0-2 are done (data, EDA, JAX metrics, evaluation harness, baselines, pure recipe).
 Status and plan live in `docs/ROADMAP.md`; the running journal in `docs/BITACORA.md` (both Spanish).
 
 **Strategy since 2026-12-01 (D-018):** the leaderboard is saturated by hybrids (in-graph optimizers reach
@@ -150,6 +150,10 @@ The board moved fast; the 2026-11-12 numbers above are history. Regenerate with
   `configs/splits/val_boundaries_v1.txt`). `coilgen.analysis`: vectorised score (parity-tested with
   upstream), NumPy Fourier-coil geometry, public leaderboard results, ONNX inspection, resumable DESC
   runner (`desc_runner`). Own code goes here, not in upstream.
+- Phase 2 packages: `coilgen.physics` (the 4 metrics in JAX, parity with DESC), `coilgen.eval`
+  (harness: sets `dev-300`, `val-full`, `test`; backends `physics`/`desc`; boundary bootstrap),
+  `coilgen.models` + `coilgen.training` (paper baselines, physics-informed recipe), `coilgen.export`
+  (ONNX). `scripts/fase2/results.py` writes every number and figure of `docs/reports/02_fase2_informe.md`.
 - `scripts/fase1/`: Phase 1 analysis scripts (every report number/figure); `configs/fase1/`:
   approach classification of public submissions. Reports in `docs/reports/` (figures in
   `docs/reports/figures/fase1/`, numbers in its `numbers_*.json`).
@@ -183,6 +187,19 @@ bash scripts/fase1/run_desc_chunks.sh 25               # DESC experiments on own
 uv run python scripts/fase1/desc_summary.py && uv run python scripts/fase1/build_report_pdf.py
 uv run pytest -m network tests/                         # paper counts (needs the HF data)
 ```
+Phase 2 training/evaluation (`make test`, `make reproduce-baseline`, `make report`):
+```bash
+uv run python scripts/train.py configs/baselines/res_mlp_fixed.yaml          # --debug = smoke run
+uv run python scripts/evaluate.py --checkpoint X.npz --track fixed_shape --set val-full
+bash scripts/fase2/run_desc_eval.sh --checkpoint X.npz --track fixed_shape --set dev-300  # DESC
+uv run python scripts/export_onnx.py X.npz X.onnx --verify 300
+```
+Evaluation rules: always report strict/S on ALL and on HEALTHY targets (`is_degenerate` in
+`coilgen.training.data`; 18 % of fixed test targets are degenerate and nearly free for a physics-trained
+model). Decide on `val-full`; every use of `test` is logged in BITACORA and never selects a model. Compare
+with seed-aware intervals: 3 seeds resolve ~3 points of strict, not 1-2. Never select by MSE (longer MSE
+training lowers S). Reference numbers (test, fixed, 3 seeds): faithful `direct` recipe strict 44.0 % / S 0.670
+(healthy 31.7 % / 0.598); with D-026/D-027 44.4 % / 0.687 (healthy 32.3 % / 0.619); ResMLP 3.7 % / 0.075.
 Tests marked `network`/`desc` are skipped by default (`addopts` in `pyproject.toml`).
 The evaluator samples each coil at 401 fixed points of t (`LinearGrid(N=200)` = 2N+1 nodes; surface 161x161): shifting a curve's parameter origin
 changes kappa_max/d_CC by up to ~0.8 % (not a scoring-invariant gauge; D-021). D-026: TRAINING
@@ -260,8 +277,12 @@ current one with `grep -m1 'model name' /proc/cpuinfo` (or `grep -c avx /proc/cp
   Secrets do not work via the API (never send tokens to a runtime; public data only), delete only
   runtimes we created, keep the PC from suspending during long jobs. Helper:
   `python3 scripts/colab/colab_mcp.py` (`status`, `create`, `exec`, `put`/`get`, `job ...`).
-- **University research-group GPUs**: the MAIN resource for training, sweeps and large DESC
-  evaluations. Keep training scripts config-driven (`configs/`) so they run unchanged off-machine.
+- **Kaggle** (one account, `~/.kaggle/access_token`; never print it or send it to a kernel): 30 GPU h per
+  week with 2x T4 per session, plus CPU machines without quota (used for DESC). Private script kernels
+  through `scripts/kaggle/launch.sh`; CLI = `uvx --with six kaggle ...`. Do not use a second Google account
+  to get around Colab limits (its FAQ forbids it).
+- **University research-group GPUs** (no access yet): meant as the MAIN resource for training, sweeps and
+  large DESC evaluations. Keep training scripts config-driven (`configs/`) so they run unchanged off-machine.
 - Never download the `metrics` subset; avoid loading `coilsets` fully into RAM on either PC.
 
 ## Conventions

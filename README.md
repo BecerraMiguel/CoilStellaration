@@ -9,8 +9,10 @@ exported as an ONNX model for the public leaderboard.
 
 ## Status
 
-Early stage: repository scaffolding, environment and data access. See `docs/ROADMAP.md`
-(Spanish) for the plan.
+Baselines of the paper reproduced, evaluator re-implemented in JAX (same strict decision as DESC in every
+coilset compared) and a strong public single-pass recipe reproduced with our own code (44 % strict on the
+fixed-shape test split). Next: our own single-pass model. See `docs/ROADMAP.md` for the plan and
+`docs/reports/` for the reports (both in Spanish).
 
 ## Structure
 
