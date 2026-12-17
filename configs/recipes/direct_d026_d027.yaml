@@ -3,4 +3,5 @@
 name: direct_d026_d027
 data: {track: fixed_shape, rows: benchmark, drop_outliers: false}
 model: {kind: direct, hidden: 768, layers: 6, max_coils: 5}
-physics: {random_coil_origin: true, signed_plasma_distance: true}
+physics:
+  {random_coil_origin: true, signed_plasma_distance: true, fresh: 0.5, steps: 100000, eval_every: 2000}
