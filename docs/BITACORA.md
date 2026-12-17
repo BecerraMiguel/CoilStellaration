@@ -1037,7 +1037,7 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 | `4e72b6c` | docs: journal entry 16; accelerator quota seen on Colab |
 | `fa82f93` | feat(scripts): final recipe runs over several Colab sessions |
 | `d873a95` | feat(scripts): run the final recipe trainings on Kaggle |
-| (siguiente) | fix(eval): paired comparison of strict rates averaged over seeds |
+| `4b0ebe1` | fix(eval): paired comparison of strict rates averaged over seeds |
 
 ### Qué se hizo
 - **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
