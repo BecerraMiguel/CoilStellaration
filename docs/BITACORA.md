@@ -1087,6 +1087,29 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
   MLP, MLP con el bucle de upstream, ResMLP, PerCoilMLP (variable), receta fiel y receta D-026/D-027, 3 seeds cada uno. Decide las
   puertas P2 y P3; no se usa para elegir modelos. Huellas SHA-256 en `outputs/kaggle/checkpoints.sha256` (local).
 
+- **Resultados en `test` (uso n.º 1; media ± desviación de 3 seeds). Puertas P2 y P3 superadas.**
+
+  | Modelo (instancias) | S | Strict | Strict en sanos | Paper / público |
+  |---|---|---|---|---|
+  | ResMLP (2,771) | 0.075 ± 0.005 | 3.7 ± 0.1 % | 0.04 % | 0.076 ± 0.017; 3.8 ± 0.6 % |
+  | MLP (2,771) | 0.063 ± 0.006 | 2.3 ± 0.1 % | 0.04 % | 0.067 ± 0.002; 2.6 ± 0.4 % |
+  | MLP, bucle de upstream (2,771) | 0.080 ± 0.004 | 2.5 ± 0.0 % | 0.26 % | igual que el MLP |
+  | PerCoilMLP, variable (8,058) | 0.075 ± 0.005 | 2.4 ± 0.1 % | 0.12 % | 0.082 ± 0.005; 2.5 ± 0.1 % |
+  | Receta fiel (2,771) | 0.670 ± 0.016 | 44.0 ± 2.0 % | 31.7 % | `direct`: 43.9 y 48.7 % |
+  | Receta D-026/D-027 (2,771) | 0.687 ± 0.009 | 44.4 ± 0.7 % | 32.3 % | `direct`: 43.9 y 48.7 % |
+
+  - **P2:** ResMLP (fixed) y PerCoilMLP (variable) quedan dentro de ±2σ en S y strict. El MLP roza el límite en S
+    (−0.0041 frente a 2σ = 0.004).
+  - **P3:** IC 95 % de strict [40.3, 47.6] (fiel) y [40.8, 48.2] (D-026/D-027). Emparejada por instancia, la fiel
+    empata con el envío `288071c` (+0.1 puntos, [−1.9, 2.3]) y queda por debajo del mejor puro, `083eae4` (−4.7, [−7.1, −2.2]).
+- **D-026/D-027 sin ventaja demostrada.** En `test`: strict +0.5 puntos [−1.7, 2.5], S +0.017 [−0.002, 0.034] (seeds y fronteras
+  remuestreadas). La mejora en d_CC vista en validación no se confirma: −3.2 puntos [−7.8, 2.1]; una seed fiel ya tiene 12 %.
+- **MLP, duda cerrada en parte.** Nuestras 6 seeds paradas en el paso 55,000 dan S 0.069 ± 0.009, frente a 0.059 ± 0.003 con el
+  entrenamiento completo (pareado p = 0.03) y 0.076 ± 0.003 con el bucle de upstream (p = 0.11). Entrenar más baja S aunque
+  baje el MSE. El resto de la diferencia es compatible con el azar, pero no se descarta otra causa.
+- **ONNX:** ResMLP, MLP, PerCoilMLP y una seed de cada receta exportados; contrato válido y error relativo ≤ 2.5e−6 en 300
+  instancias de validación. Recetas: 28 MiB y 1.7 ms por instancia en el PC Ryzen.
+
 ### Decisiones
 | ID | Decisión | Motivo | Alternativas descartadas |
 |---|---|---|---|
