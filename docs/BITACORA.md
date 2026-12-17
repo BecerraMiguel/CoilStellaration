@@ -1038,6 +1038,8 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 | `fa82f93` | feat(scripts): final recipe runs over several Colab sessions |
 | `d873a95` | feat(scripts): run the final recipe trainings on Kaggle |
 | `4b0ebe1` | fix(eval): paired comparison of strict rates averaged over seeds |
+| `cd37a54` | feat(scripts): Kaggle jobs for the paper's MLP with both training loops |
+| (siguiente) | feat(training): early stop without changing the schedule; Kaggle test-scoring jobs |
 
 ### Qué se hizo
 - **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
@@ -1071,6 +1073,18 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 - **Segunda cuenta de Google para Colab: descartada.** El FAQ de Colab prohíbe «using multiple accounts to work around access
   or resource usage restrictions». Se añade Kaggle (una cuenta de Miguel): unas 30 h de GPU por semana y dos T4 por sesión
   según guías de terceros, por confirmar en su cuenta. `scripts/kaggle/` probado solo con una máquina simulada.
+
+- **Receta, 3 seeds por versión** (Kaggle T4 ×2, ~75 min por seed; `val-full`, 2,755). Fiel: strict 40.9 ± 1.2 %, S 0.655
+  ± 0.012, sanos 29.7 ± 1.6 %. D-026/D-027: 42.1 ± 1.1 %, 0.668 ± 0.012, sanos 31.1 ± 1.4 %. Diferencia en strict +1.3 puntos,
+  IC 95 % [−0.5, 3.0] con seeds y fronteras remuestreadas (3 seeds: intervalo optimista): **no demostrada**. Incumplimientos de
+  d_CC 17.8 % → 13.8 % ([−7.3, −0.8] puntos), el indicio más firme. ε se incumple igual (57 %).
+- **Control del MLP.** Con el bucle de upstream (3 seeds, cortado a los 30 min) S = 0.080, 0.076, 0.073; con el nuestro (6 seeds)
+  0.056–0.064. No se solapan. Hipótesis: el original se quedó en los pasos 32,000–48,000 y el nuestro en 84,000–305,000, y S cae
+  al seguir bajando el MSE. En 600 instancias y 2 seeds nuestras, S media 0.091 hacia el paso 45,000 y 0.079 en el 100,000. Se comprueba
+  con 6 seeds nuestras paradas en el paso 55,000 (`supervised.stop_at`).
+- **Uso del split `test` n.º 1 (2026-12-16), lista fijada antes de ver resultados:** 18 checkpoints con métricas propias:
+  MLP, MLP con el bucle de upstream, ResMLP, PerCoilMLP (variable), receta fiel y receta D-026/D-027, 3 seeds cada uno. Decide las
+  puertas P2 y P3; no se usa para elegir modelos. Huellas SHA-256 en `outputs/kaggle/checkpoints.sha256` (local).
 
 ### Decisiones
 | ID | Decisión | Motivo | Alternativas descartadas |

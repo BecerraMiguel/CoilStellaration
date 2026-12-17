@@ -5,7 +5,9 @@ training is scored on our full validation split. Results go to /kaggle/working/o
 output. Only the public repo and public data are used: no secrets.
 
 Jobs: "<version>:<seed>" (a 100k-step recipe run), "upstream:<seed>" (the paper's MLP trained with
-upstream's loop) or "mlp:<seed>" (the same MLP with ours).
+upstream's loop), "mlp:<seed>" (the same MLP with ours), "mlp55k:<seed>" (ours, stopped at step
+55,000) or "test:<name>" (score <name>.npz of the attached dataset on the official TEST split; log
+every use in docs/BITACORA.md).
 The script stops by itself before Kaggle's session limit and always ends normally, so the output
 (with the resume snapshots) is kept; `status.json` says what happened to each job.
 """
@@ -55,14 +57,20 @@ def restore() -> None:
 def commands(job: str) -> list[list[str]]:
     py, runs = str(REPO / ".venv/bin/python"), OUT / "runs"
     version, seed = job.split(":")
+    if version == "test":
+        track = "variable_shape" if seed.startswith("per_coil") else "fixed_shape"
+        score = [py, "scripts/evaluate.py", "--checkpoint", str(next(INPUT.glob(f"**/{seed}.npz")))]
+        score += ["--track", track, "--set", "test", "--backend", "physics"]
+        return [[*score, "--out", str(OUT / "eval" / seed / f"{track}_test")]]
     if version == "upstream":
         name = f"upstream_mlp_s{seed}"
         train = [py, "scripts/fase2/upstream_mlp.py", str(runs / name)]
         train += ["--seed", seed, "--max-hours", "0.5"]
-    elif version == "mlp":
-        name = f"mlp_fixed_s{seed}"
+    elif version in ("mlp", "mlp55k"):
+        name = f"{version}_fixed_s{seed}"
         train = [py, "scripts/train.py", "configs/baselines/mlp_fixed.yaml", "--out", str(runs)]
         train += ["--name", name, "--set", f"seeds=[{seed}]"]
+        train += ["supervised.stop_at=55000"] if version == "mlp55k" else []
     else:
         name = f"recipe_{version}_s{seed}"
         train = ["bash", "scripts/fase2/queue_recipe_final.sh"]

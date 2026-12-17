@@ -35,6 +35,8 @@ class SupervisedConfig(pydantic.BaseModel, extra="forbid"):
     eval_batch: int = 256
     eval_every: int = 500
     patience: int = 100_000
+    stop_at: int | None = None
+    """Stop here without changing the learning-rate schedule (which is set by ``steps``)."""
 
 
 class PhysicsConfig(pydantic.BaseModel, extra="forbid"):

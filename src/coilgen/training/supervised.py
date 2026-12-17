@@ -149,15 +149,16 @@ def train(
         step, spent = saved["step"], saved["seconds"]
         print(f"resumed at step {step}", flush=True)
     t0 = last = time.time()
-    while step < s.steps:
-        size = min(s.eval_every, s.steps - step)
+    end = min(s.steps, s.stop_at or s.steps)
+    while step < end:
+        size = min(s.eval_every, end - step)
         idx = jnp.asarray(np.stack([b.take(size) for b in batches]))
         step_keys = jax.vmap(lambda k: jax.random.fold_in(k, step + 1))(keys)  # noqa: B023
         params, opt, loss = chunk(state["params"], state["opt"], idx, step_keys, data)
         step += size
         val_loss, state = evaluate(state | {"params": params, "opt": opt}, step, val)
         done = bool((step - state["best_step"] > s.patience).all())
-        if step % (20 * s.eval_every) == 0 or done or step >= s.steps:
+        if step % (20 * s.eval_every) == 0 or done or step >= end:
             log(
                 {
                     "step": step,
@@ -169,7 +170,7 @@ def train(
                     "seconds": spent + time.time() - t0,
                 }
             )
-        if time.time() - last > 120 or done or step >= s.steps:
+        if time.time() - last > 120 or done or step >= end:
             last = time.time()
             saved = {
                 "state": jax.device_get(state),

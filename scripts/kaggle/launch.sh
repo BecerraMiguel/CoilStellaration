@@ -2,6 +2,7 @@
 # Push recipe_kernel.py as a PRIVATE Kaggle script with two T4s and start it.
 #
 #   bash scripts/kaggle/launch.sh USERNAME "d026_d027:0 faithful:1 ..." [SLUG] [RESUME_FROM_SLUG]
+# DATASET=slug attaches one of the user's datasets (checkpoints for the "test:" jobs).
 #
 # Needs the Kaggle credentials on THIS computer only (~/.kaggle/access_token, mode 600); they are
 # never sent to the kernel. Follow it and get the results with:
@@ -25,7 +26,7 @@ cat > "$DIR/kernel-metadata.json" <<J
   "enable_gpu": "true",
   "enable_internet": "true",
   "machine_shape": "NvidiaTeslaT4",
-  "dataset_sources": [],
+  "dataset_sources": [${DATASET:+"\"$NAME/$DATASET\""}],
   "competition_sources": [],
   "kernel_sources": [${RESUME:+"\"$NAME/$RESUME\""}],
   "model_sources": []
