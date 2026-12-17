@@ -198,7 +198,7 @@ Evaluation rules: always report strict/S on ALL and on HEALTHY targets (`is_dege
 `coilgen.training.data`; 18 % of fixed test targets are degenerate and nearly free for a physics-trained
 model). Decide on `val-full`; every use of `test` is logged in BITACORA and never selects a model. Compare
 with seed-aware intervals: 3 seeds resolve ~3 points of strict, not 1-2. Never select by MSE (longer MSE
-training lowers S). Reference numbers (test, fixed, 3 seeds): faithful `direct` recipe strict 44.0 % / S 0.670
+training lowered the MLP's S). Reference numbers (test, fixed, 3 seeds): faithful `direct` recipe strict 44.0 % / S 0.670
 (healthy 31.7 % / 0.598); with D-026/D-027 44.4 % / 0.687 (healthy 32.3 % / 0.619); ResMLP 3.7 % / 0.075.
 Tests marked `network`/`desc` are skipped by default (`addopts` in `pyproject.toml`).
 The evaluator samples each coil at 401 fixed points of t (`LinearGrid(N=200)` = 2N+1 nodes; surface 161x161): shifting a curve's parameter origin
@@ -278,7 +278,8 @@ current one with `grep -m1 'model name' /proc/cpuinfo` (or `grep -c avx /proc/cp
   runtimes we created, keep the PC from suspending during long jobs. Helper:
   `python3 scripts/colab/colab_mcp.py` (`status`, `create`, `exec`, `put`/`get`, `job ...`).
 - **Kaggle** (one account, `~/.kaggle/access_token`; never print it or send it to a kernel): 30 GPU h per
-  week with 2x T4 per session, plus CPU machines without quota (used for DESC). Private script kernels
+  week with 2x T4 per session, plus CPU machines without quota (used for DESC). DESC on a T4:
+  0.76 s per instance (64 s the first), ~11x faster than PC Ryzen, same scores. Private script kernels
   through `scripts/kaggle/launch.sh`; CLI = `uvx --with six kaggle ...`. Do not use a second Google account
   to get around Colab limits (its FAQ forbids it).
 - **University research-group GPUs** (no access yet): meant as the MAIN resource for training, sweeps and

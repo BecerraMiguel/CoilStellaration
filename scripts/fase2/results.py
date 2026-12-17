@@ -118,6 +118,11 @@ def summary(frames: list[pd.DataFrame]) -> dict:
             "n": int(m.sum()),
             "strict": spread(strict[:, m].mean(1)) | {"ci": boot(strict[:, m], boundary[m])},
             "score": spread(score[:, m].mean(1)),
+            "crosses_plasma": float(100 * stack(frames, "crosses_plasma")[:, m].mean()),
+            "ci_seeds": {
+                "strict": boot(strict[:, m], boundary[m], seeds=True),
+                "score": boot(score[:, m], boundary[m], seeds=True),
+            },
         }
     return out
 

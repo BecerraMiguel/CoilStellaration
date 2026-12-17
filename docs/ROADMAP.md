@@ -368,7 +368,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] **Opción C para las referencias degeneradas** (BITACORA Entrada 10): en esas filas, quitar el término supervisado (no imitar la bobina) y conservar solo la pérdida física con sus objetivos; comparar con la opción elegida en la Fase 2. **Revalidar ahí D-032 con nuestro modelo** (filtro de Proxima solo, Proxima + umbrales y opción C), juzgando por los objetivos sanos y no por el total.
 - [ ] Arquitectura: mejoras incrementales sobre ResMLP/PerCoil (capacidad, normalización, condicionamiento de requisitos tipo FiLM, embeddings de N_FP/N_C, parametrización de corrientes relativas).
 - [ ] Parametrización de salida con sesgo físico (A6): residuo sobre plantilla; evaluar el error de representación antes de entrenar.
-- [ ] **Objetivo concreto tras la Fase 2:** superar el 32 % de strict y S = 0.62 en objetivos sanos (test, fixed); referencia del mejor puro público, 37 % y 0.69. El cuello de botella es ε. Con 3 seeds solo se distinguen mejoras de unos 3 puntos.
+- [ ] **Objetivo concreto tras la Fase 2:** superar en `val-full` fixed el 31.1 % de strict y S = 0.605 en objetivos sanos (en test, 32.3 % y 0.619; el mejor puro público, 37.4 % y 0.685). Probar antes lo barato: calendario más largo y promedio de redes. El cuello de botella es ε. Con 3 seeds solo se distinguen mejoras de unos 3 puntos.
 - [ ] Estabilidad: clipping, ponderación de las 4 violaciones, detección de colapsos (bobinas que se cruzan o se alejan al infinito).
 - [ ] Evaluación: `dev-300` con `coilgen.physics` en cada experimento; `val-full` con DESC solo para candidatos; 3 seeds para los finalistas.
 - [ ] Envío al leaderboard del mejor modelo Track A (fixed y variable), con model card.
