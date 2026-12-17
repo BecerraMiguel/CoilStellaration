@@ -1041,6 +1041,11 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 | `cd37a54` | feat(scripts): Kaggle jobs for the paper's MLP with both training loops |
 | `f1f69d1` | feat(training): early stop without changing the schedule; Kaggle test-scoring jobs |
 | `4a1d99d` | feat(scripts): DESC jobs on Kaggle CPU machines |
+| `d7255e5` | docs: journal entry 16, test results and gates P2/P3 |
+| `af4038d` | feat(scripts): Phase 2 results, figures and make targets |
+| `f4cbd29` | docs: ROADMAP v2.0, project guide and README after Phase 2 |
+| `ee5f0a6` | fix(configs): recipe configs carry the options of the final runs |
+| `7232c51` | docs: Phase 2 report, corrected after a cold review |
 
 ### Qué se hizo
 - **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
@@ -1110,10 +1115,19 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 - **ONNX:** ResMLP, MLP, PerCoilMLP y una seed de cada receta exportados; contrato válido y error relativo ≤ 2.5e−6 en 300
   instancias de validación. Recetas: 28 MiB y 1.7 ms por instancia en el PC Ryzen.
 
+- **DESC confirma las recetas** (`dev-300`, fiel seed 0 y D-026/D-027 seed 1, CPU de Kaggle): 600 de 600 decisiones strict iguales
+  a las nuestras, con 208 aciertos; |ΔS| ≤ 1.3e−5. **DESC en la T4: mediana 0.76 s por instancia** (64 s la primera), unas 11
+  veces más rápido que el PC Ryzen y con las mismas notas (25 instancias). `val-full` con DESC costaría ~35 min.
+- **Revisión crítica en frío** (subagente Opus, recalculó las cifras con código propio): sin fugas de datos ni errores en las tablas.
+  Corregido en el informe: conclusiones sin prueba («entrenar más no bastará»), el resultado del MLP original que faltaba y el MLP fuera
+  de ±2σ en S. Las configs de la receta no incluían las opciones usadas (50 % de mezcla, 100,000 pasos); ahora sí.
+- **Corrección a D-032.** La bajada de cruces con el plasma (12.2 → 3.6 %) ocurre solo en objetivos degenerados; en los sanos es
+  1.6 → 1.6 %. Queda como motivo que no se aprecia perjuicio en los sanos. La decisión ya era provisional (Fase 5).
+
 ### Decisiones
 | ID | Decisión | Motivo | Alternativas descartadas |
 |---|---|---|---|
 | D-033 | **Se abandona `even full` y se entrenan 3 seeds por versión** (fiel y D-026/D-027) con 100,000 pasos y 50 % de mezcla. La prueba larga cuenta como seed 0 de la fiel; faltan 5. Decisión de Miguel. | `even full` iba por detrás a igual número de pasos y la cuota de T4 es escasa. | Terminar antes `even full`; más pasos con una sola versión. |
 
 ### Modelo(s) de Claude usados
-- Opus 5.5 (sesión principal).
+- Opus 5.5 (sesión principal); subagente Opus para la revisión crítica.
