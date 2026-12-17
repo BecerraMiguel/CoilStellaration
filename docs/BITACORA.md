@@ -1039,7 +1039,7 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 | `d873a95` | feat(scripts): run the final recipe trainings on Kaggle |
 | `4b0ebe1` | fix(eval): paired comparison of strict rates averaged over seeds |
 | `cd37a54` | feat(scripts): Kaggle jobs for the paper's MLP with both training loops |
-| (siguiente) | feat(training): early stop without changing the schedule; Kaggle test-scoring jobs |
+| `f1f69d1` | feat(training): early stop without changing the schedule; Kaggle test-scoring jobs |
 
 ### Qué se hizo
 - **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
