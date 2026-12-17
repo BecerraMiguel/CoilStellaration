@@ -7,7 +7,8 @@ output. Only the public repo and public data are used: no secrets.
 Jobs: "<version>:<seed>" (a 100k-step recipe run), "upstream:<seed>" (the paper's MLP trained with
 upstream's loop), "mlp:<seed>" (the same MLP with ours), "mlp55k:<seed>" (ours, stopped at step
 55,000) or "test:<name>" (score <name>.npz of the attached dataset on the official TEST split; log
-every use in docs/BITACORA.md).
+every use in docs/BITACORA.md), "desc:<name>" (DESC's own metrics of <name>.npz on dev-300, on the
+CPU) or "descgpu:<name>" (25 of them on the GPU, to measure the cost).
 The script stops by itself before Kaggle's session limit and always ends normally, so the output
 (with the resume snapshots) is kept; `status.json` says what happened to each job.
 """
@@ -23,6 +24,8 @@ from pathlib import Path
 
 COMMIT = "@COMMIT@"
 JOBS = "@JOBS@".split()
+USE_GPU = "@GPU@" == "true"
+CPU_WORKERS = 2  # DESC needs up to ~5 GB per process
 MAX_HOURS = 11.0
 
 WORK = Path(os.environ.get("KERNEL_WORK", "/kaggle/working"))
@@ -57,6 +60,11 @@ def restore() -> None:
 def commands(job: str) -> list[list[str]]:
     py, runs = str(REPO / ".venv/bin/python"), OUT / "runs"
     version, seed = job.split(":")
+    if version in ("desc", "descgpu"):
+        score = [py, "scripts/evaluate.py", "--checkpoint", str(next(INPUT.glob(f"**/{seed}.npz")))]
+        score += ["--track", "fixed_shape", "--set", "dev-300", "--backend", "desc"]
+        score += ["--max-jobs", "25"] if version == "desc" else ["--n", "25"]
+        return [[*score, "--out", str(OUT / "eval" / seed / f"fixed_shape_dev-300_{version}")]]
     if version == "test":
         track = "variable_shape" if seed.startswith("per_coil") else "fixed_shape"
         score = [py, "scripts/evaluate.py", "--checkpoint", str(next(INPUT.glob(f"**/{seed}.npz")))]
@@ -86,16 +94,20 @@ def worker(gpu: int, jobs: queue.Queue) -> None:
         except queue.Empty:
             return
         env = ENV | {"CUDA_VISIBLE_DEVICES": str(gpu), "RUNS": job}
+        if not USE_GPU:
+            env["JAX_PLATFORMS"] = "cpu"
         env["PY"] = str(REPO / ".venv/bin/python")
         status[job] = "done"
         for command in commands(job):
-            left = MAX_HOURS * 3600 - (time.time() - START)
             say(f"gpu {gpu}: {job}: {Path(command[1]).name}")
             log = (OUT / f"{job.replace(':', '_s')}.log").open("a")
             try:
-                code = subprocess.run(
-                    command, cwd=REPO, env=env, stdout=log, stderr=log, timeout=max(left, 1)
-                ).returncode
+                code = 3
+                while code == 3:  # DESC: work remains, go on in a fresh process (D-025)
+                    left = MAX_HOURS * 3600 - (time.time() - START)
+                    code = subprocess.run(
+                        command, cwd=REPO, env=env, stdout=log, stderr=log, timeout=max(left, 1)
+                    ).returncode
             except subprocess.TimeoutExpired:
                 code = "stopped: session limit"
             if code:
@@ -110,15 +122,18 @@ def main() -> None:
     try:
         setup()
         restore()
-        listed = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout
-        n_gpu = listed.count("GPU ")
+        n_gpu = 0
+        if USE_GPU:
+            listed = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout
+            n_gpu = listed.count("GPU ")
         say(f"{n_gpu} GPUs; jobs: {JOBS}")
-        if not n_gpu:
+        if USE_GPU and not n_gpu:
             raise RuntimeError("no GPU in this session")
+        n_workers = n_gpu if USE_GPU else CPU_WORKERS
         jobs: queue.Queue = queue.Queue()
         for job in JOBS:
             jobs.put(job)
-        threads = [threading.Thread(target=worker, args=(g, jobs)) for g in range(n_gpu)]
+        threads = [threading.Thread(target=worker, args=(g, jobs)) for g in range(n_workers)]
         for t in threads:
             t.start()
         for t in threads:
