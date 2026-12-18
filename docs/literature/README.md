@@ -42,7 +42,7 @@ la línea principal.
 **Estado actual** (test, fixed, 3 seeds):
 - Baselines del paper (regresión MSE): S ≈ 0.07, strict ≈ 4 %; en objetivos sanos ≤ 0.12 %.
 - Nuestra receta (ResMLP 768×6, 7.3 M parámetros; 3,000 pasos de MSE y 100,000 de pérdida física con hinges al cuadrado y márgenes, 50 % de
-  fronteras mezcladas, AdamW con one-cycle y EMA, ~75 min por seed en una T4): strict 44.4 %, S 0.687;
+  fronteras mezcladas, Adam (sin decaimiento de pesos) con one-cycle y EMA, ~75 min por seed en una T4): strict 44.4 %, S 0.687;
   **objetivos sanos: 32.3 % y 0.619**. Mejor puro público: 37.4 % y 0.685 en sanos.
 - Objetivos degenerados (18 % del test): fáciles, se aciertan al 99.5 %. Solo importan los sanos.
 
