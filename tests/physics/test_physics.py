@@ -1,4 +1,7 @@
-"""Analytic cases, symmetries and gradients of ``coilgen.physics`` (parity: test_parity.py)."""
+"""Analytic cases, symmetries and gradients of ``coilgen.physics``.
+
+Parity with the official evaluator is measured by ``scripts/fase2/physics_parity.py``.
+"""
 
 import jax
 import jax.numpy as jnp
