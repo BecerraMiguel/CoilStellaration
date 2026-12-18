@@ -66,6 +66,9 @@ def spectra() -> dict:
                 "eps_over_target_without_modes_up_to": {
                     k: float(np.median(rest[:, k])) for k in (4, 6, 8, 12, 16)
                 },
+                "share_meeting_eps_without_modes_up_to": {
+                    k: float((rest[:, k] <= 1).mean()) for k in (0, 4, 6, 7, 8)
+                },
                 "max_over_rms": float(np.median(d[f"{who}_max"][m][:, 0] / d[f"{who}_rms"][m])),
                 "rms_over_target": float(np.median(d[f"{who}_rms"][m] / d["target"][m][:, 3])),
             }
@@ -80,7 +83,7 @@ def spectra() -> dict:
     a.axvline(4, color=plotting.AXIS, lw=1, ls="--")
     a.text(4.3, 0.03, "modos de la frontera", color=plotting.TEXT_2, fontsize=8)
     a.set(xlabel="k: modos con |m|, |n| ≤ k", ylabel="parte de la energía de B·n/|B|")
-    a.set(xlim=(0, 20), ylim=(0, 1.02))
+    a.set(xlim=(0, 20), ylim=(0, 1.02), xticks=range(0, 21, 4))
     a.legend(loc="lower right", bbox_to_anchor=(1, 0.12))
     rest = d["model_max"][~strict] / d["target"][~strict][:, 3:]
     low, mid, high = np.quantile(rest, (0.1, 0.5, 0.9), axis=0)
@@ -90,7 +93,7 @@ def spectra() -> dict:
     b.axhline(1, color=plotting.TEXT_2, lw=1, ls="--")
     b.text(20, 1.05, "objetivo", ha="right", color=plotting.TEXT_2, fontsize=8)
     b.set(xlabel="k: se anulan los modos con |m|, |n| ≤ k", ylabel="ε que quedaría / objetivo")
-    b.set(xlim=(0, 20), ylim=(0, None))
+    b.set(xlim=(0, 20), ylim=(0, None), xticks=range(0, 21, 4))
     fig.tight_layout()
     save(fig, "d1_spectrum")
     return out
@@ -117,6 +120,9 @@ def directions() -> dict:
     }
     for j, name in enumerate(("d_CC", "d_CP", "kappa")):
         out[name] = {"eps_change_free": quantiles(d[f"eps_free_{j}"], (0.1, 0.5, 0.9))}
+        change = d[f"eps_free_{j}"] - 1
+        out[name]["share_eps_changes_over_5_percent"] = float((np.abs(change) > 0.05).mean())
+        out[name]["share_eps_worsens_over_5_percent"] = float((change > 0.05).mean())
         for c in (0.1, 0.01):
             out[name][f"gradient_kept_cut_{c}"] = float(np.median(d[f"kept_{c}_{j}"]))
             out[name][f"eps_change_null_cut_{c}"] = quantiles(
@@ -134,8 +140,12 @@ def conflicts() -> dict:
     names = ("field", "d_CC", "d_CP", "kappa")
     cos, f = d["cosines"], d["field_direction"].astype(float)
     between = (f @ f.T)[np.triu_indices(len(f), 1)]
-    row = np.nanmedian(np.where(d["row_cosines"] == 0, np.nan, d["row_cosines"]), axis=(0, 1))
+    rows = d["row_cosines"][:, :, 0].reshape(-1, 4)  # with the field, where both are active
+    row = [float(np.median(rows[rows[:, j] != 0, j])) for j in (1, 2, 3)]
     active = (d["values"] > 0).mean((0, 1))
+    gram = cos * d["norms"][:, :, None] * d["norms"][:, None]
+    geometry = gram[:, 1:, 1:].sum((1, 2))
+    with_geometry = gram[:, 0, 1:].sum(1) / np.sqrt(gram[:, 0, 0] * np.maximum(geometry, 1e-30))
     return {
         "batches": len(cos),
         "gradient_norm_over_field": dict(
@@ -144,10 +154,12 @@ def conflicts() -> dict:
         "cosine_with_field": {
             n: quantiles(cos[:, 0, j], (0.1, 0.5, 0.9)) for j, n in enumerate(names) if j
         },
+        "cosine_of_field_with_all_geometry": quantiles(with_geometry, (0.1, 0.5, 0.9)),
+        "batches_with_negative_cosine_with_geometry": float((with_geometry < 0).mean()),
         "cosine_of_field_gradient_between_batches": quantiles(between, (0.1, 0.5, 0.9)),
         "pcgrad_relative_change": quantiles(d["pcgrad_change"], (0.1, 0.5, 0.9)),
         "rows_with_active_penalty": dict(zip(names, active.tolist(), strict=True)),
-        "median_row_cosine_with_field": dict(zip(names[1:], row[0, 1:].tolist(), strict=True)),
+        "median_row_cosine_with_field": dict(zip(names[1:], row, strict=True)),
     }
 
 
@@ -278,6 +290,33 @@ def generalisation(es) -> dict:
     return out
 
 
+def blends() -> dict:
+    """Exploratory (asked by the cold review): E6's model on fresh blended boundaries."""
+    d = load("e7")
+    s = instance_scores(d["metrics"], d["target"])
+    crossing = self_crossing(d["x"])
+    opposite = d["opposite"].astype(bool)
+    out = rates(s["score"], s["strict"], d["boundary"]) | {
+        "n": len(crossing),
+        "meets_eps": float((s["violations"][:, 3] <= STRICT_TOL).mean()),
+        "eps_over_target": float(np.median(d["metrics"][:, 3] / d["target"][:, 3])),
+        "crossing_share": float(crossing.mean()),
+    }
+    groups = {
+        "no_crossing": ~crossing,
+        "crossing": crossing,
+        "same_sense": ~opposite,
+        "same_sense_small_weight": ~opposite & (d["weight"] < 0.2),
+    }
+    for name, m in groups.items():
+        ci = bootstrap_ci(s["score"][m], s["strict"][m], d["boundary"][m])
+        out[name] = {
+            "n": int(m.sum()),
+            "strict": [float(s["strict"][m].mean()), *ci["strict_feasibility"]],
+        }
+    return out
+
+
 def nearest(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Distance from each row of ``a`` to the nearest row of ``b``."""
     out, b2 = [], (b * b).sum(1)
@@ -383,33 +422,72 @@ def flip_theta(x: np.ndarray) -> np.ndarray:
     return np.concatenate([r_new.reshape(len(x), -1), z_new.reshape(len(x), -1)], 1)
 
 
+def _crosses(p: np.ndarray) -> np.ndarray:
+    """Whether each closed polygon ``p [B, T, 2]`` has two edges that cross."""
+    i, j = np.triu_indices(p.shape[1], 2)
+    keep = ~((i == 0) & (j == p.shape[1] - 1))
+    i, j = i[keep], j[keep]
+    q = np.roll(p, -1, 1)
+
+    def side(a, b, c):
+        u, v = b - a, c - a
+        return u[..., 0] * v[..., 1] - u[..., 1] * v[..., 0] > 0
+
+    a, b, c, d = p[:, i], q[:, i], p[:, j], q[:, j]
+    return ((side(a, b, c) != side(a, b, d)) & (side(c, d, a) != side(c, d, b))).any(1)
+
+
 def self_crossing(x: np.ndarray, n_theta: int = 64, n_phi: int = 6) -> np.ndarray:
     """Whether some constant-phi section of each boundary crosses itself."""
-    th = 2 * np.pi * np.arange(n_theta) / n_theta
-    m, n = np.arange(5), np.arange(9) - 4
-    i, j = np.triu_indices(n_theta, 2)
-    keep = ~((i == 0) & (j == n_theta - 1))
-    i, j = i[keep], j[keep]
+    theta = 2 * np.pi * np.arange(n_theta) / n_theta
     bad = np.zeros(len(x), bool)
+    m, n = np.arange(5)[:, None, None], (np.arange(9) - 4)[None, :, None]
     r_cos, z_sin = x[:, :45].reshape(-1, 5, 9), x[:, 45:].reshape(-1, 5, 9)
     for phase in np.pi * np.arange(n_phi) / (n_phi - 1):  # N_FP phi over half a period
-        ang = m[:, None, None] * th - n[None, :, None] * phase
-        p = np.stack(
-            [
-                np.einsum("bmn,mnt->bt", r_cos, np.cos(ang)),
-                np.einsum("bmn,mnt->bt", z_sin, np.sin(ang)),
-            ],
-            -1,
-        )
-        q = np.roll(p, -1, 1)
-
-        def side(a, b, c):
-            u, v = b - a, c - a
-            return u[..., 0] * v[..., 1] - u[..., 1] * v[..., 0] > 0
-
-        a, b, c, d = p[:, i], q[:, i], p[:, j], q[:, j]
-        bad |= ((side(a, b, c) != side(a, b, d)) & (side(c, d, a) != side(c, d, b))).any(1)
+        ang = m * theta - n * phase
+        r = np.einsum("bmn,mnt->bt", r_cos, np.cos(ang))
+        bad |= _crosses(np.stack([r, np.einsum("bmn,mnt->bt", z_sin, np.sin(ang))], -1))
     return bad
+
+
+def section(x: np.ndarray, phase: float, theta: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """``(R, Z)`` of one boundary (``x [90]``) at ``N_FP phi = phase``."""
+    m, n = np.arange(5)[:, None, None], (np.arange(9) - 4)[None, :, None]
+    ang = m * theta - n * phase
+    r, z = x[:45].reshape(5, 9, 1), x[45:].reshape(5, 9, 1)
+    return (r * np.cos(ang)).sum((0, 1)), (z * np.sin(ang)).sum((0, 1))
+
+
+def blend_figure(train, canonical, blend, i, j, mean, c_mean, candidates) -> None:
+    """One blend of two training boundaries, before and after unifying the sense of theta."""
+    k = int(np.flatnonzero(candidates)[0])
+    theta = np.linspace(0, 2 * np.pi, 200)
+    raw, clean = blend(train, mean)[k], blend(canonical, c_mean)[k]
+    phases = np.pi * np.arange(6) / 5
+    phase = next(p for p in phases if self_crossing_at(raw, p))
+    fig, axes = plt.subplots(1, 3, figsize=(8.6, 3.0), sharex=True, sharey=True)
+    arrow = {"arrowstyle": "-|>", "lw": 1.6, "shrinkA": 0, "shrinkB": 0}
+    for x, color, label in ((train[i[k]], BLUE, "frontera A"), (train[j[k]], GREEN, "frontera B")):
+        r, z = section(x, phase, theta)
+        axes[0].plot(r, z, color=color, label=label)
+        axes[0].annotate("", (r[14], z[14]), (r[6], z[6]), arrowprops=arrow | {"color": color})
+    for ax, x in ((axes[1], raw), (axes[2], clean)):
+        ax.plot(*section(x, phase, theta), color=ORANGE)
+    titles = ("dos fronteras reales", "su mezcla hoy", "su mezcla con θ unificado")
+    for ax, title in zip(axes, titles, strict=True):
+        ax.set_title(title)
+        ax.set_aspect("equal")
+        ax.set_xlabel("R (m)")
+    axes[0].set_ylabel("Z (m)")
+    axes[0].legend(loc="best", fontsize=7)
+    fig.tight_layout()
+    save(fig, "d5_theta_blend")
+
+
+def self_crossing_at(x: np.ndarray, phase: float, n_theta: int = 64) -> bool:
+    theta = 2 * np.pi * np.arange(n_theta) / n_theta
+    p = np.stack(section(x, phase, theta), -1)[None]
+    return bool(_crosses(p)[0])
 
 
 def orientation(es) -> dict:
@@ -450,6 +528,10 @@ def orientation(es) -> dict:
     canonical = np.where(minority[:, None], flip_theta(train), train)
     c_mean = canonical[np.searchsorted(np.unique(rows.boundary), rows.boundary)].mean(0)
     fixed = self_crossing(blend(canonical, c_mean).astype(np.float32))
+    e6 = load("e6")
+    solved = instance_scores(e6["metrics"], e6["target"])["strict"]
+    seen = flat(rows.r_cos, rows.z_sin)[e6["boundary"]][:, z10] > 0
+    blend_figure(train, canonical, blend, i, j, mean, c_mean, crossing & ~same & ~fixed)
     out = {
         "minority_share_of_training_boundaries": float(minority.mean()),
         "minority_share_of_validation_rows": float(group.mean()),
@@ -460,6 +542,10 @@ def orientation(es) -> dict:
         "strict": {
             "minority": float(strict.mean(0)[group].mean()),
             "majority": float(strict.mean(0)[~group].mean()),
+        },
+        "strict_on_training_rows": {
+            "minority": [float(solved[seen].mean()), int(seen.sum())],
+            "majority": [float(solved[~seen].mean()), int((~seen).sum())],
         },
         "difference_ci95": np.quantile(boot, (0.025, 0.975), axis=0).T.tolist(),
         "by_stratum_strict": {
@@ -514,15 +600,66 @@ def slack(es) -> dict:
                 "only_eps_in_failures": float((eps & ~geo)[eps | geo].mean()),
                 "geometry_off_if_only_eps_fails": float(off[eps & ~geo].mean()),
                 "geometry_off_if_eps_fails": float(off[eps].mean()),
+                "geometry_off_if_geometry_met": float(off[~geo].mean()),
+                "geometry_off_if_strict": float(off[~eps & ~geo].mean()),
             }
         )
     return {k: float(np.mean([r[k] for r in rows])) for k in rows[0]}
+
+
+def designs() -> None:
+    """Block diagrams of the two architectures proposed for Phase 5."""
+    fig, axes = plt.subplots(2, 1, figsize=(8.6, 5.4))
+
+    def box(ax, x, y, w, text, color, h=0.9):
+        patch = plt.Rectangle((x, y), w, h, fc=color + "22", ec=color, lw=1.3)
+        ax.add_patch(patch)
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=7.6)
+
+    def arrow(ax, start, end, style="-", color=plotting.TEXT_2):
+        props = {"arrowstyle": "-|>", "color": color, "lw": 1.1, "ls": style}
+        ax.annotate("", end, start, arrowprops=props)
+
+    grey = plotting.TEXT_2
+    a, b = axes
+    a.set_title("X7. Rama FNO como codificador de la frontera", loc="left")
+    box(a, 0.0, 0.0, 1.9, "coeficientes de la\nfrontera y requisitos", grey)
+    box(a, 0.0, 1.6, 1.9, "frontera en malla:\nR, Z, normal, área", grey)
+    box(a, 2.5, 1.6, 2.3, "F-FNO: 4 capas,\n64 canales, 8 modos", BLUE)
+    box(a, 5.4, 1.6, 1.7, "resumen:\n256 números", BLUE)
+    box(a, 5.4, 0.0, 1.7, "ResMLP\n768 × 4", ORANGE)
+    box(a, 7.8, 0.0, 1.9, "5 bobinas\n(230 números)", grey)
+    arrow(a, (0.95, 0.9), (0.95, 1.6))
+    for start, end in (((1.9, 2.05), (2.5, 2.05)), ((4.8, 2.05), (5.4, 2.05))):
+        arrow(a, start, end)
+    arrow(a, (6.25, 1.6), (6.25, 0.9))
+    arrow(a, (1.9, 0.45), (5.4, 0.45))
+    arrow(a, (7.1, 0.45), (7.8, 0.45))
+    b.set_title("X9. Módulos en cadena, todos activos", loc="left")
+    box(b, 0.0, 0.0, 1.7, "frontera y\nrequisitos", grey)
+    box(b, 2.2, 0.0, 1.7, "tronco ResMLP\n4 bloques", ORANGE)
+    box(b, 4.4, 0.0, 1.9, "módulo de campo\n1 bloque: + Δcampo", BLUE)
+    box(b, 6.8, 0.0, 2.0, "módulo geométrico\n1 bloque: + Δgeo", GREEN)
+    for x0, x1 in ((1.7, 2.2), (3.9, 4.4), (6.3, 6.8), (8.8, 9.3)):
+        arrow(b, (x0, 0.45), (x1, 0.45))
+    b.text(9.35, 0.45, "bobinas", va="center", fontsize=8)
+    box(b, 4.4, 1.6, 1.9, "pérdida de campo", BLUE, 0.7)
+    box(b, 6.8, 1.6, 2.4, "d_CC, d_CP, κ\n+ no empeorar el campo", GREEN, 0.7)
+    arrow(b, (5.35, 1.6), (5.35, 0.9), "--", BLUE)
+    arrow(b, (7.8, 1.6), (7.8, 0.9), "--", GREEN)
+    b.text(2.2, 1.95, "solo al entrenar:", va="center", fontsize=8, color=grey)
+    for ax in axes:
+        ax.set(xlim=(-0.1, 10.2), ylim=(-0.15, 2.65))
+        ax.axis("off")
+    fig.tight_layout()
+    save(fig, "a1_designs")
 
 
 # ------------------------------------------------------------------------------------------------
 def summary() -> None:
     FIG.mkdir(parents=True, exist_ok=True)
     plotting.setup()
+    plt.rcParams["axes.axisbelow"] = True
     es = healthy_validation()
     out = {"main_checkpoint": MAIN, "healthy_validation_rows": len(es)}
     jobs = {
@@ -533,6 +670,7 @@ def summary() -> None:
         "E4_seeds": (None, lambda: ensembles(es)),
         "E5_correctors": ("e5", correctors),
         "E6_generalisation": ("e6", lambda: generalisation(es)),
+        "exploratory_blends": ("e7", blends),
         "exploratory_coverage": (None, lambda: coverage(es)),
         "exploratory_orientation": (None, lambda: orientation(es)),
         "exploratory_slack": (None, lambda: slack(es)),
@@ -542,6 +680,7 @@ def summary() -> None:
             out[name] = job()
         else:
             print(f"{name}: no data in {OUT / folder}")
+    designs()
     path = FIG / "numbers_diagnostics.json"
     path.write_text(json.dumps(out, indent=1, default=float) + "\n")
     print(f"wrote {path.relative_to(REPO_ROOT)}")

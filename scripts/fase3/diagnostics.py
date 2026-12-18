@@ -399,13 +399,47 @@ def e6(n: int = 600) -> None:
     chunks("e6", len(rows), 50, work)
 
 
-EXPERIMENTS = {"e1a": e1a, "e1b": e1b, "e2": e2, "e3": e3, "e4": e4, "e5": e5, "e6": e6}
+def e7(n: int = 400) -> None:
+    """The same model on blended boundaries, the recipe's unlabelled half of the batch (added after
+    the cold review): fresh inputs drawn from the training distribution."""
+    rows = load_rows(DataConfig(track="fixed_shape", rows="benchmark"), "train", 5)
+    flat = np.concatenate([rows.r_cos.reshape(-1, 45), rows.z_sin.reshape(-1, 45)], 1)
+    centre = flat.mean(0)  # as in training.physics
+    healthy = np.flatnonzero(~is_degenerate(rows.target))
+    rng = np.random.default_rng(7)
+    i, j = rng.choice(healthy, n, replace=False), rng.integers(0, len(flat), n)
+    w = 0.6 * rng.random((n, 1))
+    first = flat[rows.boundary[i]]
+    x = centre + np.sqrt(1 - w * w) * (first - centre) + w * (flat[j] - centre)
+    r_cos, z_sin = x[:, :45].reshape(-1, 5, 9), x[:, 45:].reshape(-1, 5, 9)
+    p = Predictor.load(REPO_ROOT / SEEDS[MAIN][0])
+    with jax.enable_x64(False):
+        c, cur = p.predict(r_cos, z_sin, rows.target[i], rows.nfp[i], rows.n_coils[i])
+
+    def work(k):
+        got = evaluate_many(r_cos[k], z_sin[k], c[k], cur[k], rows.nfp[i[k]], rows.n_coils[i[k]])
+        return {
+            "x": x[k],
+            "weight": w[k, 0],
+            "opposite": (first[k, 58] > 0) != (flat[j[k], 58] > 0),
+            "boundary": rows.boundary[i[k]],
+            "stratum": rows.stratum[i[k]],
+            "target": rows.target[i[k]],
+            "metrics": got["metrics"],
+        }
+
+    chunks("e7", n, 50, work)
+
+
+EXPERIMENTS = {"e1a": e1a, "e1b": e1b, "e2": e2, "e3": e3, "e4": e4, "e5": e5, "e6": e6, "e7": e7}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("what", nargs="+", choices=[*EXPERIMENTS, "summary"])
-    ap.add_argument("--n", type=int, help="instances (smoke runs; writes to the same folder)")
+    ap.add_argument(
+        "--n", type=int, help="instances; do not mix values of --n in one output folder"
+    )
     args = ap.parse_args()
     for name in args.what:
         if name == "summary":

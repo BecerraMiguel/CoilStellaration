@@ -14,7 +14,7 @@ Fichas: `huang2024` (la decisiva), `li2021`, `li2023`, `tran2023`, `bartolucci20
 ## 1. ¿Aporta una FNO en un modelo puro?
 
 ### El argumento duro: el MLP ya lo tiene todo
-La frontera son 85 números que varían (45 + 45 menos los fijos). La síntesis coeficientes → (R, Z) en malla es **lineal**: la primera capa de un MLP puede hacerla. Una FNO no añade información; añade un sesgo:
+La frontera son 81 números que varían (45 + 45 menos los fijos; con los 4 requisitos, 85 entradas). La síntesis coeficientes → (R, Z) en malla es **lineal**: la primera capa de un MLP puede hacerla. Una FNO no añade información; añade un sesgo:
 pesos compartidos entre puntos, funciones geométricas no lineales ya calculadas (normal, área) y localidad para que cada bobina lea su zona. Eso solo vale si el límite es el aprendizaje, no la información ni la pérdida.
 
 **A favor de que la representación importe:**
@@ -101,7 +101,7 @@ Entrada común: frontera con θ canonicalizado, 64 × 64 → filtro a 8 modos �
 **P1 (puro). Codificador F-FNO y decodificador de bobinas — ~7.4 M.** F-FNO de 4 capas, 64 canales, 8 modos por eje (0.66 M) → proyección a 320 → 16 × 16 tokens. Cinco consultas de bobina (embebido del índice + requisitos). Cuatro bloques de
 auto-atención entre bobinas, atención cruzada a la frontera y FFN ×4, con d = 320 y 8 cabezas (6.55 M). Cabeza por bobina de 2 capas. La lectura repetida en cada bloque sigue el aviso de `wen2026transolver`.
 
-**P2 (puro). ResMLP con una rama F-FNO — ~7.3 M.** La misma F-FNO (0.66 M) se resume con un funcional en 45 modos bajos a 256 números (1.47 M), que se concatenan a los 85 + 4 actuales. ResMLP 768 × 4 (5.2 M, frente a 7.34 M de la actual).
+**P2 (puro). ResMLP con una rama F-FNO — ~7.3 M.** La misma F-FNO (0.66 M) se resume con un funcional en 45 modos bajos a 256 números (1.47 M), que se concatenan a las 85 entradas actuales. ResMLP 768 × 4 (5.2 M, frente a 7.34 M de la actual).
 Es el cambio más pequeño: conserva la receta que funciona y aísla la rama. **Es el que probaría primero.**
 
 **P3 (puro según nuestra definición, pero en zona gris). Corrector con error aprendido — ~10 M.** ResMLP 768 × 4 → bobinas c₀; una F-FNO predice el mapa de B·n de c₀ en |m|, |n| ≤ 8, supervisada con el mapa exacto **solo al entrenar**; otro bloque
@@ -150,3 +150,8 @@ bobinas, 1 seed, < 60 min. Seguir solo si explica > 80 % de la varianza del mapa
 - **A6:** apoyo débil (representar mejor; `ling2026principal` gana mucho al quitar la parte analítica y aprender el residuo).
 - **A8:** la FNO encaja mejor aquí, pero es Track B.
 - **A1, A2, A7:** sin cambios.
+
+## Nota del coordinador (tras el diagnóstico E6)
+E6 mide strict 66 % en fronteras de entrenamiento y 32 % en nuevas: el límite es la generalización. Para la FNO cambia una cosa. Su sesgo (pesos compartidos sobre el toro) pasa a tener un motivo más claro, porque son pocas fronteras
+distintas (5,808). Sigue siendo una hipótesis: los trabajos leídos con pocos datos no igualan parámetros ni usan pérdida física. Se mantiene el orden E0 → E1 → E2. La orientación de θ se comprobó de forma independiente
+(`scripts/fase3/diagnostics_summary.py`, `orientation`): 35.3 % de las fronteras, 24 % de mezclas que se cruzan y 6 % tras unificar el sentido.

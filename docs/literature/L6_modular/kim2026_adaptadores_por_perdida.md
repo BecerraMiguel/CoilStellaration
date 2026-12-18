@@ -23,6 +23,8 @@ pérdida sus propios parámetros. Es nuestra pregunta, en redes que resuelven un
   adaptadores solos **1.31e-2**, adaptadores con reponderación (FAMO) 3e-4. En Burgers los cuatro empatan.
 - **Reponderación sola (tabla 1, 5 seeds):** FAMO sin adaptadores 1.4e-3 ± 0.6e-3 en Helmholtz, con ellos 1.1e-3 ± 0.5e-3. En
   Klein–Gordon (tabla 2), 2.5e-3 frente a 1.6e-3.
+- **Adaptadores solos, donde sí ganan (tablas 1 y 2, 5 seeds):** los mejores en convección–difusión (2.64e-4 frente a 3.55e-4 de la red sin tratar) y en Allen–Cahn (1.19e-4 frente a 1.60e-4), y
+  segundos en rango medio (5.4; FAMO solo, 6.4). Añadido tras la revisión en frío.
 - **Tareas clásicas (tabla 17):** ninguna variante con adaptadores es la mejor en los tres conjuntos.
 - **Cirugía (tablas 3 y 25):** PCGrad, CAGrad, Nash-MTL y ConFIG divergen en los problemas inversos.
 

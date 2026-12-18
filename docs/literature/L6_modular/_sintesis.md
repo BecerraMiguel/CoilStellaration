@@ -49,7 +49,7 @@ que solo fallan ε tienen menos holgura en d_CP que los aciertos (1.11 frente a 
 |---|---|---|
 | `mittal2022modular` | Especialización perfecta gana en el 61 % de los experimentos | La aprendida gana por poco; con pocas reglas, la red única iguala o mejora. Reparte ejemplos, no requisitos |
 | `bena2021dynamics` | Aparece con entradas separadas y recursos escasos | Separar la estructura no garantiza separar la función |
-| `kim2026adapters` | Helmholtz: 3e-4 frente a 1.2e-2 de una red ancha igual de grande | Los adaptadores solos dan 1.3e-2. Falta la red ancha con reponderación |
+| `kim2026adapters` | Helmholtz: 3e-4 frente a 1.2e-2 de una red ancha igual de grande | En Helmholtz los adaptadores solos dan 1.3e-2, pero son los mejores en convección–difusión y Allen–Cahn. Falta la red ancha con reponderación |
 | `wang2023multistage`, `howard2023stacked` | Etapas mejores que una red única con los mismos o menos parámetros | Funciones de 1–2 variables, sin ruido; reparten escala, no requisitos |
 | `frikel2023proximal` | Garantía de no estropear los datos | Espacio nulo estricto: error 21 veces el de la red libre |
 | `fiaschi2024lexicographic` | Prioridades por proyección, con menos parámetros y nota similar o mejor | Clasificación jerárquica; cabezas separadas |
@@ -169,3 +169,7 @@ Orden: E0 → E1 → (E2). E3 encaja mejor junto a las pruebas de «entrenar má
 - No hay medida de gradientes en los pesos, ni de strict en filas de entrenamiento con la receta final. Las dos hacen falta para separar optimización de generalización.
 - Los costes de E2 y los del perfil son estimaciones.
 - Los scripts del §2 están en `data/literature/L6_modular/` (local, sin versionar).
+
+## Nota del coordinador (tras E3 y la revisión en frío)
+Dos resultados posteriores suavizan el veredicto de esta síntesis. E3 encuentra conflicto en los pesos entre el campo y d_CP (coseno −0.19, negativo en 19 de 20 batches), por encima del criterio fijado. Y el 80 % de «penalizaciones apagadas» está
+condicionado a que solo falle ε: en todos los fallos de ε es el 56 %, y en los aciertos el 96 %. La cadena unilateral se prueba en la Fase 5 sin puerta previa (X9 de `03_literature_review.md`).
