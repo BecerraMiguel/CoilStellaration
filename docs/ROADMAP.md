@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 1.9 — 2026-12-15.
+> Documento vivo compartido entre Miguel y Claude. Versión 2.1 — 2026-12-18.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -250,21 +250,24 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 **Tareas**
 
-- [ ] Ejecutar `run_model_training` de upstream para MLP y ResMLP (fixed) y PerCoilMLP (variable), 3 seeds, en el cluster del grupo (Colab como alternativa para la primera prueba). Registrar en W&B.
-- [ ] Evaluar con `run_benchmark_scoring` de upstream y con el checkpoint incluido; comparar con Tbl. 1–2.
-- [ ] `coilgen.eval`: harness propio que envuelve el scoring de upstream, añade desglose por estrato y por métrica, bootstrap de intervalos de confianza y comparación pareada entre modelos.
-- [ ] **Medir el coste de la evaluación con DESC** por instancia (tiempo y RAM, CPU local vs. nodo del cluster, CPU vs. GPU) y montar la evaluación de un split completo como *job array* paralelo. Este número fija la planificación de evaluaciones de todo el proyecto. Primera medida en el PC Ryzen (Entrada 5): ~100 s la primera instancia (compilación JIT), ~10 s las siguientes del mismo proceso, pico ~3.7 GB.
-- [ ] Definir conjuntos de evaluación: `dev-300` (300 instancias estratificadas del split de validación propio, para uso diario), `val-full`, y `test` (split oficial, uso contado).
-- [ ] Caché de métricas por hash de (coilset, instancia) en `outputs/cache/`.
-- [ ] Exportación a ONNX: estudiar cómo lo hace upstream; test de ida y vuelta JAX ↔ `onnxruntime` (diferencia < 1e−5); validar el contrato de entradas/salidas y metadatos (`supported_tracks`).
-- [ ] **Primer envío ("plumbing")** de un baseline reproducido al leaderboard, etiquetado como reproducción. Comprobar que el score oficial coincide con el local.
-- [ ] Reentrenar un baseline con el pipeline propio (`coilgen.training`) y confirmar que iguala al de upstream: a partir de aquí se itera sobre código propio.
-- [ ] Diagnóstico del baseline: desglose de violaciones por métrica y estrato, casos peores, visualización 3D de aciertos y fallos.
-- [ ] **Referencias degeneradas como datos de entrenamiento (decisión pendiente, BITACORA Entrada 10):** cuantificar en el train las referencias DESC fallidas (sobre todo en `loose`: d_CP < 0.05 a, d_CC ≈ 0, a·κ ≥ 10, ε ≥ 50 %), comprobar si el filtro de Proxima (`baseline_labels/used_for_ml_baseline`) ya las quita y decidir con el split de validación la **opción A** (filtrarlas del entrenamiento supervisado) frente a B (bajar su peso). Registrar la decisión como D-NNN.
+- [x] (modificada: pipeline propio en T4 de Colab y Kaggle; el bucle de upstream, solo como control del MLP; W&B offline, D-031) Ejecutar `run_model_training` de upstream para MLP y ResMLP (fixed) y PerCoilMLP (variable), 3 seeds, en el cluster del grupo (Colab como alternativa para la primera prueba). Registrar en W&B.
+- [x] (con `coilgen.eval`: el script de upstream está roto en nuestro pin) Evaluar con `run_benchmark_scoring` de upstream y con el checkpoint incluido; comparar con Tbl. 1–2.
+- [x] `coilgen.eval`: harness propio que envuelve el scoring de upstream, añade desglose por estrato y por métrica, bootstrap de intervalos de confianza y comparación pareada entre modelos.
+- [x] (informe §3; el *job array* queda sin hacer: con `coilgen.physics` no hace falta) **Medir el coste de la evaluación con DESC** por instancia (tiempo y RAM, CPU local vs. nodo del cluster, CPU vs. GPU) y montar la evaluación de un split completo como *job array* paralelo. Este número fija la planificación de evaluaciones de todo el proyecto. Primera medida en el PC Ryzen (Entrada 5): ~100 s la primera instancia (compilación JIT), ~10 s las siguientes del mismo proceso, pico ~3.7 GB.
+- [x] Definir conjuntos de evaluación: `dev-300` (300 instancias estratificadas del split de validación propio, para uso diario), `val-full`, y `test` (split oficial, uso contado).
+- [x] Caché de métricas por hash de (coilset, instancia) en `outputs/cache/`.
+- [x] Exportación a ONNX: estudiar cómo lo hace upstream; test de ida y vuelta JAX ↔ `onnxruntime` (diferencia < 1e−5); validar el contrato de entradas/salidas y metadatos (`supported_tracks`).
+- [ ] *(aplazado, D-030: se comparó con notas publicadas, instancia a instancia)* **Primer envío ("plumbing")** de un baseline reproducido al leaderboard, etiquetado como reproducción. Comprobar que el score oficial coincide con el local.
+- [x] Reentrenar un baseline con el pipeline propio (`coilgen.training`) y confirmar que iguala al de upstream: a partir de aquí se itera sobre código propio.
+- [x] Diagnóstico del baseline: desglose de violaciones por métrica y estrato, casos peores, visualización 3D de aciertos y fallos.
+- [x] **Receta pública pura fuerte** (`phanerozoic/direct`) en dos versiones, 3 seeds cada una (D-029, D-033): 44.0 % y 44.4 % strict en test.
+- [x] **Referencias degeneradas como datos de entrenamiento (decisión pendiente, BITACORA Entrada 10):** cuantificar en el train las referencias DESC fallidas (sobre todo en `loose`: d_CP < 0.05 a, d_CC ≈ 0, a·κ ≥ 10, ε ≥ 50 %), comprobar si el filtro de Proxima (`baseline_labels/used_for_ml_baseline`) ya las quita y decidir con el split de validación la **opción A** (filtrarlas del entrenamiento supervisado) frente a B (bajar su peso). Registrar la decisión como D-NNN. **Resuelta (2026-12-15): D-032**, filtro de Proxima + umbrales, provisional hasta la Fase 5 (BITACORA Entrada 15).
 
-**Entregables.** `src/coilgen/eval/{harness,stats,cache}.py`, `src/coilgen/export/onnx.py`, `src/coilgen/training/`, `src/coilgen/models/baselines.py`, `scripts/{train,evaluate,export_onnx,submit}.py`, `configs/baselines/*.yaml`, `notebooks/06_baseline_diagnostics.ipynb`, `docs/reports/02_baselines.md`, tests de exportación.
+**Entregables.** `src/coilgen/eval/{harness,stats,cache}.py`, `src/coilgen/export/onnx.py`, `src/coilgen/training/`, `src/coilgen/models/baselines.py`, `scripts/{train,evaluate,export_onnx,submit}.py`, `configs/baselines/*.yaml`, `notebooks/06_baseline_diagnostics.ipynb`, `docs/reports/02_baselines.md`, tests de exportación. **Entregado (v2.0):** en lugar del notebook 06 y de `02_baselines.md`, `scripts/fase2/` y `docs/reports/02_fase2_informe.{md,pdf}`; `Makefile` con `make reproduce-baseline`; `scripts/kaggle/`; informe técnico de `coilgen.physics` en `docs/reports/02b_coilgen_physics.{tex,pdf}`.
 
 **Definition of Done.** S̄ y strict reproducidos dentro de ±2σ entre seeds del paper para al menos un modelo por track; **reproducida con nuestro pipeline una receta pública pura fuerte** (MSE de arranque + pérdida física diferenciable) como línea base de referencia para L3; score oficial del envío vs. local con diferencia < 0.005 en S̄; coste por instancia de DESC documentado; `dev-300` evaluable de principio a fin con un comando.
+
+**Estado de la Definition of Done (2026-12-17):** baselines dentro de ±2σ en test (ResMLP, PerCoilMLP) ✔; receta pura reproducida, compatible con 44–49 % ✔ (por debajo del mejor envío, 48.7 %); coste de DESC ✔; `dev-300` con un comando ✔; score local frente a oficial ✔ por la vía de D-030, sin envío. **Fase cerrada el 2026-12-18** por decisión de Miguel (hito M2, `v0.2.0`; BITACORA Entrada 17). Quedan diferidos los tests de Feynman de Miguel, el envío al leaderboard (D-030) y la sincronización de W&B.
 
 **Aprendizaje para Miguel.** JAX (transformaciones `jit`/`grad`/`vmap`, PRNG explícito) y Flax NNX; tutoriales de DESC sobre optimización de bobinas; cómo funciona REGCOIL (Landreman 2017) y por qué deja bobinas bien separadas pero cerca del plasma; ONNX y `onnxruntime`. Flujo de trabajo en cluster (SLURM, job arrays, entornos reproducibles). Miguel lanza él mismo los entrenamientos en el cluster y hace el envío.
 
@@ -305,6 +308,8 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 ### Fase 4 — Métricas diferenciables en JAX (`coilgen.physics`)
 
+> **Recortada (D-028):** el núcleo y su paridad con DESC se hicieron en la Fase 2 y están explicados en `docs/reports/02b_coilgen_physics.pdf`, que adelanta parte del entregable `04_differentiable_metrics.md`. Quedan la convergencia en resolución, la brecha rejilla–continuo y el margen, las versiones suaves si hacen falta, la protección contra coilsets colapsados y las derivaciones de Miguel.
+
 **Objetivo.** Implementación propia, rápida, vectorizable y diferenciable de las 4 métricas del benchmark, con paridad numérica demostrada frente a las métricas DESC de upstream.
 
 **Por qué importa.** Es la pieza de la que dependen las apuestas A2, A4, A5, A7 y A8, y el componente más reutilizable y enseñable del portfolio.
@@ -313,19 +318,19 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 **Tareas**
 
-- [ ] `curves.py`: evaluación de `FourierXYZCoil` (posición, tangente, segunda derivada) y curvatura; expansión de las bobinas únicas al toro completo por simetría de periodo y de stellarator, con los signos correctos de corriente.
-- [ ] `surface.py`: puntos, normales y elementos de área de la frontera a partir de los coeficientes R/Z; radio menor `a` con la misma definición que upstream.
-- [ ] `biot_savart.py`: campo de filamentos por cuadratura; versión por bloques para acotar memoria; opción float32/float64.
-- [ ] `metrics.py`: d_CC (entre todas las bobinas del toro completo), d_CP, a·κ_max, ε_max y ε_mean, en versión **exacta** (para evaluar) y **suave** (soft-min/soft-max con temperatura, para entrenar).
-- [ ] **d_CP con signo (D-027):** en el modo entrenamiento, la distancia bobina–plasma es positiva fuera del plasma y negativa dentro (p. ej. signo de la normal exterior en el punto más cercano de la frontera, o test punto-dentro-de-sección en el plano φ de cada punto de la bobina). Una bobina que cruza la frontera debe dar d_CP < 0 y violación grande. El modo evaluación conserva la d_CP sin signo del evaluador (paridad). Test: los círculos de 0.3 R0 que cortan la sección del plasma (`01b_public_results.md` §B3) dan d_CP < 0.
-- [ ] `score.py`: violaciones, s_i, S y strict en JAX, idénticos a `benchmark/scoring.py`.
-- [ ] **Tests de paridad** contra upstream en ≥ 200 instancias estratificadas (todas las N_FP y N_C): error relativo por métrica.
+- [x] `curves.py`: evaluación de `FourierXYZCoil` (posición, tangente, segunda derivada) y curvatura; expansión de las bobinas únicas al toro completo por simetría de periodo y de stellarator, con los signos correctos de corriente.
+- [x] `surface.py`: puntos, normales y elementos de área de la frontera a partir de los coeficientes R/Z; radio menor `a` con la misma definición que upstream.
+- [x] `biot_savart.py`: campo de filamentos por cuadratura; versión por bloques para acotar memoria; opción float32/float64.
+- [ ] *(versión exacta hecha; suave, no)* `metrics.py`: d_CC (entre todas las bobinas del toro completo), d_CP, a·κ_max, ε_max y ε_mean, en versión **exacta** (para evaluar) y **suave** (soft-min/soft-max con temperatura, para entrenar).
+- [x] **d_CP con signo (D-027):** en el modo entrenamiento, la distancia bobina–plasma es positiva fuera del plasma y negativa dentro (p. ej. signo de la normal exterior en el punto más cercano de la frontera, o test punto-dentro-de-sección en el plano φ de cada punto de la bobina). Una bobina que cruza la frontera debe dar d_CP < 0 y violación grande. El modo evaluación conserva la d_CP sin signo del evaluador (paridad). Test: los círculos de 0.3 R0 que cortan la sección del plasma (`01b_public_results.md` §B3) dan d_CP < 0.
+- [x] `score.py`: violaciones, s_i, S y strict en JAX, idénticos a `benchmark/scoring.py`.
+- [x] **Tests de paridad** contra upstream en ≥ 200 instancias estratificadas (todas las N_FP y N_C): error relativo por métrica.
 - [ ] Estudio de convergencia en resolución: puntos de cuadratura por bobina y malla de la frontera vs. error, e igualación de las mallas que usa el evaluador.
-- [ ] **Dos modos de medir la geometría (D-026):** modo *evaluación* con la rejilla fija de 200 puntos por bobina del evaluador (paridad, reportes) y modo *entrenamiento* independiente del origen de `t` (muestreo denso o desplazamiento aleatorio de `t` en cada paso). Test: en el modo entrenamiento, κ_max y las distancias no cambian al desplazar el origen; medir la brecha rejilla–continuo (esperada ≲ 0.8 %) y fijar con ella el margen.
-- [ ] Tests de gradiente (diferencias finitas vs. autodiff) y de invariancias (reparametrización, permutación, escala de corriente).
-- [ ] Casos analíticos: espira circular, dos espiras coaxiales, toro con bobinas toroidales ideales.
+- [ ] *(los dos modos están hechos; falta medir la brecha y fijar el margen)* **Dos modos de medir la geometría (D-026):** modo *evaluación* con la rejilla fija de 401 puntos por bobina del evaluador (paridad, reportes) y modo *entrenamiento* independiente del origen de `t` (muestreo denso o desplazamiento aleatorio de `t` en cada paso). Test: en el modo entrenamiento, κ_max y las distancias no cambian al desplazar el origen; medir la brecha rejilla–continuo (esperada ≲ 0.8 %) y fijar con ella el margen.
+- [x] Tests de gradiente (diferencias finitas vs. autodiff) y de invariancias (reparametrización, permutación, escala de corriente).
+- [x] (espira y toro; faltan las dos espiras coaxiales) Casos analíticos: espira circular, dos espiras coaxiales, toro con bobinas toroidales ideales.
 - [ ] Benchmark de rendimiento: instancias/segundo en CPU local, GPU de Colab y GPUs del cluster; memoria por tamaño de lote.
-- [ ] Validación de extremo a extremo: recalcular el score de los baselines de la Fase 2 con `coilgen.physics` y compararlo con el de DESC, instancia a instancia.
+- [x] Validación de extremo a extremo: recalcular el score de los baselines de la Fase 2 con `coilgen.physics` y compararlo con el de DESC, instancia a instancia.
 
 **Entregables.** `src/coilgen/physics/{curves,surface,symmetry,biot_savart,metrics,score}.py`, `tests/physics/`, `notebooks/07_metric_parity.ipynb`, `notebooks/08_resolution_convergence.ipynb`, `docs/reports/04_differentiable_metrics.md`, `docs/notes/derivations.md` (derivaciones de Miguel).
 
@@ -360,9 +365,10 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [ ] Canonicalización de targets y/o pérdida geométrica invariante a reparametrización (según la decisión de la Fase 1).
 - [ ] Hindsight relabeling: añadir coilsets REGCOIL y DESC filtrados con `r = g(c)`; relabeling online de las salidas del propio modelo.
 - [ ] Aumento de requisitos: para una frontera, entrenar con requisitos más laxos que los de una referencia factible (siguen siendo factibles).
-- [ ] **Opción C para las referencias degeneradas** (BITACORA Entrada 10): en esas filas, quitar el término supervisado (no imitar la bobina) y conservar solo la pérdida física con sus objetivos; comparar con la opción elegida en la Fase 2.
+- [ ] **Opción C para las referencias degeneradas** (BITACORA Entrada 10): en esas filas, quitar el término supervisado (no imitar la bobina) y conservar solo la pérdida física con sus objetivos; comparar con la opción elegida en la Fase 2. **Revalidar ahí D-032 con nuestro modelo** (filtro de Proxima solo, Proxima + umbrales y opción C), juzgando por los objetivos sanos y no por el total.
 - [ ] Arquitectura: mejoras incrementales sobre ResMLP/PerCoil (capacidad, normalización, condicionamiento de requisitos tipo FiLM, embeddings de N_FP/N_C, parametrización de corrientes relativas).
 - [ ] Parametrización de salida con sesgo físico (A6): residuo sobre plantilla; evaluar el error de representación antes de entrenar.
+- [ ] **Objetivo concreto tras la Fase 2:** superar en `val-full` fixed el 31.1 % de strict y S = 0.605 en objetivos sanos (en test, 32.3 % y 0.619; el mejor puro público, 37.4 % y 0.685). Probar antes lo barato: calendario más largo y promedio de redes. El cuello de botella es ε. Con 3 seeds solo se distinguen mejoras de unos 3 puntos.
 - [ ] Estabilidad: clipping, ponderación de las 4 violaciones, detección de colapsos (bobinas que se cruzan o se alejan al infinito).
 - [ ] Evaluación: `dev-300` con `coilgen.physics` en cada experimento; `val-full` con DESC solo para candidatos; 3 seeds para los finalistas.
 - [ ] Envío al leaderboard del mejor modelo Track A (fixed y variable), con model card.
@@ -642,7 +648,7 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 |---|---|---|---|
 | M0 | 2026-12-06 (2026-11-23) | Entorno, repo, CI, paper leído, pregunta de reglas publicada | — |
 | M1 | 2026-12-21 (2026-12-07) — **cumplido el 2026-12-15** | EDA completo, escalera trivial, split de validación | `v0.1.0` |
-| M2 | 2027-01-11 (2026-12-28) | Baselines reproducidos, harness, primer envío | `v0.2.0` |
+| M2 | 2027-01-11 (2026-12-28) — **cumplido el 2026-12-18** | Baselines reproducidos, harness, receta pura; envío aplazado (D-030) | `v0.2.0` |
 | M3 | 2027-01-24 (2027-01-10) | Revisión de literatura y síntesis | — |
 | M4 | 2027-02-14 (2027-01-31) | `coilgen.physics` validado contra DESC | `v0.3.0` |
 | M5 | 2027-03-21 (2027-03-07) | Track A v1 con mejora medida frente a la línea base pública pura | `v0.4.0` |
@@ -709,7 +715,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 **Supuestos de este plan**
 
 1. Dedicación a tiempo parcial de ~8–10 h/semana; el calendario escala proporcionalmente.
-2. El clon local de upstream no estaba disponible al redactar el plan; los detalles de `metrics_utils_v2`, de la exportación ONNX y de las mallas de evaluación se tomaron del resumen de contexto. **Parcialmente verificado (v1.3):** `metrics_utils_v2.evaluate_coilset_metrics` reproduce exactamente las métricas del dataset (mallas por defecto: superficie 80×80, 200 puntos por bobina); la exportación ONNX sigue por verificar en la Fase 2.
+2. El clon local de upstream no estaba disponible al redactar el plan; los detalles de `metrics_utils_v2`, de la exportación ONNX y de las mallas de evaluación se tomaron del resumen de contexto. **Parcialmente verificado (v1.3):** `metrics_utils_v2.evaluate_coilset_metrics` reproduce exactamente las métricas del dataset (mallas por defecto: superficie 161×161, 401 puntos por bobina); la exportación ONNX sigue por verificar en la Fase 2.
 3. Las referencias bibliográficas citadas están pendientes de verificación formal en la Fase 3.
 4. Los objetivos numéricos de L3/L4 se basan en el leaderboard del 2026-11-11/12.
 5. JAX + Flax NNX como framework (coherencia con upstream y DESC).
@@ -743,7 +749,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - **Al cerrar una fase:** se comprueba la Definition of Done punto por punto, se escribe el informe de fase, Miguel hace su test de Feynman, y se revisan las fases siguientes a la luz de lo aprendido.
 - **Cambios de plan:** cualquier cambio de alcance, orden u objetivos se anota en el registro de cambios de abajo con fecha y motivo, y la decisión razonada va a la BITACORA. No se borran tareas: se marcan como `~~descartada~~` con el motivo.
 - **Hipótesis:** cuando un "(a verificar)" se confirma o se refuta, se actualiza el texto y se enlaza la evidencia.
-- **Fase activa actual:** **Fase 2** (reproducción de baselines, harness de evaluación y primer envío), aún sin empezar. Fase 1 cerrada el 2026-12-15 (BITACORA, Entrada 13), con el test de Feynman de Miguel diferido. Para arrancar la Fase 2: leer esta sección de la Fase 2, BITACORA Entradas 8–13, `docs/reports/01_fase1_informe.pdf` §7 (matizado por D-026/D-027) y `docs/COLAB.md`.
+- **Fase activa actual:** ninguna empezada. Por orden toca la **Fase 3** (revisión de literatura), que puede ir en paralelo con lo que queda de la Fase 4 (recortada, D-028); Claude recomienda hacerla antes de la Fase 5, pendiente de que Miguel lo confirme. Fase 2 cerrada el 2026-12-18 (BITACORA, Entrada 17; `v0.2.0`), con el envío al leaderboard aplazado (D-030) y los tests de Feynman de Miguel diferidos. Para arrancar: leer las secciones de las Fases 3–5, BITACORA Entradas 14–17, `docs/reports/02_fase2_informe.pdf` §8 y `docs/reports/02b_coilgen_physics.pdf`.
 
 ---
 
@@ -761,3 +767,5 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-14 | 1.7 | Tarea nueva en la Fase 4: medir la geometría en modo evaluación (rejilla oficial de 200 puntos) y en modo entrenamiento independiente del origen de `t` (D-026, matiza D-021) | Claude (Opus) + Miguel |
 | 2026-12-14 | 1.8 | Tarea nueva en la Fase 4: d_CP con signo en las pérdidas de entrenamiento (D-027) | Claude (Opus) + Miguel |
 | 2026-12-15 | 1.9 | Fase 1 cerrada (M1 cumplido, `v0.1.0`) con el test de Feynman diferido; Fase 2 pasa a ser la fase activa | Claude (Opus) + Miguel |
+| 2026-12-17 | 2.0 | Fase 2 ejecutada: casillas con su evidencia, envío aplazado (D-030), receta pura reproducida, Fase 4 recortada (D-028), objetivo numérico de la Fase 5 en objetivos sanos, Kaggle como recurso de cómputo | Claude (Opus) + Miguel |
+| 2026-12-18 | 2.1 | Fase 2 cerrada (M2 cumplido, `v0.2.0`) con los tests de Feynman diferidos; informe técnico de `coilgen.physics`; siguiente: Fase 3 | Claude (Opus) + Miguel |

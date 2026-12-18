@@ -1,0 +1,5 @@
+# Stage 4 ablation (journal, entry 10): Proxima's filter minus the degenerate references still in it. ResMLP baseline otherwise unchanged.
+name: refs_thresholds
+data: {track: fixed_shape, rows: proxima_thresholds}
+model: {kind: res_mlp, hidden: 512, layers: 4, dropout: 0.2, max_coils: 5}
+supervised: {}

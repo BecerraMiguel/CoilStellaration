@@ -1,0 +1,5 @@
+# Paper baseline (arXiv:2611.12689, Tables 13-14), fixed_shape.
+name: res_mlp_fixed
+data: {track: fixed_shape, rows: proxima}
+model: {kind: res_mlp, hidden: 512, layers: 4, dropout: 0.2, max_coils: 5}
+supervised: {}   # defaults = Table 14

@@ -5,7 +5,7 @@ docs/reports/01_fase1_informe.pdf. Figures are re-encoded as palette PNGs (<= 96
 temporary folder so the PDF stays under the 1000 KB limit of the pre-commit hook.
 
 Usage:
-    uv run python scripts/fase1/build_report_pdf.py
+    uv run python scripts/fase1/build_report_pdf.py [docs/reports/OTHER_REPORT.md]
 """
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ from weasyprint import HTML
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "docs" / "reports" / "01_fase1_informe.md"
-OUT = ROOT / "docs" / "reports" / "01_fase1_informe.pdf"
 
 CSS = """
 @page { size: A4; margin: 18mm 16mm 18mm 16mm;
@@ -78,19 +77,21 @@ def add_captions(html: str) -> str:
 
 
 def main() -> int:
-    text = strip_front_matter(SRC.read_text())
+    src = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else SRC
+    out = src.with_suffix(".pdf")
+    text = strip_front_matter(src.read_text())
     leftover = re.findall(r"<!-- [A-Z_]+ -->", text)
     if leftover:
         print(f"warning: unfilled placeholders {leftover}")
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     body = add_captions(body)
     with tempfile.TemporaryDirectory() as tmp:
-        body = shrink_images(body, SRC.parent, Path(tmp))
+        body = shrink_images(body, src.parent, Path(tmp))
         head = f"<head><meta charset='utf-8'><style>{CSS}</style></head>"
         html = f"<html>{head}<body>{body}</body></html>"
-        HTML(string=html, base_url=str(SRC.parent)).write_pdf(OUT)
-    size = OUT.stat().st_size / 1024
-    print(f"wrote {OUT} ({size:.0f} KB)")
+        HTML(string=html, base_url=str(src.parent)).write_pdf(out)
+    size = out.stat().st_size / 1024
+    print(f"wrote {out} ({size:.0f} KB)")
     if size > 1000:
         print("WARNING: larger than the 1000 KB pre-commit limit")
         return 1

@@ -17,8 +17,12 @@
   variable, el nº de bobinas del coilset de círculos coincide con N_C de la fila en el 100 % de las
   8,058 instancias; (iii) en fixed, el cociente entre la distancia bobina–plasma implícita en la
   violación publicada del baseline de círculos y la geométrica es **constante dentro de cada
-  frontera** (desviación 10⁻¹⁵) aunque los objetivos cambian de una instancia a otra: la
-  alineación es exacta.
+  frontera** (desviación 10⁻¹⁵) aunque los objetivos cambian de una instancia a otra.
+  **Corrección (2026-12-15, Fase 2):** (iii) solo se comprobó con los círculos. Los 22 envíos del
+  2026-10-16 (baselines del paper) listan las filas de cada frontera en **otro orden** (`sort_values`
+  inestable de pandas). `aligned_instances` lo corrige y los 71 envíos se han verificado con la
+  curvatura de los coilsets publicados. Las cifras de este informe están regeneradas; ninguna
+  conclusión cambia.
 - **Clasificación de enfoques**: `configs/fase1/public_approaches.yaml` = ficha `README.md` de
   cada repo **en el commit enviado** (descargada) + inspección estática del ONNX enviado
   (`coilgen.analysis.onnx_inspect`: nº de nodos recursivo, `Loop`/`If`, inicializadores grandes).
@@ -86,7 +90,7 @@ Notas de procedencia:
 | | fixed (2,771) | variable (8,058) |
 |---|---:|---:|
 | resueltas (strict) por **algún** envío | **100 %** | 99.84 % (13 sin resolver) |
-| por algún modelo **puro** | 49.0 % | 44.8 % |
+| por algún modelo **puro** | 48.7 % | 44.6 % |
 | por el **mejor** puro | 48.7 % (`phanerozoic/direct@083eae4:model`) | 44.6 % (`@dfbb872:variable`) |
 | por los círculos | 6.6 % | 5.2 % |
 
@@ -138,22 +142,22 @@ Fracción de los fallos (instancias no strict) en que cada métrica está violad
 - **Física desenrollada**: falla más d_CP (65 %) y κ (49 %) que ε.
 - **Círculos**: d_CP en el 98 % (bobinas demasiado cerca o cortando el plasma) y ε en el 95 %.
 - **Correlación de los fallos** (coeficiente φ entre indicadores de fallo, panel fixed): puro–puro
-  **0.34**, híbrido–híbrido 0.12, puro–híbrido 0.09. Los modelos puros fallan **en las mismas
+  **0.38**, híbrido–híbrido 0.12, puro–híbrido 0.09. Los modelos puros fallan **en las mismas
   instancias**.
 
 ![Correlación de fallos](figures/fase1/b3_failure_corr_fixed.png)
 
 ## B5. Hueco puro–híbrido
 
-- **24 % de las instancias fixed** (667) las resuelve ≥ 80 % del panel no puro y ningún modelo
-  puro; 55 % tight, 41 % medium, 4 % loose. En variable: 19.5 % (1,572).
+- **24 % de las instancias fixed** (674) las resuelve ≥ 80 % del panel no puro y ningún modelo
+  puro; 54 % tight, 41 % medium, 4 % loose. En variable: 19.6 % (1,578).
 - En esas instancias el mejor puro falla ε en el 92 % (violación mediana 0.36), d_CC en el 19 %.
 - Del total de fallos del mejor puro, el **62 %** falla *solo* ε; la violación mediana de ε al
   fallar es 0.59 (59 % por encima del objetivo), y solo el **8 %** de los fallos tiene ε dentro del
   10 %. **El hueco no se cierra con márgenes finos: falta precisión de campo de un orden de
   magnitud.**
-- **Oráculo best-of-K entre modelos puros existentes**: la unión de los 12 puros resuelve 49.0 %
-  frente al 48.7 % del mejor (variable 44.8 % vs 44.6 %). Elegir entre los modelos puros actuales
+- **Oráculo best-of-K entre modelos puros existentes**: la unión de los 12 puros resuelve lo
+  mismo que el mejor, 48.7 % (variable 44.6 %). Elegir entre los modelos puros actuales
   no aporta nada: fallan igual (ver φ). La diversidad tendría que venir de modelos distintos.
 
 ![Hueco](figures/fase1/b4_gap_fixed.png)

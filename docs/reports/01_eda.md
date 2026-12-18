@@ -107,7 +107,7 @@ Los estratos están equilibrados entre N_FP (31–37 % por celda).
 | ¿Corrientes iguales en un coilset? | **No**: solo el 0.4 %; dispersión relativa mediana 3.8 %, p90 15 %; 1.4 % de coilsets con cambio de signo | ídem |
 | ¿Escala global de corrientes irrelevante? | **Sí, exactamente** (DESC): ×2 en todas las corrientes deja las 4 métricas iguales a 1e−15 | `numbers_desc.json:gauge` |
 | ¿Permutación y orientación (con −I) son simetrías del evaluador? | **Sí, exactas** (1e−15) | ídem |
-| ¿Desplazar el origen de `t` es una simetría del evaluador? | **No exactamente**: el evaluador muestrea cada bobina en 200 puntos fijos de `t`; desplazarlos cambia κ_max hasta un **0.79 %**, d_CC 0.17 %, d_CP 0.01 % (ε no cambia). En 1 de 3 instancias basta para perder la factibilidad estricta | ídem |
+| ¿Desplazar el origen de `t` es una simetría del evaluador? | **No exactamente**: el evaluador muestrea cada bobina en 401 puntos fijos de `t`; desplazarlos cambia κ_max hasta un **0.79 %**, d_CC 0.17 %, d_CP 0.01 % (ε no cambia). En 1 de 3 instancias basta para perder la factibilidad estricta | ídem |
 
 ![Gauge](figures/fase1/a3_gauge.png)
 
@@ -117,7 +117,7 @@ para el evaluador (los objetivos de curvatura y distancias dependen de los punto
 que DESC optimizó). Un prototipo de canonicalización (orden por φ, orientación, origen en el punto
 de R máximo) **aumenta** la distancia en coeficientes entre coilsets de la misma frontera (×1.12
 en mediana). Se mantiene la representación del dataset; si se usa una pérdida geométrica invariante,
-será auxiliar, y la evaluación de κ/distancias del modelo debe usar la misma rejilla de 200 puntos.
+será auxiliar, y la evaluación de κ/distancias del modelo debe usar la misma rejilla de 401 puntos.
 
 ## A4. Multimodalidad real
 

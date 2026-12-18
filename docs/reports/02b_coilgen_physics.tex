@@ -1,0 +1,778 @@
+% Informe técnico: coilgen.physics, las métricas del benchmark CoilStellaration en JAX.
+% Compilar: tectonic docs/reports/02b_coilgen_physics.tex   (o pdflatex/xelatex/lualatex, dos pasadas)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[spanish,es-nodecimaldot,es-tabla,es-noshorthands]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\graphicspath{{figures/fase2/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black},
+  frame=single,
+  rulecolor=\color{black!25},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+}
+
+% Notación
+\newcommand{\vb}[1]{\bm{#1}}
+\newcommand{\B}{\vb{B}}
+\newcommand{\n}{\hat{\vb{n}}}
+\newcommand{\x}{\vb{x}}
+\newcommand{\rr}{\vb{r}}
+\newcommand{\NFP}{N_{\mathrm{FP}}}
+\newcommand{\dCC}{d_{\mathrm{CC}}}
+\newcommand{\dCP}{d_{\mathrm{CP}}}
+\newcommand{\kmax}{\kappa_{\max}}
+\newcommand{\emax}{\varepsilon_{\max}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\relu}{\operatorname{relu}}
+
+\title{\textbf{\code{coilgen.physics}}\\[4pt]
+\large Las cuatro métricas del benchmark CoilStellaration, escritas en JAX:\\
+qué calculan, cómo lo calculan y cómo está programado}
+\author{Claude (Opus 5.5), para Miguel Becerra\\[2pt]
+\small Proyecto \code{coilgen} · informe técnico complementario de la Fase~2}
+\date{18 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+\code{coilgen.physics} es un paquete propio, de unas 380 líneas, que calcula las cuatro métricas con las
+que el benchmark CoilStellaration juzga un conjunto de bobinas: la distancia mínima entre bobinas, la
+distancia mínima entre bobinas y plasma, la curvatura máxima y el error de campo normalizado. Es una
+reimplementación independiente en JAX de lo que el evaluador oficial calcula con DESC. Da los mismos
+números: la diferencia relativa típica es $10^{-14}$, y la decisión \emph{strict} coincide en el 100\,\% de
+los casos comparados. Es mucho más ligero y, sobre todo, es \textbf{diferenciable}, de modo que sirve
+como función de pérdida para entrenar redes. Este informe explica la física y las matemáticas de cada
+métrica, las aproximaciones numéricas, la organización del código, las versiones de entrenamiento y
+cómo se ha verificado todo.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================================================
+\section{Qué es y por qué existe}
+%=====================================================================================================
+
+El benchmark pide una red que, dada la frontera de un plasma y unos requisitos, devuelva las bobinas
+en un solo pase. Para saber si unas bobinas son buenas hay que \emph{medirlas}: calcular cuatro
+magnitudes físicas y compararlas con los objetivos. El leaderboard hace esa medida con
+\textbf{DESC} \cite{dudt2020desc}, un código general de equilibrio y optimización de stellarators, a
+través del módulo \code{metrics\_utils\_v2} del repositorio oficial.
+
+DESC es el juez correcto, pero no sirve para nuestro día a día:
+
+\begin{itemize}
+\item \textbf{Es lento para nosotros.} Unos 8.6\,s por instancia en el PC Ryzen (unos 100\,s la primera,
+  por la compilación) y 0.76\,s en una GPU T4.
+\item \textbf{Usa mucha memoria}: de 4 a 5\,GB por proceso, con un portátil de 5.7\,GB.
+\item \textbf{Calcula más de lo necesario.} Por defecto construye el equilibrio completo como objeto
+  DESC y evalúa también longitud, torsión, número de enlace entre bobinas, flujo toroidal y campo en
+  el eje, que el benchmark no puntúa.
+\item \textbf{No está pensado para entrenar.} Un entrenamiento de la receta física hace 100{,}000 pasos
+  con 96 instancias cada uno: unos 10 millones de evaluaciones, y además necesita el gradiente de
+  cada una respecto a los coeficientes de las bobinas.
+\end{itemize}
+
+\code{coilgen.physics} resuelve esto calculando \emph{solo} las cuatro métricas, directamente desde los
+coeficientes de Fourier, con operaciones vectorizadas que JAX compila una vez y ejecuta en lote en
+GPU. Al estar escrito en JAX, el gradiente sale por diferenciación automática.
+
+\paragraph{Relación con DESC.} No sustituye al juez: lo \emph{reproduce}. Tiene dos usos:
+\begin{enumerate}
+\item \textbf{Evaluación}, con exactamente la misma resolución que el evaluador oficial y en
+  float64. Se usa para evaluar modelos a diario; DESC queda para confirmar resultados.
+\item \textbf{Entrenamiento}, con rejillas más gruesas que se mueven en cada paso, en float32 y con dos
+  cambios nuestros, D-026 y D-027 (§\ref{sec:training}). Aquí no se busca igualar a DESC, sino dar a la
+  red una señal de error fiel y barata.
+\end{enumerate}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{@{}l r X@{}}
+\toprule
+Módulo & Líneas & Contenido \\
+\midrule
+\code{curves.py} & 49 & Bobinas como curvas de Fourier: posición, derivadas, curvatura, longitud \\
+\code{surface.py} & 100 & Frontera del plasma: puntos, normales, radio menor, prueba dentro/fuera \\
+\code{symmetry.py} & 21 & Las $2\NFP$ copias de cada bobina por simetría \\
+\code{biot\_savart.py} & 62 & Campo magnético de todas las bobinas en puntos dados \\
+\code{metrics.py} & 123 & Las cuatro métricas con la resolución oficial \\
+\code{score.py} & 23 & Violaciones, nota $S$ y decisión \emph{strict} \\
+\code{training/losses.py} & 169 & Versión de entrenamiento: penalizaciones con margen y gradiente a mano \\
+\bottomrule
+\end{tabularx}
+\caption{Ficheros de \code{src/coilgen/physics/} y la pérdida de entrenamiento que se apoya en ellos.}
+\label{tab:modules}
+\end{table}
+
+%=====================================================================================================
+\section{El problema físico}
+%=====================================================================================================
+
+Un stellarator confina el plasma con un campo magnético creado casi solo por bobinas externas. El
+diseño tiene dos etapas. En la primera se elige la forma del plasma: una superficie toroidal
+$\Gamma$, la \emph{frontera}, sobre la que debe quedar confinado. En la segunda se buscan bobinas cuyo
+campo haga de $\Gamma$ una \emph{superficie magnética}: las líneas de campo deben recorrerla sin
+atravesarla. La condición es
+\begin{equation}
+  \B(\x)\cdot\n(\x) = 0 \qquad \text{para todo } \x\in\Gamma ,
+  \label{eq:bn}
+\end{equation}
+donde $\n$ es la normal unitaria a $\Gamma$. Ninguna bobina real la cumple exactamente, así que se
+mide cuánto falla. Además, las bobinas deben poder construirse: ni demasiado juntas entre sí, ni
+demasiado cerca del plasma, ni demasiado curvadas.
+
+El benchmark resume todo esto en cuatro métricas, normalizadas con el radio menor $a$ del plasma para
+que no dependan del tamaño:
+
+\begin{center}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Métrica & Qué mide & Tipo de requisito \\
+\midrule
+$\dCC/a$ & distancia mínima entre dos bobinas distintas & cota inferior \\
+$\dCP/a$ & distancia mínima entre una bobina y el plasma & cota inferior \\
+$a\,\kmax$ & curvatura máxima de las bobinas & cota superior \\
+$\emax$ & máximo de $|\B\cdot\n|/|\B|$ sobre la frontera & cota superior \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Las tres primeras son pura geometría. La cuarta necesita el campo magnético y es la cara: requiere la
+ley de Biot--Savart sobre decenas de miles de puntos.
+
+%=====================================================================================================
+\section{Geometría}
+%=====================================================================================================
+
+\subsection{La frontera del plasma}
+
+La frontera se describe en coordenadas cilíndricas $(R,\phi,Z)$ con dos ángulos: el poloidal
+$\theta$, que da la vuelta corta alrededor del tubo, y el toroidal $\phi$, que da la vuelta larga.
+Con simetría de stellarator, $R$ es una serie de cosenos y $Z$ de senos:
+\begin{equation}
+  R(\theta,\phi) = \sum_{m=0}^{4}\sum_{n=-4}^{4} R_{mn}\cos(m\theta - \NFP n\phi), \qquad
+  Z(\theta,\phi) = \sum_{m=0}^{4}\sum_{n=-4}^{4} Z_{mn}\sin(m\theta - \NFP n\phi).
+  \label{eq:boundary}
+\end{equation}
+Los coeficientes son las entradas \code{boundary\_r\_cos} y \code{boundary\_z\_sin} del benchmark, de
+forma $5\times9$. $\NFP\in\{2,3,4,5\}$ es el número de periodos de campo: la frontera se repite al
+girar $2\pi/\NFP$. Un punto de la superficie en cartesianas es
+\begin{equation}
+  \x(\theta,\phi) = \bigl(R\cos\phi,\; R\sin\phi,\; Z\bigr).
+\end{equation}
+
+\paragraph{Normal.} Las derivadas de \eqref{eq:boundary} son analíticas: por ejemplo,
+$\partial_\theta R = -\sum m R_{mn}\sin(\cdot)$ y $\partial_\phi R = \sum \NFP n R_{mn}\sin(\cdot)$. Con
+ellas se forman los dos vectores tangentes y la normal:
+\begin{align}
+  \vb e_\theta &= \partial_\theta\x = \bigl(R_\theta\cos\phi,\; R_\theta\sin\phi,\; Z_\theta\bigr),\\
+  \vb e_\phi   &= \partial_\phi\x   = \bigl(R_\phi\cos\phi - R\sin\phi,\; R_\phi\sin\phi + R\cos\phi,\; Z_\phi\bigr),\\
+  \n &= \frac{\vb e_\phi\times\vb e_\theta}{|\vb e_\phi\times\vb e_\theta|}.
+\end{align}
+El sentido de $\n$, hacia dentro o hacia fuera, no importa: el error de campo usa $|\B\cdot\n|$. En el
+código, \code{surface.\_rz} calcula $R$, $Z$ y sus derivadas para muchos pares $(\theta,\phi)$ a la vez
+con dos productos de matrices; \code{points\_and\_normals} monta $\x$ y $\n$.
+
+\paragraph{Radio menor.} DESC define $a=\sqrt{\bar A/\pi}$, donde $\bar A$ es el área media de las
+secciones a $\phi$ constante. Por el teorema de Green, el área de la sección es una integral sobre su
+contorno:
+\begin{equation}
+  A(\phi) = \oint R\,dZ = \int_0^{2\pi} R\,\partial_\theta Z\,d\theta ,\qquad
+  \bar A = \frac{\NFP}{2\pi}\int_0^{2\pi/\NFP} A(\phi)\,d\phi .
+\end{equation}
+El integrando es un polinomio trigonométrico de grado 8 en $\theta$ y $8\NFP$ en $\phi$. La regla del
+trapecio con 33 puntos por dirección es \emph{exacta} para él: el error es cero, no pequeño. Son los
+mismos 33 cortes toroidales que usa DESC. El signo de $A$ dice en qué sentido gira $\theta$ en el
+plano $(R,Z)$, lo que importa en el apartado siguiente.
+
+\paragraph{Una convención oculta de DESC.} Los equilibrios del dataset imponen un sentido fijo a
+$\theta$. Cuando nuestro $\theta$ gira en sentido antihorario, DESC usa $\theta_{\rm DESC}=-\theta$;
+cuando gira en sentido horario, $\theta_{\rm DESC}=\theta+\pi$. La rejilla de la distancia
+bobina--plasma tiene 161 nodos en $\theta$, un número impar. Con $-\theta$ el conjunto de nodos es el
+mismo, pero con $\theta+\pi$ se desplaza medio espaciado. La función \code{desc\_theta\_offset}
+devuelve ese desplazamiento (0 o $\tfrac12$) según el signo del área. Sin esta corrección no había
+paridad en $\dCP$: llegaba a cambiar un 41\,\% en un caso extremo de bobina que atraviesa el plasma.
+La rejilla del error de campo no se ve afectada, porque es simétrica bajo las dos transformaciones.
+
+\subsection{Las bobinas}
+
+Cada bobina es un filamento cerrado, una curva $\rr(t)$ con $t\in[0,2\pi)$, descrita por una serie de
+Fourier de orden $N=7$ en cada coordenada cartesiana:
+\begin{equation}
+  \rr(t) = \vb c_0 + \sum_{k=1}^{N}\bigl(\vb a_k\cos kt + \vb b_k\sin kt\bigr).
+\end{equation}
+Son 15 coeficientes por coordenada; con la corriente $I$, 46 grados de libertad por bobina. El
+formato es el \code{FourierXYZCoil} de DESC: cada fila guarda
+$[\sin 7t,\dots,\sin t,\;1,\;\cos t,\dots,\cos 7t]$.
+
+\paragraph{Derivadas.} Derivar $p$ veces solo multiplica por $k^p$ y adelanta la fase $p\pi/2$:
+\begin{equation}
+  \frac{d^p}{dt^p}\cos kt = k^p\cos\!\left(kt + \tfrac{p\pi}{2}\right),\qquad
+  \frac{d^p}{dt^p}\sin kt = k^p\sin\!\left(kt + \tfrac{p\pi}{2}\right).
+\end{equation}
+\code{curves.fourier\_basis} construye con esta identidad la matriz de la base (o de su derivada
+$p$-ésima) en los puntos $t_q$; \code{curves.evaluate} hace un único \code{einsum} entre
+coeficientes y base. Posición, velocidad $\rr'$ y aceleración $\rr''$ cuestan un producto de matrices
+cada una.
+
+\paragraph{Curvatura y longitud.}
+\begin{equation}
+  \kappa(t) = \frac{|\rr'(t)\times\rr''(t)|}{|\rr'(t)|^3},\qquad
+  L = \int_0^{2\pi}|\rr'(t)|\,dt \approx \frac{2\pi}{n}\sum_{q=0}^{n-1}|\rr'(t_q)| .
+\end{equation}
+La curvatura no depende de cómo se recorra la curva, solo de su forma. La longitud no se puntúa; la
+damos como dato informativo.
+
+\subsection{Simetrías: de 5 bobinas a 30}
+\label{sec:symmetry}
+
+El dataset guarda solo las bobinas \emph{únicas} de medio periodo: $K$ bobinas, con $K=5$ en el track
+fijo. El conjunto completo sale de aplicar dos simetrías:
+\begin{itemize}
+\item \textbf{Periodo de campo}: girar $2\pi p/\NFP$ alrededor del eje $z$, con $p=0,\dots,\NFP-1$.
+\item \textbf{Simetría de stellarator}: $(R,\phi,Z)\to(R,-\phi,-Z)$. En cartesianas es la matriz
+  $S=\mathrm{diag}(1,-1,-1)$: un giro de $180^\circ$ alrededor del eje $x$.
+\end{itemize}
+Hay por tanto $2\NFP$ copias de cada bobina, generadas por las matrices
+\begin{equation}
+  M_{2p} = R_z\!\left(\tfrac{2\pi p}{\NFP}\right),\qquad M_{2p+1} = R_z\!\left(\tfrac{2\pi p}{\NFP}\right) S,
+  \qquad s_{2p} = +1,\quad s_{2p+1} = -1,
+\end{equation}
+donde $s_j$ es el signo de la corriente de la copia $j$. En el track fijo son $2\cdot3\cdot5=30$ bobinas.
+
+\paragraph{Por qué se invierte la corriente.} $S$ invierte el sentido toroidal: el vector
+$\vb e_\phi$ en $\phi$ pasa a $-\vb e_\phi$ en $-\phi$. Una bobina copiada con $S$ y la misma corriente
+crearía campo toroidal en sentido contrario. Para que el campo total sea simétrico de stellarator, la
+copia lleva la corriente cambiada de signo. \code{symmetry.image\_maps} devuelve las $2\NFP$ matrices y
+signos; la copia 0 es la identidad.
+
+Todas las $M_j$ son \emph{rotaciones} ($\det M_j=+1$, también $S$). El código lo aprovecha en el
+apartado~\ref{sec:bs}.
+
+%=====================================================================================================
+\section{El campo magnético: Biot--Savart}
+\label{sec:bs}
+%=====================================================================================================
+
+\subsection{La fórmula}
+
+En vacío, el campo de $K'$ filamentos cerrados con corrientes $I_k$ es la ley de Biot--Savart:
+\begin{equation}
+  \B(\x) = \frac{\mu_0}{4\pi}\sum_{k=1}^{K'} I_k \int_0^{2\pi}
+  \frac{\rr_k'(t)\times\bigl(\x-\rr_k(t)\bigr)}{|\x-\rr_k(t)|^3}\,dt ,
+  \qquad \frac{\mu_0}{4\pi} = 10^{-7}\ \mathrm{T\,m/A}.
+  \label{eq:bs}
+\end{equation}
+El benchmark no incluye la corriente del propio plasma: es un campo de vacío.
+
+\subsection{Cuadratura: la regla del trapecio}
+
+La integral sobre $t$ se aproxima con $n_q$ puntos equiespaciados $t_q = 2\pi q/n_q$ y pesos iguales
+$\Delta t = 2\pi/n_q$, la regla del trapecio:
+\begin{equation}
+  \B(\x) \approx \sum_{k}\sum_{q=0}^{n_q-1} \underbrace{\frac{\mu_0}{4\pi}\,I_k\,\Delta t\,\rr_k'(t_q)}_{\vb{dl}_{kq}}
+  \times\frac{\x - \rr_k(t_q)}{|\x-\rr_k(t_q)|^3}.
+  \label{eq:bs_discrete}
+\end{equation}
+Para integrandos periódicos y suaves, como este cuando $\x$ está lejos de la bobina, la regla del trapecio
+converge \emph{exponencialmente} con $n_q$ \cite{trefethen2014}: es la mejor cuadratura posible para
+este caso, no una aproximación tosca. El evaluador oficial usa $n_q=401$ puntos por bobina (la rejilla
+\code{LinearGrid(N=200)} de DESC tiene $2N+1$ nodos), y nosotros también.
+
+\subsection{Un truco algebraico: de bucle a producto de matrices}
+
+Llamando $\vb s_q = \rr(t_q)$ a los puntos fuente y $w_q(\x) = |\x-\vb s_q|^{-3}$, el producto
+vectorial se separa en dos sumas que no dependen de $\x$ salvo por $w_q$:
+\begin{equation}
+  \sum_q w_q\,\vb{dl}_q\times(\x-\vb s_q)
+  = \Bigl(\sum_q w_q\,\vb{dl}_q\Bigr)\times\x \;-\; \sum_q w_q\,(\vb{dl}_q\times\vb s_q).
+  \label{eq:trick}
+\end{equation}
+Si se apilan los $X$ puntos de evaluación y las $Q$ fuentes, $W_{xq}=w_q(\x_x)$ es una matriz
+$X\times Q$, y las dos sumas son \emph{un único producto de matrices} $W\cdot[\,\vb{dl}\;|\;\vb{dl}\times\vb s\,]$
+de forma $X\times6$. Las GPU están optimizadas precisamente para eso. Las distancias también se
+calculan como producto de matrices, con $|\x-\vb s|^2 = |\x|^2+|\vb s|^2-2\,\x\cdot\vb s$.
+
+Esa resta pierde cifras cuando $\x$ y $\vb s$ están muy cerca en relación con su tamaño. En float64 da
+igual: sobran cifras. En float32, el modo de entrenamiento calcula la diferencia directamente,
+coordenada a coordenada.
+
+\subsection{Un truco de simetría: girar los puntos, no las bobinas}
+
+Si una curva se gira con una rotación $M$, su campo es el campo original girado:
+\begin{equation}
+  \B_{M\rr}(\x) = M\,\B_{\rr}(M^{\mathsf T}\x).
+\end{equation}
+Se demuestra con \eqref{eq:bs}: $\x - M\rr = M(M^{\mathsf T}\x-\rr)$, la norma no cambia, y para una
+rotación $(M\vb u)\times(M\vb v) = M(\vb u\times\vb v)$. Así, el campo de las $2\NFP K$ bobinas es
+\begin{equation}
+  \B(\x) = \sum_{j=0}^{2\NFP-1} s_j\,M_j\,\B_{\rm u}(M_j^{\mathsf T}\x),
+\end{equation}
+donde $\B_{\rm u}$ es el campo de las $K$ bobinas únicas. El código evalúa $\B_{\rm u}$ en los
+$2\NFP$ conjuntos de puntos girados y suma; las fuentes se calculan una sola vez.
+
+\subsection{Coste y memoria}
+
+Con la resolución oficial en el track fijo hay $X = 81\times161 = 13{,}041$ puntos de superficie,
+$Q = 5\times401 = 2{,}005$ fuentes y 6 copias: unos $1.6\times10^8$ pares punto--fuente por instancia. La
+matriz $W$ entera ocuparía 200\,MB por copia en float64. Por eso \code{biot\_savart.field}:
+\begin{itemize}
+\item procesa los puntos en bloques de 512 con \code{jax.lax.map} (8\,MB por bloque);
+\item suma las copias con \code{jax.lax.scan}, sin guardar resultados intermedios;
+\item marca cada copia con \code{jax.checkpoint}, de modo que al calcular gradientes se recalcula $W$ en
+  vez de guardarla.
+\end{itemize}
+Además, $d^2$ se acota por debajo con $10^{-12}$ para que un punto que cae justo sobre una fuente no
+produzca una división por cero.
+
+\begin{lstlisting}[caption={Núcleo de \code{biot\_savart.field}: la ecuación \eqref{eq:trick} para una copia.},label=lst:bs]
+@jax.checkpoint
+def one_image(points, m, sign):
+    q = points @ m                                # M^T x for every point
+    d2 = (q * q).sum(-1)[:, None] + src2[None] - 2 * q @ src.T
+    d2 = jnp.maximum(d2, 1e-12)
+    sums = (1.0 / (d2 * jnp.sqrt(d2))) @ sources  # [X, 6]
+    return sign * (jnp.cross(sums[:, :3], q) - sums[:, 3:]) @ m.T
+\end{lstlisting}
+
+%=====================================================================================================
+\section{Las cuatro métricas}
+%=====================================================================================================
+
+Todas se calculan en \code{metrics.evaluate}, que reproduce los valores por defecto del módulo oficial
+\code{metrics\_utils\_v2}. La resolución está en \code{EvalGrid}:
+
+\begin{center}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Uso & Puntos & Detalle \\
+\midrule
+Puntos por bobina ($\dCC$, $\dCP$, $\kappa$, Biot--Savart) & 401 & $t_q = 2\pi q/401$ \\
+Error de campo & $81\times161$ & $\theta\in(0,\pi)$, $\phi\in[0,2\pi/\NFP)$ \\
+Distancia al plasma & $161\times161\NFP$ & toro completo \\
+Radio menor & $33\times33$ & exacto (§3.1) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Distancia entre bobinas, \texorpdfstring{$\dCC/a$}{dCC/a}}
+
+Es la distancia mínima entre puntos de dos bobinas distintas del toro completo:
+\begin{equation}
+  \dCC = \min_{k\le K}\;\min_{(j,k')\neq(0,k)}\;\min_{p,p'}\;
+  \bigl|\rr_k(t_p) - M_j\rr_{k'}(t_{p'})\bigr| .
+\end{equation}
+Basta recorrer las $K$ bobinas únicas como primer extremo: las simetrías forman un grupo que conserva
+las distancias, así que cualquier par de bobinas del toro se puede llevar a uno en que la primera es
+única. Solo se excluye la bobina consigo misma, la copia $(0,k)$; sus propias copias simétricas sí
+cuentan. Por ejemplo, una bobina cerca de $\phi=0$ y su pareja por simetría de stellarator pueden
+quedar muy juntas. \code{coil\_coil\_min} pone a $+\infty$ las distancias a la propia bobina y toma el
+mínimo; un test compara el resultado con una búsqueda por fuerza bruta.
+
+\subsection{Distancia bobina--plasma, \texorpdfstring{$\dCP/a$}{dCP/a}}
+
+\begin{equation}
+  \dCP = \min_{k,p}\;\min_{\x\in\Gamma_h}\;|\rr_k(t_p) - \x| ,
+\end{equation}
+donde $\Gamma_h$ son los $161\times161\NFP$ puntos de la frontera en el toro completo, con el
+desplazamiento de $\theta$ de §3.1. Con las bobinas únicas basta, por el mismo argumento de grupo.
+
+Esta distancia \textbf{no tiene signo}: una bobina que atraviesa el plasma puede dar un valor
+positivo, porque solo se mira lo cerca que pasa de los puntos de la rejilla. El 61\,\% de los aciertos
+\emph{strict} del baseline de círculos cortan la sección del plasma. Por eso el modo evaluación conserva
+la versión sin signo, para la paridad, y añade un indicador aparte: \code{crosses\_plasma}
+(§\ref{sec:inside}).
+
+\subsection{Curvatura máxima, \texorpdfstring{$a\,\kappa_{\mathrm{max}}$}{a kappa max}}
+
+\begin{equation}
+  a\,\kmax = a\cdot\max_{k,p}\,\kappa_k(t_p),
+\end{equation}
+sobre los 401 puntos de cada bobina. Es una medida \emph{muestreada}: la curvatura real entre dos puntos
+puede ser mayor. Lo mismo ocurre con las distancias, que pueden ser menores entre puntos. De ahí la
+decisión D-026 (§\ref{sec:training}).
+
+\subsection{Error de campo, \texorpdfstring{$\varepsilon_{\mathrm{max}}$}{eps max}}
+
+\begin{equation}
+  \varepsilon(\x) = \frac{|\B(\x)\cdot\n(\x)|}{|\B(\x)|},\qquad
+  \emax = \max_{\x\in\Gamma_\varepsilon}\varepsilon(\x),
+\end{equation}
+sobre la rejilla $\Gamma_\varepsilon$ de $81\times161$ puntos, con
+$\theta_i = \pi(i+\tfrac12)/81$ y $\phi_j = \tfrac{2\pi}{\NFP}\,\tfrac{j}{161}$. Es la rejilla
+\code{LinearGrid(M=80, N=80, NFP, sym=True)} de DESC. Solo cubre media sección ($\theta\in(0,\pi)$) y un
+periodo porque, con simetría de stellarator, $\varepsilon(-\theta,-\phi)=\varepsilon(\theta,\phi)$ y
+$\varepsilon$ se repite con cada periodo: el resto de la superficie no añade valores nuevos.
+
+Dos propiedades de $\varepsilon$ conviene tener presentes:
+\begin{itemize}
+\item \textbf{No depende de la escala de las corrientes.} Multiplicar todas por la misma constante
+  escala $\B$ y deja $\varepsilon$ igual. Por eso el dataset puede reescalar las corrientes para dar
+  $B_0 = 1$\,T sin cambiar la métrica.
+\item \textbf{Es local.} Un solo punto malo decide $\emax$. \code{evaluate} devuelve también la media
+  de $\varepsilon$, que no se puntúa pero ayuda a diagnosticar.
+\end{itemize}
+
+\subsection{Dos comprobaciones que el benchmark no hace}
+\label{sec:inside}
+
+\paragraph{¿Atraviesa la bobina el plasma?} Para cada punto de bobina $\x=(\rho\cos\phi,\rho\sin\phi,z)$
+se toma la sección de la frontera en su propio ángulo $\phi$, una curva cerrada
+$(R(\theta,\phi),Z(\theta,\phi))$ muestreada en 128 valores de $\theta$, y se calcula su \emph{número de
+vueltas} alrededor de $(\rho,z)$:
+\begin{equation}
+  w = \frac{1}{2\pi}\sum_{i}\Delta\alpha_i,\qquad
+  \alpha_i = \operatorname{atan2}\bigl(Z_i - z,\; R_i-\rho\bigr),
+\end{equation}
+con cada salto $\Delta\alpha_i$ llevado a $(-\pi,\pi]$. El punto está dentro si $|w|=1$, fuera si $w=0$. Para
+ahorrar memoria, $\cos(m\theta - n\phi)$ se separa en $\cos m\theta\cos n\phi + \sin m\theta\sin n\phi$:
+así la memoria es $P\times128$ en vez de $P\times128\times45$.
+
+\paragraph{Longitud total} de las bobinas únicas, por la regla del trapecio (convergencia espectral).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{r6_coils.png}
+\caption{Tres coilsets predichos por la receta con D-026/D-027 sobre fronteras de validación: un
+acierto y dos fallos. El color de la superficie es el error de campo local $\varepsilon(\x)$ calculado
+con \code{coilgen.physics}. Se ve un periodo; en gris, la parte trasera de las bobinas. Figura del
+informe de la Fase~2.}
+\label{fig:coils}
+\end{figure}
+
+%=====================================================================================================
+\section{De las métricas a la nota}
+%=====================================================================================================
+
+\code{score.py} reproduce \code{benchmark/scoring.py} del repositorio oficial. Para cada métrica $i$, con
+valor logrado $g_i$ y objetivo $t_i$, la \textbf{violación} relativa es
+\begin{align}
+  v_i &= \max\!\left(0,\;\frac{t_i-g_i}{\max(|t_i|,10^{-6})}\right) && \text{(distancias)},\\
+  v_i &= \max\!\left(0,\;\frac{g_i-t_i}{\max(|t_i|,10^{-6})}\right) && \text{(curvatura y } \varepsilon\text{)},
+\end{align}
+con $v_i=\infty$ si algún valor no es finito. Cada violación se convierte en una nota parcial y las
+cuatro se combinan con una media geométrica:
+\begin{equation}
+  s_i = e^{-v_i/\alpha_i},\qquad
+  S = \Bigl(\prod_{i=1}^4 s_i\Bigr)^{1/4} = \exp\!\Bigl(-\frac14\sum_i\frac{v_i}{\alpha_i}\Bigr),
+  \qquad \alpha = (0.10,\;0.10,\;0.10,\;0.25).
+\end{equation}
+Una instancia es \textbf{strict} si $v_i\le10^{-3}$ en las cuatro métricas. Por la media geométrica, una
+sola métrica muy incumplida hunde la nota. El error de campo tiene una tolerancia más amplia
+($\alpha=0.25$): incumplirlo un 25\,\% multiplica $S$ por $e^{-1/4}\approx0.78$.
+
+%=====================================================================================================
+\section{El modo de entrenamiento}
+\label{sec:training}
+%=====================================================================================================
+
+Para entrenar no hace falta reproducir el número exacto de DESC. Hace falta una señal que diga a la
+red hacia dónde mover las bobinas, que sea barata y que no se pueda engañar. La pérdida física está en
+\code{training/losses.py}. Es una reescritura en JAX de la receta \code{phanerozoic/coilstellaration-direct}
+(licencia MIT), contrastada con su código PyTorch: el término de campo coincide a $10^{-6}$ y los
+gradientes tienen coseno $\ge 0.9985$. Reutiliza las mismas piezas de \code{coilgen.physics}.
+
+\subsection{Diferencias con el modo evaluación}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+ & Evaluación & Entrenamiento \\
+\midrule
+Precisión & float64 & float32 \\
+Error de campo & $81\times161$ puntos, fijos & $32\times16$ en medio periodo, desplazados al azar \\
+Puntos por bobina & 401 & 64 (128 para la curvatura) \\
+Distancia al plasma & $161\times483$ puntos & $32\times96$, desplazados al azar \\
+Origen de $t$ en las bobinas & fijo & al azar en cada paso (D-026) \\
+$\dCP$ & sin signo & con signo (D-027) \\
+Mínimos y máximos & exactos & sumas de penalizaciones con margen \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Los números de puntos corresponden al track fijo ($K=5$, $\NFP=3$). Los desplazamientos son fracciones
+aleatorias del espaciado, nuevas en cada paso, de modo que a lo largo del entrenamiento la red ve la
+superficie entera y no solo una rejilla.
+
+\subsection{Las penalizaciones}
+
+Con los objetivos $t=(t_{\rm CC},t_{\rm CP},t_\kappa,t_\varepsilon)$, cada instancia aporta:
+\begin{align}
+  L_B &= \sum_{\x}\relu\!\Bigl(\frac{\varepsilon(\x)}{t_\varepsilon} - 0.85\Bigr)^2, \\
+  L_{\rm CC} &= \sum_{\substack{(p,q)\\ \text{bobinas distintas}}}\relu\!\Bigl(1.04 - \frac{d_{pq}}{a\,t_{\rm CC}}\Bigr)^2, \qquad
+  L_{\rm CP} = \sum_{p,\,\x}\relu\!\Bigl(1.03 - \frac{d_{p\x}}{a\,t_{\rm CP}}\Bigr)^2, \\
+  L_\kappa &= \sum_{p}\relu\!\Bigl(\frac{a\,\kappa(t_p)}{t_\kappa} - 0.985\Bigr)^2 ,
+\end{align}
+donde $\relu(u)=\max(u,0)$. La pérdida de una instancia es
+\begin{equation}
+  \ell = \log\!\bigl(1 + L_B + 300\,(L_{\rm CC}+L_{\rm CP}+L_\kappa) + 0.02\,\mathrm{MSE}\bigr),
+\end{equation}
+promediada en el batch. El término MSE, que acerca a las bobinas de referencia, solo se aplica a las
+filas con referencia; las fronteras mezcladas no la tienen.
+
+Tres ideas detrás de esta forma:
+\begin{itemize}
+\item \textbf{Márgenes.} La penalización empieza \emph{antes} de incumplir: al 85\,\% del objetivo de
+  $\varepsilon$, a un 4\,\% y un 3\,\% de las distancias y al 98.5\,\% de la curvatura. La red apunta al
+  interior del conjunto factible, que es lo que exige el criterio strict.
+\item \textbf{Sumas en vez de mínimos.} El gradiente de un mínimo solo llega al par de puntos más
+  cercano. La suma de penalizaciones lo reparte entre todos los pares que invaden el margen, y es una
+  alternativa suave al mínimo.
+\item \textbf{$\log(1+\cdot)$.} Comprime las instancias con penalizaciones enormes, como las de los
+  objetivos degenerados, para que no dominen el batch.
+\end{itemize}
+
+\subsection{D-026: origen aleatorio en las bobinas}
+
+Muestrear una curva no puede ver más de lo que hay:
+\begin{equation}
+  \max_p \kappa(t_p) \le \max_t\kappa(t), \qquad \min_{p,p'}|\rr(t_p)-\rr'(t_{p'})| \ge \min_{t,t'}|\rr(t)-\rr'(t')| .
+\end{equation}
+Si la curva \emph{real} cumple los objetivos, cumple en cualquier rejilla. Si en cambio se entrena siempre con
+la misma rejilla fija, la red puede aprender a esconder curvatura entre los puntos de muestreo. Es la
+ley de Goodhart, y además sería un defecto real para un cable superconductor. Desplazar el origen de
+$t$ al azar en cada paso cierra ese hueco. La diferencia entre la rejilla oficial y la curva continua
+es de hasta un 0.8\,\%, cubierta por los márgenes.
+
+\subsection{D-027: distancia al plasma con signo}
+
+Con la prueba de §\ref{sec:inside} se marca cada punto de bobina que está dentro del plasma. Para esos
+puntos la penalización cambia: solo cuenta el punto de la frontera más cercano, con la distancia en
+negativo,
+\begin{equation}
+  h_p = 1.03 + \frac{d_{p,\min}}{a\,t_{\rm CP}} \quad(\text{en vez de } 1.03 - d/(a\,t_{\rm CP})),
+\end{equation}
+y el gradiente empuja el punto directamente hacia fuera. Así cruzar el plasma nunca sale gratis, aunque
+la métrica oficial no lo vea.
+
+\subsection{Detalles de programación}
+
+\begin{itemize}
+\item \textbf{Gradiente escrito a mano} (\code{pair\_hinge}, con \code{jax.custom\_vjp}). La suma sobre
+  pares tiene $U\times V$ términos. Diferenciarla automáticamente guardaría matrices de ese tamaño.
+  Como $\partial d_{uv}/\partial\vb u = (\vb u-\vb v)/d_{uv}$, el gradiente es
+  $\sum_v c_{uv}(\vb u-\vb v)$ con $c_{uv} = -2h_{uv}/(s\,d_{uv})$, y se calcula en la misma pasada que la
+  pérdida, sin guardar nada más.
+\item \textbf{Simetría en $L_{\rm CC}$.} El gradiente se calcula solo respecto al primer extremo de cada
+  par. Como las copias forman un grupo, la contribución del segundo extremo es idéntica, y basta
+  multiplicar por 2 la parte que lleva gradiente (\code{2*l\_cc - stop\_gradient(l\_cc)}).
+\item \textbf{$a$ sin gradiente} (\code{stop\_gradient}): la frontera es una entrada, no algo que la red
+  pueda cambiar.
+\item \textbf{Vectorización.} \code{jax.vmap} aplica la penalización de una instancia a las 96 del batch;
+  \code{jax.jit} compila todo una vez.
+\end{itemize}
+
+%=====================================================================================================
+\section{Detalles numéricos y de diferenciabilidad}
+%=====================================================================================================
+
+\begin{itemize}
+\item \textbf{float64 para evaluar.} El error de campo de un buen coilset es menor del 1\,\% de
+  $|\B|$: nace de una cancelación entre contribuciones grandes. En float32 solo quedan unas 7 cifras.
+\item \textbf{Raíces con gradiente finito.} La curvatura usa $\sqrt{|\rr'\times\rr''|^2}$, cuya derivada es
+  infinita donde la curva es recta. El código usa el patrón de doble \code{where}: la rama que no se
+  usa recibe un valor inocuo, de modo que el gradiente es finito incluso para una bobina degenerada
+  (todos los coeficientes cero, comprobado en un test).
+\item \textbf{Cotas inferiores}: $|\rr'|^2\ge10^{-24}$, $d^2\ge10^{-12}$, $|\B|\ge10^{-30}$. Evitan
+  divisiones por cero sin tocar casos reales.
+\item \textbf{Compilación única.} Todas las instancias de un track tienen la misma forma, así que JAX
+  compila una vez y reutiliza. Es una de las razones de la diferencia de velocidad con DESC.
+\end{itemize}
+
+%=====================================================================================================
+\section{Verificación}
+%=====================================================================================================
+
+\subsection{Tests automáticos}
+
+\code{tests/physics/test\_physics.py} (14 tests, en float64) comprueba casos con solución conocida,
+invariancias y gradientes:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Test & Qué comprueba \\
+\midrule
+Espira en su eje & $B_z = \mu_0 I R^2 / \bigl(2(R^2+z^2)^{3/2}\bigr)$, con error relativo $<10^{-12}$ \\
+Toro axisimétrico & 12 espiras circulares dan un campo casi tangente a un toro ($\emax<2\%$); $a$, $\kappa$,
+  $\dCP$ y longitud iguales a sus valores exactos \\
+Bloques & el campo calculado en bloques es idéntico al calculado de una vez \\
+Copias & las matrices de simetría coinciden con las de nuestra versión NumPy, validada con DESC \\
+Dentro/fuera & puntos dentro y fuera de un toro; círculos dentro del plasma se detectan \\
+Convención de $\theta$ & el desplazamiento depende del sentido de giro de la sección \\
+Invariancias & permutar bobinas, duplicar corrientes o recorrer las curvas al revés (con la corriente
+  cambiada de signo) no cambia las métricas \\
+Gradientes & derivada automática = diferencias finitas, en las cuatro métricas (error $<10^{-5}$) \\
+Bobina degenerada & gradiente de la curvatura finito con todos los coeficientes a cero \\
+$\dCC$ & coincide con una búsqueda por fuerza bruta \\
+Nota & $v$, $S$ y strict iguales a nuestra versión NumPy, que coincide con la oficial \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Paridad con el evaluador oficial}
+
+La puerta P1 de la Fase~2 exigía error máximo $\le10^{-4}$ en geometría, $\le10^{-3}$ en $\varepsilon$ y
+acuerdo strict $\ge99\%$. Se comparó con tres fuentes de verdad calculadas por DESC
+(\code{scripts/fase2/physics\_parity.py}):
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}X r l l l@{}}
+\toprule
+Comparación & Casos & Mediana & Máximo & Strict \\
+\midrule
+Referencias del dataset (51 celdas $\NFP\times N_C\times$ estrato) & 2{,}448 & $\sim10^{-14}$ & geometría $2.2\times10^{-5}$ & -- \\
+ & & & $\varepsilon$: $1.5\times10^{-11}$ & \\
+Predicciones de 5 modelos públicos & 1{,}500 & $\sim10^{-14}$ & $4.9\times10^{-6}$ & 100\,\% \\
+Nuestras recetas, DESC en \code{dev-300} & 600 & -- & $|\Delta S|\le1.3\times10^{-5}$ & 600/600 \\
+Nuestros baselines, DESC en \code{dev-300} & 284 & -- & $|\Delta S|\le1.0\times10^{-5}$ & 284/284 \\
+\bottomrule
+\end{tabularx}\\[2pt]
+{\footnotesize Mediana y máximo: error relativo de cada métrica; en las dos últimas filas, diferencia en la nota $S$.}
+\end{center}
+
+Notas sobre la tabla:
+\begin{itemize}
+\item \textbf{Referencias.} Una mediana de $10^{-14}$ es precisión de máquina: los dos códigos calculan lo
+  mismo. El máximo geométrico, $2.2\times10^{-5}$, es igual en las tres métricas geométricas y no aparece
+  en $\varepsilon$, que no depende de $a$. Eso apunta a una pequeña diferencia en el radio menor de una
+  instancia; no lo he comprobado. Todas las referencias resultan strict frente a sus propias métricas.
+\item \textbf{Modelos públicos.} Se eligieron modelos buenos y malos, algunos con bobinas que cruzan el
+  plasma, para probar casos lejos del óptimo. En los dos baselines del paper el error en $\varepsilon$ sube
+  a $\sim2\times10^{-7}$ de mediana, todavía cuatro órdenes por debajo de la tolerancia. Son instancias del
+  split de evaluación, así que se usaron solo para esta comparación, nunca para entrenar.
+\item \textbf{Recetas.} Es la prueba que más pesa: 208 aciertos y 392 fallos, y la decisión coincide en
+  todos.
+\end{itemize}
+
+\subsection{Velocidad}
+
+\begin{center}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Evaluador & Máquina & Segundos por instancia (fixed) \\
+\midrule
+DESC & PC Ryzen & 8.6 (unos 100 la primera) \\
+DESC & GPU T4 (Kaggle) & 0.76 (64 la primera) \\
+\code{coilgen.physics} & PC Ryzen & $\sim2.5$ \\
+\code{coilgen.physics} & GPU T4 & 0.1--0.2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+En la T4, \code{coilgen.physics} evalúa las 2{,}755 instancias de \code{val-full} en unos 5 minutos;
+con DESC serían unos 35. La ganancia mayor está en el entrenamiento: la versión de entrenamiento,
+con rejillas gruesas, procesa batches de 96 instancias con gradiente en cada paso, y un entrenamiento
+completo de 100{,}000 pasos tarda unos 75 minutos.
+
+%=====================================================================================================
+\section{Limitaciones y trabajo pendiente}
+%=====================================================================================================
+
+Esto es lo que queda de la Fase~4, recortada por D-028:
+\begin{itemize}
+\item \textbf{Convergencia en resolución}: cómo cambian las métricas con el número de puntos por bobina y
+  la malla de la superficie. Por ahora solo se ha medido la paridad con la rejilla oficial.
+\item \textbf{Brecha rejilla--continuo y márgenes}: medir con precisión el 0.8\,\% y ajustar los márgenes
+  de la pérdida a esa medida.
+\item \textbf{Protección contra bobinas colapsadas o corrientes nulas.} Como $\varepsilon$ no depende de la
+  escala de las corrientes, con todas casi nulas $|\B|$ cae a la cota $10^{-30}$ y la métrica pierde
+  sentido. No ha ocurrido, pero nada lo impide.
+\item \textbf{Faltan} el caso analítico de dos espiras coaxiales y una medida sistemática de rendimiento
+  en función del tamaño de lote.
+\item \textbf{Derivaciones de Miguel}: obtener a mano la expresión del campo y de la curvatura, y revisar
+  con ellas \code{curves.py} y \code{biot\_savart.py}.
+\end{itemize}
+
+Y dos límites que vienen del propio benchmark, no de nuestra implementación: las bobinas son
+filamentos (sin sección, fuerzas ni torsión) y el campo es de vacío sobre una frontera fija.
+
+%=====================================================================================================
+\section{Cómo usarlo}
+%=====================================================================================================
+
+\begin{lstlisting}[caption={Métricas oficiales de un coilset.}]
+import jax
+jax.config.update("jax_enable_x64", True)      # evaluation mode: float64
+from coilgen.physics import evaluate
+from coilgen.physics.score import violations, score, strict
+
+out = evaluate(r_cos, z_sin, coeffs, currents, nfp)   # [5,9], [5,9], [K,3,15], [K]
+g = out["metrics"]           # (dCC/a, dCP/a, a*kappa_max, eps_max)
+v = violations(g, target)    # target: the four requirement metrics
+print(score(v), strict(v), out["crosses_plasma"], out["total_length"])
+\end{lstlisting}
+
+Para evaluar un modelo entero sobre un conjunto:
+\begin{lstlisting}[language=bash]
+uv run python scripts/evaluate.py --checkpoint X.npz --track fixed_shape --set val-full
+uv run pytest tests/physics/                      # 14 tests
+uv run python scripts/fase2/physics_parity.py refs --n 2400   # parity (needs the data)
+\end{lstlisting}
+
+%=====================================================================================================
+\section*{Glosario de símbolos}
+%=====================================================================================================
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+$\Gamma$, $\n$ & frontera del plasma y su normal unitaria \\
+$\theta$, $\phi$ & ángulos poloidal (vuelta corta) y toroidal (vuelta larga) \\
+$\NFP$, $K$ & número de periodos de campo y de bobinas únicas por medio periodo \\
+$a$ & radio menor medio, $\sqrt{\bar A/\pi}$ \\
+$\rr_k(t)$, $I_k$ & curva y corriente de la bobina $k$, $t\in[0,2\pi)$ \\
+$M_j$, $s_j$ & rotación y signo de corriente de la copia simétrica $j$ \\
+$\varepsilon$ & error de campo normalizado, $|\B\cdot\n|/|\B|$ \\
+$v_i$, $s_i$, $S$ & violación, nota parcial y nota de una instancia \\
+strict & las cuatro violaciones $\le10^{-3}$ \\
+float32/64 & números en coma flotante de 32 y 64 bits (unas 7 y 16 cifras) \\
+JAX & biblioteca de Google para cálculo numérico con compilación y diferenciación automática \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{thebibliography}{9}
+\bibitem{dudt2020desc} D.~W. Dudt y E.~Kolemen, \emph{DESC: A stellarator equilibrium solver},
+  Physics of Plasmas \textbf{27}, 102513 (2020).
+\bibitem{trefethen2014} L.~N. Trefethen y J.~A.~C. Weideman, \emph{The exponentially convergent
+  trapezoidal rule}, SIAM Review \textbf{56}(3), 385--458 (2014).
+\bibitem{coilstellaration} Proxima Fusion, \emph{CoilStellaration}, arXiv:2611.12689 (2026). Código del
+  evaluador: \code{external/coilstellaration/src/coilstellaration/metrics\_utils\_v2.py}.
+\end{thebibliography}
+
+\end{document}

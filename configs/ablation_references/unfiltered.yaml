@@ -1,0 +1,5 @@
+# Stage 4 ablation (journal, entry 10): every benchmark row, only upstream's 10-sigma outlier cut. ResMLP baseline otherwise unchanged.
+name: refs_unfiltered
+data: {track: fixed_shape, rows: benchmark}
+model: {kind: res_mlp, hidden: 512, layers: 4, dropout: 0.2, max_coils: 5}
+supervised: {}

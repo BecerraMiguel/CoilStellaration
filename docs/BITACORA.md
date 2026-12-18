@@ -898,3 +898,281 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 14 — 2026-12-15 — Fase 2 (I): métricas en JAX con paridad exacta, harness y pipeline de entrenamiento
+
+**Fecha:** 2026-12-15
+**Sesión / Fase:** sesión 6, Fase 2 (etapas 0–2 y código de las etapas 3–6 del plan aprobado)
+**Commits** (rama `feat/fase2`):
+
+| Hash | Mensaje |
+|---|---|
+| `0caa338` | build: add onnxruntime and jax2onnx as dev dependencies |
+| `f619bcc` | fix(analysis): realign rows of the October paper-baseline submissions; phase-1 errata |
+| `d4759e6` | feat(physics): JAX metrics at machine-precision parity with the official evaluator |
+| `a23270f` | docs: leaderboard snapshot 2026-12-15 |
+| `6b74079` | feat(colab): GPU runtime setup script |
+| `eabcbed` | feat(training): paper baselines and physics-informed recipe in JAX |
+| `926da55` | feat(eval): evaluation harness with physics and DESC backends |
+| `b28caf2` | feat(scripts): train-and-evaluate launcher |
+| `38dcf01` | feat(export): contract-conforming ONNX export with JAX parity check |
+| `9daf45e` | perf(physics): lean inside-plasma test; fix float32 test constant |
+
+### Qué se hizo
+- **Plan de la Fase 2** aprobado por Miguel, con cuatro decisiones suyas (D-028 a D-031).
+- **`coilgen.physics`**: las cuatro métricas del benchmark en JAX, diferenciables. **Puerta P1 superada**:
+  en 2,448 referencias del train (las 17 celdas N_FP × N_C y los tres estratos) el error relativo
+  máximo frente a DESC es 2.2e−5 en geometría y 1.5e−11 en ε (medianas ~1e−14); en 1,500 coilsets de
+  envíos públicos, 5e−6, con 100 % de acuerdo en la decisión strict. Coste: ~0.1 s por instancia fixed
+  en la T4 de Colab y ~2.5 s en el PC Ryzen. Cifras en `figures/fase2/numbers_parity.json`.
+- **`coilgen.eval`** (subagente Opus): conjuntos `dev-300`, `val-full` y `test`, bootstrap por fronteras,
+  comparación pareada, caché y backends `physics` y `desc`. Reproduce los scores publicados con
+  |ΔS| ≤ 5e−8 en los 5 envíos probados.
+- **`coilgen.training`**: baselines del paper (salidas y pérdida iguales a las de upstream con los mismos
+  pesos, testado) y receta física de `phanerozoic/direct` en JAX. Control contra su `physics.py` en
+  PyTorch: término de campo igual a 1e−6, gradientes con coseno ≥ 0.9985; la diferencia en geometría
+  (≤ 0.5 %) se explica sobre todo por su radio menor (polígono de 64 lados).
+- **`coilgen.export`** (subagente Sonnet): ONNX con el contrato del leaderboard; error JAX–ONNX ≤ 1.4e−6.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-028 | **El núcleo de `coilgen.physics` se adelanta de la Fase 4 a la Fase 2** (modo evaluación y modo entrenamiento, con paridad). La Fase 4 conserva convergencia en resolución, estudio del margen y derivaciones de Miguel. Lo escribe Claude, incluido `curves.py`. Decisión de Miguel. | La receta pura fuerte que exige la Definition of Done necesita una pérdida física; además, evaluar miles de instancias pasa de horas a minutos. | Que Miguel escribiera `curves.py` antes (bloqueaba la fase); dejar la receta fuerte para la Fase 5. |
+| D-029 | **La receta `phanerozoic/direct` se reproduce en dos versiones**: fiel (64 puntos fijos por bobina, d_CP sin signo) y con D-026/D-027. La fiel es una excepción declarada a la regla de no entrenar con rejilla fija: es la línea base de un tercero, no nuestro modelo. Decisión de Miguel. | Separa los errores de reproducción del efecto de nuestros cambios y mide cuánto cuestan o aportan. | Solo una de las dos. |
+| D-030 | **Sin envío al leaderboard por ahora.** El criterio «score oficial ≈ score local» se comprueba pasando los ONNX públicos por nuestro harness y comparando con lo publicado, instancia a instancia. Decisión de Miguel. | Valida el harness contra números oficiales sin publicar nada. | Enviar un baseline como prueba de fontanería. |
+| D-031 | **W&B offline** más JSON local en cada run; se sincroniza cuando Miguel haga `wandb login`. Decisión de Miguel. | A Colab no se le pueden pasar tokens (D-019). | Solo JSON. |
+
+### Discusiones y hallazgos
+- **La rejilla del evaluador es de 401 puntos por bobina y 161×161 en la superficie**, no 200 y 80×80:
+  en DESC, `LinearGrid(N=200)` son 2N + 1 nodos. Corregido en CLAUDE.md, ROADMAP e informes de la
+  Fase 1. No afecta a D-021 ni a D-026 (sus efectos se midieron con DESC).
+- **Convención de θ en DESC.** DESC usa −θ o θ + π según el sentido de giro de la sección; con 161
+  nodos (impar), θ + π desplaza la rejilla medio espaciado y cambia d_CP hasta ~6e−4 (un 41 % en un
+  caso de bobina que cruza el plasma). Sin tenerlo en cuenta no había paridad en d_CP.
+- **Error de la Fase 1, corregido.** La alineación instancia ↔ fila de los resultados públicos se dio por
+  «exacta» habiéndola comprobado solo con el envío de círculos. Los 22 envíos del 2026-10-16 (baselines
+  del paper) usan otro orden dentro de cada frontera (quicksort inestable de pandas). Detectado porque
+  las métricas nuevas coincidían a 1e−13 en unos envíos y fallaban en otros. Cifras regeneradas:
+  correlación de fallos entre puros 0.34 → 0.38; unión de puros 0.490 → 0.487 (= el mejor). Ninguna
+  conclusión cambia. Lección: comprobar una alineación en todas las fuentes, no en una.
+- **El 43 % de las referencias `loose` de fixed atraviesan el plasma** (38 % en variable; ~0 % en tight y
+  medium). El filtro de Proxima las elimina todas. Dato para la decisión A/B (Entrada 10).
+- **Los baselines del paper reciben el objetivo de curvatura en escala lineal y sin acotar**: con un
+  objetivo degenerado (a·κ = 27,698) la red extrapola hasta bobinas de cientos de metros.
+- **Incidente: suspensión del portátil** (12:23 → 13:10, enchufado). Colab borró la T4 y se perdió una
+  prueba de paridad a medias (repetida). Causa: solo algunos comandos llevaban `systemd-inhibit`.
+  Arreglo, a petición de Miguel: KDE ya no suspende por inactividad con corriente
+  (`~/.config/powerdevilrc`, `AutoSuspendAction=0`), bloqueo para toda la sesión y copia periódica de
+  resultados (`scripts/colab/watch_job.sh`).
+- **Usos del split `test` (solo validación del harness con modelos públicos ya publicados):** 12 a 40
+  instancias de `direct@083eae4`, `direct@dfbb872`, `circle-baseline`, `mlp_DHm` y `direct-phys-resmlp`, y
+  300 por envío en la prueba de paridad. Ninguna decisión de modelado usa esos números.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal); subagentes: Opus (harness) y Sonnet (exportación ONNX).
+
+---
+
+## Entrada 15 — 2026-12-15 — Fase 2 (II): baselines entrenados y piloto de la receta fuerte
+
+**Fecha:** 2026-12-15
+**Sesión / Fase:** sesión 6 (continuación), Fase 2 (etapas 3–5)
+**Commits** (rama `feat/fase2`):
+
+| Hash | Mensaje |
+|---|---|
+| `e7f5d91` | feat(fase2): reference-quality study, ablation configs, job watcher, journal entry 14 |
+| `c704580` | feat(models): convert upstream baselines; script to train with upstream's loop on our split |
+| `6c228b4` | feat(scripts): pilot and ablation queues |
+| `b3e0fb1` | feat(training): gradient evening for the physics recipe; 100k-step pilot queue |
+
+### Qué se hizo
+- **Baselines del paper** (3 seeds, `val-full`; variable con 2,000 instancias). Media ± desviación entre seeds:
+  ResMLP S 0.073 ± 0.006, strict 3.8 ± 0.2 % (paper, en `test`: 0.076 ± 0.017, 3.8 ± 0.6 %); MLP 0.060 ± 0.003,
+  2.1 ± 0.1 % (0.067 ± 0.002, 2.6 ± 0.4 %); PerCoilMLP 0.079 ± 0.005, 2.9 ± 0.15 % (0.082 ± 0.005, 2.5 ± 0.1 %).
+  La puerta P2 se decide en `test`, al final.
+- **Piloto de la receta fiel** (1 seed, 20,000 pasos, 512 instancias de validación): strict 30.3 / 33.6 / 32.8 %
+  con 0 / 25 / 50 % de fronteras mezcladas (IC 95 % ≈ ±4 puntos). Por debajo del 43.9–48.7 % público.
+- **`physics.even`**: opción `--even` del código original (iguala el tirón de la pérdida sobre las salidas).
+  Probada contra una transcripción de su código; con `none` los pesos son idénticos a los de antes.
+
+### Discusiones y hallazgos
+- **Consulta P3.** Los autores de `direct` no publican las opciones de sus envíos. Su código tiene tres que el
+  piloto no usó (`--init`, `--even`, `--teach`) y el número de pasos es libre. Miguel aprueba dos pruebas de 100,000
+  pasos con 50 % de mezcla, sin y con `--even full` (1 seed, solo validación).
+- Sin mezcla hay sobreajuste: la pérdida de entrenamiento baja de 1.8 a 0.8 desde el paso 12,000 y strict no mejora.
+- **Red:** el servidor de ficheros de Hugging Face (`us.aws.cdn.hf.co`) dejó de responder desde el PC Ryzen entre las
+  ~15:08 y las 16:07; volvió solo.
+- **DESC real frente a nuestras métricas** en 50 predicciones de baselines (25 ResMLP, 25 PerCoilMLP): error relativo
+  ≤ 5e−11 y la misma decisión strict en todas. Coste en el PC Ryzen: mediana ~8 s por instancia más la compilación.
+  En variable, un bloque de 25 agotó la RAM en la última instancia (pico 4.8 GB): usar `CHUNK=12`.
+- **Ablation de referencias (ResMLP, `val-full`, 3 seeds; peso 0.1 con 1 seed).** S / strict sobre todas las instancias:
+  sin filtro 0.071 / 3.4 %; Proxima 0.073 / 3.8 %; Proxima + umbrales 0.137 / 7.1 %; peso 0.1 0.071 / 3.6 %.
+  **Toda la mejora viene de los objetivos degenerados** (456 de 2,755): en los 2,299 sanos, umbrales − Proxima =
+  −0.001 en S (IC 95 % [−0.004, 0.002]) y +0.04 puntos en strict ([−0.05, 0.16]; corregido en la Entrada 16). Cruces con el plasma: 12.2 % → 3.6 %.
+- **El 99 % de los aciertos strict del ResMLP son objetivos degenerados.** El strict total apenas mide diseño de
+  bobinas en estos baselines. En `dev-300` (ponderado), el piloto con 50 % de mezcla cumple el 20 % de los sanos (IC 95 %
+  14–26 %) y el ResMLP, ninguno. Desde ahora todo resultado se da en total y en objetivos sanos.
+- **Colab retiró la T4 a las ~4 h** (17:10) y no concede otra por ahora. Sin ejecutar: las dos pruebas de 100,000 pasos, el
+  control del MLP con el código original y dos evaluaciones de la variante de peso 0.1.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-032 | **Los entrenamientos supervisados propios usan el filtro de Proxima más nuestros umbrales** (`rows: proxima_thresholds`; fuera si d_CP < 0.05 a, d_CC < 0.02 a, a·κ ≥ 10 o ε ≥ 50 %). Es **provisional**: se vuelve a comprobar en la Fase 5 con nuestro modelo, frente a la opción C y al filtro de Proxima solo, mirando los objetivos sanos. Los baselines del paper siguen con el filtro de Proxima y la receta `direct`, con sus filas originales. Decisión de Miguel, con la revalidación a propuesta suya. | No empeora en los objetivos sanos, reduce las bobinas que cruzan el plasma y quita solo un 0.8 % más de filas. No se adopta por la subida de S, que es un efecto de los objetivos triviales. | Sin filtro; filtro de Proxima solo; bajar el peso a 0.1 (sin ventaja en 1 seed). |
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 16 — 2026-12-16 — Fase 2 (III): confirmación con DESC y bloqueo de los aceleradores de Colab
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| `727ca1f` | feat(training): support Colab TPUs; accelerator precision check |
+| `4e72b6c` | docs: journal entry 16; accelerator quota seen on Colab |
+| `fa82f93` | feat(scripts): final recipe runs over several Colab sessions |
+| `d873a95` | feat(scripts): run the final recipe trainings on Kaggle |
+| `4b0ebe1` | fix(eval): paired comparison of strict rates averaged over seeds |
+| `cd37a54` | feat(scripts): Kaggle jobs for the paper's MLP with both training loops |
+| `f1f69d1` | feat(training): early stop without changing the schedule; Kaggle test-scoring jobs |
+| `4a1d99d` | feat(scripts): DESC jobs on Kaggle CPU machines |
+| `d7255e5` | docs: journal entry 16, test results and gates P2/P3 |
+| `af4038d` | feat(scripts): Phase 2 results, figures and make targets |
+| `f4cbd29` | docs: ROADMAP v2.0, project guide and README after Phase 2 |
+| `ee5f0a6` | fix(configs): recipe configs carry the options of the final runs |
+| `7232c51` | docs: Phase 2 report, corrected after a cold review |
+
+### Qué se hizo
+- **Baselines confirmados con DESC** (100 instancias cada uno). En las 284 comparables con nuestras métricas de Colab,
+  la decisión strict es la misma y S difiere ≤ 1e−5. Límite: casi no hay aciertos strict en esa muestra.
+- **Coste de DESC en la CPU de Colab** (2 núcleos, 12 GB; las mismas 25 instancias de ResMLP): mediana 12.6 s por
+  instancia y ~99 s la primera, frente a 8.6 s y ~101 s en el PC Ryzen; pico de 4.2 GB. Mismos resultados. Colab CPU
+  sirve para descargar trabajo del portátil, no para ir más rápido. Falta medir la T4.
+- **Preparada una prueba corta en TPU** (aprobada por Miguel): `setup_gpu.sh COMMIT tpu`, validación float64 en la CPU
+  del servidor y `scripts/fase2/check_accelerator.py`, que compara pérdida y gradiente con la CPU en float64.
+- **Prueba larga de la receta fiel completa** (T4 de 12:10 a ~14:03; 100,000 pasos, 76.5 min, 50 % de mezcla, seed 0).
+  En `val-full` (2,755): strict 40.3 % (IC 95 % 36.5–44.3), S 0.654. Objetivos sanos (2,299): strict 29.0 %
+  (25.9–32.4), S 0.589; degenerados (456): 97.1 %. Por estrato (todas): tight 5.9 %, medium 24.4 %, loose 91.5 %.
+  Ningún acierto sano cruza el plasma. ε se incumple en el 58 % de los casos.
+- **`even full` interrumpida en el paso 38,000** al perder la T4: strict 31.8 % y S 0.500 (512 de validación), frente a
+  ~37 % y ~0.60 sin `even` a la misma altura.
+
+### Discusiones y hallazgos
+- **Cuota:** la T4 volvió a las 12:10, ~19 h después de perderla, y duró menos de 2 h.
+- **Receta frente a `direct`:** el IC incluye su envío de 43.9 %, pero no el de 48.7 %. Orientativo: validación frente a
+  `test`. Strict casi se estanca desde el paso 58,000 (40.0 %).
+- **Colab no concedía T4 desde las ~17:10 del 2026-12-15, ni TPU el 2026-12-16** (3 intentos, 11:01–11:03), pero
+  una máquina sin acelerador se crea en 5 s. Apunta a la cuota de aceleradores de la cuenta; la API no lo confirma.
+- **El PC Ryzen no sirve para la receta con pérdida física:** 3.4 s por batch de 96 (solo pérdida y gradiente), frente a
+  ~0.05 s por paso en la T4; 100,000 pasos serían ~4 días.
+- **Corrección.** `stats.paired_comparison` redondeaba a «acierto» el strict promediado entre seeds (contaba cualquier
+  instancia acertada por alguna seed). Afectaba solo a la diferencia pareada de strict de la ablation: en los sanos,
+  umbrales − Proxima es +0.04 puntos ([−0.05, 0.16]), no +0.09 ([−0.13, 0.35]). S y los porcentajes por modelo estaban
+  bien, y D-032 no cambia. Arreglado y con test.
+- **Ablation completa, peso 0.1 con 3 seeds** (`val-full`): S 0.071, strict 3.5 %; frente al filtro de Proxima, en los sanos:
+  S +0.0002 ([−0.002, 0.003]), strict +0.03 puntos ([−0.06, 0.12]). Sin ventaja, como con 1 seed.
+- **Segunda cuenta de Google para Colab: descartada.** El FAQ de Colab prohíbe «using multiple accounts to work around access
+  or resource usage restrictions». Se añade Kaggle (una cuenta de Miguel): unas 30 h de GPU por semana y dos T4 por sesión
+  según guías de terceros, por confirmar en su cuenta. `scripts/kaggle/` probado solo con una máquina simulada.
+
+- **Receta, 3 seeds por versión** (Kaggle T4 ×2, ~75 min por seed; `val-full`, 2,755). Fiel: strict 40.9 ± 1.2 %, S 0.655
+  ± 0.012, sanos 29.7 ± 1.6 %. D-026/D-027: 42.1 ± 1.1 %, 0.668 ± 0.012, sanos 31.1 ± 1.4 %. Diferencia en strict +1.3 puntos,
+  IC 95 % [−0.5, 3.0] con seeds y fronteras remuestreadas (3 seeds: intervalo optimista): **no demostrada**. Incumplimientos de
+  d_CC 17.8 % → 13.8 % ([−7.3, −0.8] puntos), el indicio más firme. ε se incumple igual (57 %).
+- **Control del MLP.** Con el bucle de upstream (3 seeds, cortado a los 30 min) S = 0.080, 0.076, 0.073; con el nuestro (6 seeds)
+  0.056–0.064. No se solapan. Hipótesis: el original se quedó en los pasos 32,000–48,000 y el nuestro en 84,000–305,000, y S cae
+  al seguir bajando el MSE. En 600 instancias y 2 seeds nuestras, S media 0.091 hacia el paso 45,000 y 0.079 en el 100,000. Se comprueba
+  con 6 seeds nuestras paradas en el paso 55,000 (`supervised.stop_at`).
+- **Uso del split `test` n.º 1 (2026-12-16), lista fijada antes de ver resultados:** 18 checkpoints con métricas propias:
+  MLP, MLP con el bucle de upstream, ResMLP, PerCoilMLP (variable), receta fiel y receta D-026/D-027, 3 seeds cada uno. Decide las
+  puertas P2 y P3; no se usa para elegir modelos. Huellas SHA-256 en `outputs/kaggle/checkpoints.sha256` (local).
+
+- **Resultados en `test` (uso n.º 1; media ± desviación de 3 seeds). Puertas P2 y P3 superadas.**
+
+  | Modelo (instancias) | S | Strict | Strict en sanos | Paper / público |
+  |---|---|---|---|---|
+  | ResMLP (2,771) | 0.075 ± 0.005 | 3.7 ± 0.1 % | 0.04 % | 0.076 ± 0.017; 3.8 ± 0.6 % |
+  | MLP (2,771) | 0.063 ± 0.006 | 2.3 ± 0.1 % | 0.04 % | 0.067 ± 0.002; 2.6 ± 0.4 % |
+  | MLP, bucle de upstream (2,771) | 0.080 ± 0.004 | 2.5 ± 0.0 % | 0.26 % | igual que el MLP |
+  | PerCoilMLP, variable (8,058) | 0.075 ± 0.005 | 2.3 ± 0.1 % | 0.12 % | 0.082 ± 0.005; 2.5 ± 0.1 % |
+  | Receta fiel (2,771) | 0.670 ± 0.016 | 44.0 ± 2.0 % | 31.7 % | `direct`: 43.9 y 48.7 % |
+  | Receta D-026/D-027 (2,771) | 0.687 ± 0.009 | 44.4 ± 0.7 % | 32.3 % | `direct`: 43.9 y 48.7 % |
+
+  - **P2:** ResMLP (fixed) y PerCoilMLP (variable) quedan dentro de ±2σ en S y strict. El MLP roza el límite en S
+    (−0.0041 frente a 2σ = 0.004).
+  - **P3:** IC 95 % de strict [40.3, 47.8] (fiel) y [40.8, 48.4] (D-026/D-027). Emparejada por instancia, la fiel
+    empata con el envío `288071c` (+0.1 puntos, [−1.9, 2.3]) y queda por debajo del mejor puro, `083eae4` (−4.7, [−7.0, −2.2]).
+- **D-026/D-027 sin ventaja demostrada.** En `test`: strict +0.5 puntos [−1.7, 2.5], S +0.017 [−0.002, 0.034] (seeds y fronteras
+  remuestreadas). La mejora en d_CC vista en validación no se confirma: −3.2 puntos [−7.8, 2.1]; una seed fiel ya tiene 12 %.
+- **MLP, duda cerrada en parte.** Nuestras 6 seeds paradas en el paso 55,000 dan S 0.069 ± 0.009, frente a 0.059 ± 0.003 con el
+  entrenamiento completo (pareado p = 0.03) y 0.076 ± 0.003 con el bucle de upstream (p = 0.11). Entrenar más baja S aunque
+  baje el MSE. El resto de la diferencia es compatible con el azar, pero no se descarta otra causa.
+- **ONNX:** ResMLP, MLP, PerCoilMLP y una seed de cada receta exportados; contrato válido y error relativo ≤ 2.5e−6 en 300
+  instancias de validación. Recetas: 28 MiB y 1.7 ms por instancia en el PC Ryzen.
+
+- **DESC confirma las recetas** (`dev-300`, fiel seed 0 y D-026/D-027 seed 1, CPU de Kaggle): 600 de 600 decisiones strict iguales
+  a las nuestras, con 208 aciertos; |ΔS| ≤ 1.3e−5. **DESC en la T4: mediana 0.76 s por instancia** (64 s la primera), unas 11
+  veces más rápido que el PC Ryzen y con las mismas notas (25 instancias). `val-full` con DESC costaría ~35 min.
+- **Revisión crítica en frío** (subagente Opus, recalculó las cifras con código propio): sin fugas de datos ni errores en las tablas.
+  Corregido en el informe: conclusiones sin prueba («entrenar más no bastará»), el resultado del MLP original que faltaba y el MLP fuera
+  de ±2σ en S. Las configs de la receta no incluían las opciones usadas (50 % de mezcla, 100,000 pasos); ahora sí.
+- **Corrección a D-032.** La bajada de cruces con el plasma (12.2 → 3.6 %) ocurre solo en objetivos degenerados; en los sanos es
+  1.6 → 1.6 %. Queda como motivo que no se aprecia perjuicio en los sanos. La decisión ya era provisional (Fase 5).
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-033 | **Se abandona `even full` y se entrenan 3 seeds por versión** (fiel y D-026/D-027) con 100,000 pasos y 50 % de mezcla. La prueba larga cuenta como seed 0 de la fiel; faltan 5. Decisión de Miguel. | `even full` iba por detrás a igual número de pasos y la cuota de T4 es escasa. | Terminar antes `even full`; más pasos con una sola versión. |
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal); subagente Opus para la revisión crítica.
+
+---
+
+## Entrada 17 — 2026-12-18 — Cierre de la Fase 2 (M2) e informe técnico de `coilgen.physics`
+
+**Fecha:** 2026-12-18
+**Sesión / Fase:** sesión 6 (sesión principal en el PC Ryzen); cierre de la Fase 2
+**Commits:**
+
+| Hash | Mensaje |
+|---|---|
+| `170f450` | docs: technical report on coilgen.physics (LaTeX source) |
+| (este) | docs: close phase 2 (milestone M2), coilgen.physics report PDF, roadmap v2.1, journal entry 17 |
+| (merge) | Fusión de `feat/fase2` en `main` (`--no-ff`); tag `v0.2.0` si la CI sale verde |
+
+### Qué se hizo
+- Claude resumió a Miguel la fase y el informe; Miguel preguntó qué es el evaluador propio, por qué DESC no sirve
+  para entrenar y qué toca en la Fase 3.
+- **Informe técnico `docs/reports/02b_coilgen_physics.{tex,pdf}`** (14 páginas, en LaTeX a petición de Miguel):
+  la física y las matemáticas de las cuatro métricas (frontera, normal, radio menor por el teorema de Green,
+  curvas de Fourier, simetrías y signo de la corriente, Biot–Savart con la regla del trapecio, el producto de
+  matrices y el giro de los puntos, la nota S), el modo de entrenamiento (penalizaciones con margen, D-026,
+  D-027, gradiente escrito a mano), la programación (bloques, `jax.checkpoint`, cotas numéricas), la
+  verificación (14 tests, paridad con DESC, velocidad) y lo pendiente para la Fase 4.
+- **Tectonic 0.17.0** instalado en `~/.local/bin` (solo PC Ryzen; sin sudo, con permiso de Miguel) para
+  compilar LaTeX. Se quita borrando el ejecutable.
+- Corregido el docstring de `tests/physics/test_physics.py`, que citaba un `test_parity.py` inexistente: la
+  paridad la mide `scripts/fase2/physics_parity.py`.
+- **Fase 2 cerrada por decisión de Miguel.** Puertas P1–P3 superadas y Definition of Done cumplida (el
+  envío al leaderboard sustituido por la comparación con notas publicadas, D-030). Hito M2 cumplido
+  (fecha tentativa 2027-01-11) y marcado con el tag `v0.2.0`. ROADMAP v2.1.
+- **Quedan diferidos**, sin bloquear nada: tests de Feynman de Miguel, envío al leaderboard (D-030),
+  sincronizar W&B (`wandb login`), receta en `variable_shape` (Fase 5), protección de la pérdida contra
+  corrientes nulas o bobinas colapsadas, y el fallo de `desc_runner.done_keys` con una última línea a medias.
+- El dataset privado de Kaggle `pochitooo/coilgen-phase2-checkpoints` sigue existiendo; Miguel puede borrarlo
+  si no lo necesita (los checkpoints están también en `outputs/kaggle/`, solo en local).
+
+### Notas de traspaso
+- Siguiente por orden: **Fase 3** (revisión de literatura), en paralelo con lo que queda de la Fase 4.
+  Claude recomienda hacerla antes de la Fase 5, porque la Fase 2 dejó claro que el problema es el error de
+  campo y la literatura debe decir qué ideas lo atacan mejor. Pendiente de que Miguel lo confirme.
+- Leer: ROADMAP §4 Fases 3–5; Entradas 14–17; `02_fase2_informe.pdf` §8; `02b_coilgen_physics.pdf`.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
