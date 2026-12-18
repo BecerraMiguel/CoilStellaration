@@ -150,7 +150,8 @@ The board moved fast; the 2026-11-12 numbers above are history. Regenerate with
   `configs/splits/val_boundaries_v1.txt`). `coilgen.analysis`: vectorised score (parity-tested with
   upstream), NumPy Fourier-coil geometry, public leaderboard results, ONNX inspection, resumable DESC
   runner (`desc_runner`). Own code goes here, not in upstream.
-- Phase 2 packages: `coilgen.physics` (the 4 metrics in JAX, parity with DESC), `coilgen.eval`
+- Phase 2 packages: `coilgen.physics` (the 4 metrics in JAX, parity with DESC; maths and code explained in
+  `docs/reports/02b_coilgen_physics.pdf`), `coilgen.eval`
   (harness: sets `dev-300`, `val-full`, `test`; backends `physics`/`desc`; boundary bootstrap),
   `coilgen.models` + `coilgen.training` (paper baselines, physics-informed recipe), `coilgen.export`
   (ONNX). `scripts/fase2/results.py` writes every number and figure of `docs/reports/02_fase2_informe.md`.
@@ -193,6 +194,7 @@ uv run python scripts/train.py configs/baselines/res_mlp_fixed.yaml          # -
 uv run python scripts/evaluate.py --checkpoint X.npz --track fixed_shape --set val-full
 bash scripts/fase2/run_desc_eval.sh --checkpoint X.npz --track fixed_shape --set dev-300  # DESC
 uv run python scripts/export_onnx.py X.npz X.onnx --verify 300
+cd docs/reports && tectonic 02b_coilgen_physics.tex   # LaTeX reports; Tectonic is in ~/.local/bin (PC Ryzen only)
 ```
 Evaluation rules: always report strict/S on ALL and on HEALTHY targets (`is_degenerate` in
 `coilgen.training.data`; 18 % of fixed test targets are degenerate and nearly free for a physics-trained

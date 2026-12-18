@@ -23,6 +23,7 @@
 \graphicspath{{figures/fase2/}}
 \setlist{itemsep=2pt,topsep=4pt}
 \setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
 
 \lstset{
   language=Python,
@@ -262,8 +263,8 @@ El dataset guarda solo las bobinas \emph{únicas} de medio periodo: $K$ bobinas,
 fijo. El conjunto completo sale de aplicar dos simetrías:
 \begin{itemize}
 \item \textbf{Periodo de campo}: girar $2\pi p/\NFP$ alrededor del eje $z$, con $p=0,\dots,\NFP-1$.
-\item \textbf{Simetría de stellarator}: $(R,\phi,Z)\to(R,-\phi,-Z)$, que en cartesianas es
-  $S=\mathrm{diag}(1,-1,-1)$, un giro de $180^\circ$ alrededor del eje $x$.
+\item \textbf{Simetría de stellarator}: $(R,\phi,Z)\to(R,-\phi,-Z)$. En cartesianas es la matriz
+  $S=\mathrm{diag}(1,-1,-1)$: un giro de $180^\circ$ alrededor del eje $x$.
 \end{itemize}
 Hay por tanto $2\NFP$ copias de cada bobina, generadas por las matrices
 \begin{equation}
@@ -360,10 +361,10 @@ produzca una división por cero.
 \begin{lstlisting}[caption={Núcleo de \code{biot\_savart.field}: la ecuación \eqref{eq:trick} para una copia.},label=lst:bs]
 @jax.checkpoint
 def one_image(points, m, sign):
-    q = points @ m                                   # M^T x for every point (row vectors)
+    q = points @ m                                # M^T x for every point
     d2 = (q * q).sum(-1)[:, None] + src2[None] - 2 * q @ src.T
     d2 = jnp.maximum(d2, 1e-12)
-    sums = (1.0 / (d2 * jnp.sqrt(d2))) @ sources     # W @ [dl | dl x s], shape [X, 6]
+    sums = (1.0 / (d2 * jnp.sqrt(d2))) @ sources  # [X, 6]
     return sign * (jnp.cross(sums[:, :3], q) - sums[:, 3:]) @ m.T
 \end{lstlisting}
 
@@ -371,7 +372,7 @@ def one_image(points, m, sign):
 \section{Las cuatro métricas}
 %=====================================================================================================
 
-Todas se calculan en \code{metrics.evaluate}, que reproduce los valores por defecto de
+Todas se calculan en \code{metrics.evaluate}, que reproduce los valores por defecto del módulo oficial
 \code{metrics\_utils\_v2}. La resolución está en \code{EvalGrid}:
 
 \begin{center}
@@ -415,7 +416,7 @@ positivo, porque solo se mira lo cerca que pasa de los puntos de la rejilla. El 
 la versión sin signo, para la paridad, y añade un indicador aparte: \code{crosses\_plasma}
 (§\ref{sec:inside}).
 
-\subsection{Curvatura máxima, \texorpdfstring{$a\,\kmax$}{a kappa max}}
+\subsection{Curvatura máxima, \texorpdfstring{$a\,\kappa_{\mathrm{max}}$}{a kappa max}}
 
 \begin{equation}
   a\,\kmax = a\cdot\max_{k,p}\,\kappa_k(t_p),
@@ -424,7 +425,7 @@ sobre los 401 puntos de cada bobina. Es una medida \emph{muestreada}: la curvatu
 puede ser mayor. Lo mismo ocurre con las distancias, que pueden ser menores entre puntos. De ahí la
 decisión D-026 (§\ref{sec:training}).
 
-\subsection{Error de campo, \texorpdfstring{$\emax$}{eps max}}
+\subsection{Error de campo, \texorpdfstring{$\varepsilon_{\mathrm{max}}$}{eps max}}
 
 \begin{equation}
   \varepsilon(\x) = \frac{|\B(\x)\cdot\n(\x)|}{|\B(\x)|},\qquad
@@ -478,10 +479,10 @@ informe de la Fase~2.}
 
 \code{score.py} reproduce \code{benchmark/scoring.py} del repositorio oficial. Para cada métrica $i$, con
 valor logrado $g_i$ y objetivo $t_i$, la \textbf{violación} relativa es
-\begin{equation}
-  v_i = \max\!\left(0,\;\frac{t_i-g_i}{\max(|t_i|,10^{-6})}\right)\ \text{(distancias)},\qquad
-  v_i = \max\!\left(0,\;\frac{g_i-t_i}{\max(|t_i|,10^{-6})}\right)\ \text{(curvatura y } \varepsilon\text{)},
-\end{equation}
+\begin{align}
+  v_i &= \max\!\left(0,\;\frac{t_i-g_i}{\max(|t_i|,10^{-6})}\right) && \text{(distancias)},\\
+  v_i &= \max\!\left(0,\;\frac{g_i-t_i}{\max(|t_i|,10^{-6})}\right) && \text{(curvatura y } \varepsilon\text{)},
+\end{align}
 con $v_i=\infty$ si algún valor no es finito. Cada violación se convierte en una nota parcial y las
 cuatro se combinan con una media geométrica:
 \begin{equation}
@@ -507,7 +508,7 @@ gradientes tienen coseno $\ge 0.9985$. Reutiliza las mismas piezas de \code{coil
 \subsection{Diferencias con el modo evaluación}
 
 \begin{center}
-\begin{tabular}{@{}l l l@{}}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
 \toprule
  & Evaluación & Entrenamiento \\
 \midrule
@@ -519,7 +520,7 @@ Origen de $t$ en las bobinas & fijo & al azar en cada paso (D-026) \\
 $\dCP$ & sin signo & con signo (D-027) \\
 Mínimos y máximos & exactos & sumas de penalizaciones con margen \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{center}
 
 Los números de puntos corresponden al track fijo ($K=5$, $\NFP=3$). Los desplazamientos son fracciones
@@ -649,16 +650,19 @@ acuerdo strict $\ge99\%$. Se comparó con tres fuentes de verdad calculadas por 
 (\code{scripts/fase2/physics\_parity.py}):
 
 \begin{center}
-\begin{tabular}{@{}l r l l l@{}}
+\small
+\begin{tabularx}{\textwidth}{@{}X r l l l@{}}
 \toprule
-Comparación & Casos & Error relativo, mediana & Máximo & Strict \\
+Comparación & Casos & Mediana & Máximo & Strict \\
 \midrule
-Referencias del dataset (51 celdas $\NFP\times N_C\times$ estrato) & 2{,}448 & $\sim10^{-14}$ & geom.\ $2.2\times10^{-5}$; $\varepsilon$ $1.5\times10^{-11}$ & -- \\
+Referencias del dataset (51 celdas $\NFP\times N_C\times$ estrato) & 2{,}448 & $\sim10^{-14}$ & geometría $2.2\times10^{-5}$ & -- \\
+ & & & $\varepsilon$: $1.5\times10^{-11}$ & \\
 Predicciones de 5 modelos públicos & 1{,}500 & $\sim10^{-14}$ & $4.9\times10^{-6}$ & 100\,\% \\
 Nuestras recetas, DESC en \code{dev-300} & 600 & -- & $|\Delta S|\le1.3\times10^{-5}$ & 600/600 \\
 Nuestros baselines, DESC en \code{dev-300} & 284 & -- & $|\Delta S|\le1.0\times10^{-5}$ & 284/284 \\
 \bottomrule
-\end{tabular}
+\end{tabularx}\\[2pt]
+{\footnotesize Mediana y máximo: error relativo de cada métrica; en las dos últimas filas, diferencia en la nota $S$.}
 \end{center}
 
 Notas sobre la tabla:

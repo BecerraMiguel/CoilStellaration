@@ -1131,3 +1131,48 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal); subagente Opus para la revisión crítica.
+
+---
+
+## Entrada 17 — 2026-12-18 — Cierre de la Fase 2 (M2) e informe técnico de `coilgen.physics`
+
+**Fecha:** 2026-12-18
+**Sesión / Fase:** sesión 6 (sesión principal en el PC Ryzen); cierre de la Fase 2
+**Commits:**
+
+| Hash | Mensaje |
+|---|---|
+| `170f450` | docs: technical report on coilgen.physics (LaTeX source) |
+| (este) | docs: close phase 2 (milestone M2), coilgen.physics report PDF, roadmap v2.1, journal entry 17 |
+| (merge) | Fusión de `feat/fase2` en `main` (`--no-ff`); tag `v0.2.0` si la CI sale verde |
+
+### Qué se hizo
+- Claude resumió a Miguel la fase y el informe; Miguel preguntó qué es el evaluador propio, por qué DESC no sirve
+  para entrenar y qué toca en la Fase 3.
+- **Informe técnico `docs/reports/02b_coilgen_physics.{tex,pdf}`** (14 páginas, en LaTeX a petición de Miguel):
+  la física y las matemáticas de las cuatro métricas (frontera, normal, radio menor por el teorema de Green,
+  curvas de Fourier, simetrías y signo de la corriente, Biot–Savart con la regla del trapecio, el producto de
+  matrices y el giro de los puntos, la nota S), el modo de entrenamiento (penalizaciones con margen, D-026,
+  D-027, gradiente escrito a mano), la programación (bloques, `jax.checkpoint`, cotas numéricas), la
+  verificación (14 tests, paridad con DESC, velocidad) y lo pendiente para la Fase 4.
+- **Tectonic 0.17.0** instalado en `~/.local/bin` (solo PC Ryzen; sin sudo, con permiso de Miguel) para
+  compilar LaTeX. Se quita borrando el ejecutable.
+- Corregido el docstring de `tests/physics/test_physics.py`, que citaba un `test_parity.py` inexistente: la
+  paridad la mide `scripts/fase2/physics_parity.py`.
+- **Fase 2 cerrada por decisión de Miguel.** Puertas P1–P3 superadas y Definition of Done cumplida (el
+  envío al leaderboard sustituido por la comparación con notas publicadas, D-030). Hito M2 cumplido
+  (fecha tentativa 2027-01-11) y marcado con el tag `v0.2.0`. ROADMAP v2.1.
+- **Quedan diferidos**, sin bloquear nada: tests de Feynman de Miguel, envío al leaderboard (D-030),
+  sincronizar W&B (`wandb login`), receta en `variable_shape` (Fase 5), protección de la pérdida contra
+  corrientes nulas o bobinas colapsadas, y el fallo de `desc_runner.done_keys` con una última línea a medias.
+- El dataset privado de Kaggle `pochitooo/coilgen-phase2-checkpoints` sigue existiendo; Miguel puede borrarlo
+  si no lo necesita (los checkpoints están también en `outputs/kaggle/`, solo en local).
+
+### Notas de traspaso
+- Siguiente por orden: **Fase 3** (revisión de literatura), en paralelo con lo que queda de la Fase 4.
+  Claude recomienda hacerla antes de la Fase 5, porque la Fase 2 dejó claro que el problema es el error de
+  campo y la literatura debe decir qué ideas lo atacan mejor. Pendiente de que Miguel lo confirme.
+- Leer: ROADMAP §4 Fases 3–5; Entradas 14–17; `02_fase2_informe.pdf` §8; `02b_coilgen_physics.pdf`.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).

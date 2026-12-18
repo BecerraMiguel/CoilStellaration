@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 2.0 — 2026-12-17.
+> Documento vivo compartido entre Miguel y Claude. Versión 2.1 — 2026-12-18.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -263,11 +263,11 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [x] **Receta pública pura fuerte** (`phanerozoic/direct`) en dos versiones, 3 seeds cada una (D-029, D-033): 44.0 % y 44.4 % strict en test.
 - [x] **Referencias degeneradas como datos de entrenamiento (decisión pendiente, BITACORA Entrada 10):** cuantificar en el train las referencias DESC fallidas (sobre todo en `loose`: d_CP < 0.05 a, d_CC ≈ 0, a·κ ≥ 10, ε ≥ 50 %), comprobar si el filtro de Proxima (`baseline_labels/used_for_ml_baseline`) ya las quita y decidir con el split de validación la **opción A** (filtrarlas del entrenamiento supervisado) frente a B (bajar su peso). Registrar la decisión como D-NNN. **Resuelta (2026-12-15): D-032**, filtro de Proxima + umbrales, provisional hasta la Fase 5 (BITACORA Entrada 15).
 
-**Entregables.** `src/coilgen/eval/{harness,stats,cache}.py`, `src/coilgen/export/onnx.py`, `src/coilgen/training/`, `src/coilgen/models/baselines.py`, `scripts/{train,evaluate,export_onnx,submit}.py`, `configs/baselines/*.yaml`, `notebooks/06_baseline_diagnostics.ipynb`, `docs/reports/02_baselines.md`, tests de exportación. **Entregado (v2.0):** en lugar del notebook 06 y de `02_baselines.md`, `scripts/fase2/` y `docs/reports/02_fase2_informe.{md,pdf}`; `Makefile` con `make reproduce-baseline`; `scripts/kaggle/`.
+**Entregables.** `src/coilgen/eval/{harness,stats,cache}.py`, `src/coilgen/export/onnx.py`, `src/coilgen/training/`, `src/coilgen/models/baselines.py`, `scripts/{train,evaluate,export_onnx,submit}.py`, `configs/baselines/*.yaml`, `notebooks/06_baseline_diagnostics.ipynb`, `docs/reports/02_baselines.md`, tests de exportación. **Entregado (v2.0):** en lugar del notebook 06 y de `02_baselines.md`, `scripts/fase2/` y `docs/reports/02_fase2_informe.{md,pdf}`; `Makefile` con `make reproduce-baseline`; `scripts/kaggle/`; informe técnico de `coilgen.physics` en `docs/reports/02b_coilgen_physics.{tex,pdf}`.
 
 **Definition of Done.** S̄ y strict reproducidos dentro de ±2σ entre seeds del paper para al menos un modelo por track; **reproducida con nuestro pipeline una receta pública pura fuerte** (MSE de arranque + pérdida física diferenciable) como línea base de referencia para L3; score oficial del envío vs. local con diferencia < 0.005 en S̄; coste por instancia de DESC documentado; `dev-300` evaluable de principio a fin con un comando.
 
-**Estado de la Definition of Done (2026-12-17):** baselines dentro de ±2σ en test (ResMLP, PerCoilMLP) ✔; receta pura reproducida, compatible con 44–49 % ✔ (por debajo del mejor envío, 48.7 %); coste de DESC ✔; `dev-300` con un comando ✔; score local frente a oficial ✔ por la vía de D-030, sin envío. Pendiente: visto bueno de Miguel para el cierre y tests de Feynman.
+**Estado de la Definition of Done (2026-12-17):** baselines dentro de ±2σ en test (ResMLP, PerCoilMLP) ✔; receta pura reproducida, compatible con 44–49 % ✔ (por debajo del mejor envío, 48.7 %); coste de DESC ✔; `dev-300` con un comando ✔; score local frente a oficial ✔ por la vía de D-030, sin envío. **Fase cerrada el 2026-12-18** por decisión de Miguel (hito M2, `v0.2.0`; BITACORA Entrada 17). Quedan diferidos los tests de Feynman de Miguel, el envío al leaderboard (D-030) y la sincronización de W&B.
 
 **Aprendizaje para Miguel.** JAX (transformaciones `jit`/`grad`/`vmap`, PRNG explícito) y Flax NNX; tutoriales de DESC sobre optimización de bobinas; cómo funciona REGCOIL (Landreman 2017) y por qué deja bobinas bien separadas pero cerca del plasma; ONNX y `onnxruntime`. Flujo de trabajo en cluster (SLURM, job arrays, entornos reproducibles). Miguel lanza él mismo los entrenamientos en el cluster y hace el envío.
 
@@ -308,7 +308,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 ### Fase 4 — Métricas diferenciables en JAX (`coilgen.physics`)
 
-> **Recortada (D-028):** el núcleo y su paridad con DESC se hicieron en la Fase 2. Quedan la convergencia en resolución, la brecha rejilla–continuo y el margen, las versiones suaves si hacen falta, la protección contra coilsets colapsados y las derivaciones de Miguel.
+> **Recortada (D-028):** el núcleo y su paridad con DESC se hicieron en la Fase 2 y están explicados en `docs/reports/02b_coilgen_physics.pdf`, que adelanta parte del entregable `04_differentiable_metrics.md`. Quedan la convergencia en resolución, la brecha rejilla–continuo y el margen, las versiones suaves si hacen falta, la protección contra coilsets colapsados y las derivaciones de Miguel.
 
 **Objetivo.** Implementación propia, rápida, vectorizable y diferenciable de las 4 métricas del benchmark, con paridad numérica demostrada frente a las métricas DESC de upstream.
 
@@ -648,7 +648,7 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 |---|---|---|---|
 | M0 | 2026-12-06 (2026-11-23) | Entorno, repo, CI, paper leído, pregunta de reglas publicada | — |
 | M1 | 2026-12-21 (2026-12-07) — **cumplido el 2026-12-15** | EDA completo, escalera trivial, split de validación | `v0.1.0` |
-| M2 | 2027-01-11 (2026-12-28) — trabajo terminado el 2026-12-17, pendiente del cierre de Miguel | Baselines reproducidos, harness, receta pura; envío aplazado (D-030) | `v0.2.0` |
+| M2 | 2027-01-11 (2026-12-28) — **cumplido el 2026-12-18** | Baselines reproducidos, harness, receta pura; envío aplazado (D-030) | `v0.2.0` |
 | M3 | 2027-01-24 (2027-01-10) | Revisión de literatura y síntesis | — |
 | M4 | 2027-02-14 (2027-01-31) | `coilgen.physics` validado contra DESC | `v0.3.0` |
 | M5 | 2027-03-21 (2027-03-07) | Track A v1 con mejora medida frente a la línea base pública pura | `v0.4.0` |
@@ -749,7 +749,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - **Al cerrar una fase:** se comprueba la Definition of Done punto por punto, se escribe el informe de fase, Miguel hace su test de Feynman, y se revisan las fases siguientes a la luz de lo aprendido.
 - **Cambios de plan:** cualquier cambio de alcance, orden u objetivos se anota en el registro de cambios de abajo con fecha y motivo, y la decisión razonada va a la BITACORA. No se borran tareas: se marcan como `~~descartada~~` con el motivo.
 - **Hipótesis:** cuando un "(a verificar)" se confirma o se refuta, se actualiza el texto y se enlaza la evidencia.
-- **Fase activa actual:** **Fase 2** (reproducción de baselines, harness de evaluación y primer envío), aún sin empezar. Fase 1 cerrada el 2026-12-15 (BITACORA, Entrada 13), con el test de Feynman de Miguel diferido. Para arrancar la Fase 2: leer esta sección de la Fase 2, BITACORA Entradas 8–13, `docs/reports/01_fase1_informe.pdf` §7 (matizado por D-026/D-027) y `docs/COLAB.md`.
+- **Fase activa actual:** ninguna empezada. Por orden toca la **Fase 3** (revisión de literatura), que puede ir en paralelo con lo que queda de la Fase 4 (recortada, D-028); Claude recomienda hacerla antes de la Fase 5, pendiente de que Miguel lo confirme. Fase 2 cerrada el 2026-12-18 (BITACORA, Entrada 17; `v0.2.0`), con el envío al leaderboard aplazado (D-030) y los tests de Feynman de Miguel diferidos. Para arrancar: leer las secciones de las Fases 3–5, BITACORA Entradas 14–17, `docs/reports/02_fase2_informe.pdf` §8 y `docs/reports/02b_coilgen_physics.pdf`.
 
 ---
 
@@ -768,3 +768,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-14 | 1.8 | Tarea nueva en la Fase 4: d_CP con signo en las pérdidas de entrenamiento (D-027) | Claude (Opus) + Miguel |
 | 2026-12-15 | 1.9 | Fase 1 cerrada (M1 cumplido, `v0.1.0`) con el test de Feynman diferido; Fase 2 pasa a ser la fase activa | Claude (Opus) + Miguel |
 | 2026-12-17 | 2.0 | Fase 2 ejecutada: casillas con su evidencia, envío aplazado (D-030), receta pura reproducida, Fase 4 recortada (D-028), objetivo numérico de la Fase 5 en objetivos sanos, Kaggle como recurso de cómputo | Claude (Opus) + Miguel |
+| 2026-12-18 | 2.1 | Fase 2 cerrada (M2 cumplido, `v0.2.0`) con los tests de Feynman diferidos; informe técnico de `coilgen.physics`; siguiente: Fase 3 | Claude (Opus) + Miguel |
