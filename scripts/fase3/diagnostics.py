@@ -251,39 +251,37 @@ def e3(n_batches: int = 20, batch: int = 96) -> None:
     @jax.jit
     def gradients(r_cos, z_sin, target, u):
         out, pull = jax.vjp(lambda p: outputs(p, r_cos, z_sin, target), params)
-        values = jax.vmap(parts, (0, 0, 0, 0, None))(out, r_cos, z_sin, target, u)
+
+        def one_row(args):
+            o, *rest = args
+            value, back = jax.vjp(lambda v: parts(v, *rest, u), o)
+            return value, jax.lax.map(lambda e: back(e)[0], jnp.eye(4, dtype=value.dtype))
+
+        # a few rows at a time: the field's residuals of a whole batch do not fit in memory
+        values, g = jax.lax.map(one_row, (out, r_cos, z_sin, target), batch_size=8)
         weight = 1 / (1 + values.sum(1)) / len(target)  # derivative of mean(log1p(total))
-
-        def one(j):
-            g = jax.grad(
-                lambda o: (
-                    weight * jax.vmap(parts, (0, 0, 0, 0, None))(o, r_cos, z_sin, target, u)[:, j]
-                ).sum()
-            )(out)
-            return g, jax.flatten_util.ravel_pytree(pull(g)[0])[0]
-
-        g_out, g_par = zip(*(one(j) for j in range(4)), strict=True)
-        return (
-            values,
-            [jnp.concatenate([a.reshape(len(target), -1), b], 1) for a, b in g_out],
-            g_par,
-        )
-
-    rng = np.random.default_rng(0)
+        g = jax.tree.map(lambda x: x * weight.reshape(-1, *[1] * (x.ndim - 1)), g)
+        g_par = [
+            jax.flatten_util.ravel_pytree(pull(jax.tree.map(lambda x, j=j: x[:, j], g))[0])[0]
+            for j in range(4)
+        ]
+        rows_out = jnp.concatenate([g[0].reshape(len(target), 4, -1), g[1]], -1)
+        return values, rows_out.transpose(1, 0, 2), g_par
 
     def work(idx):
         out = []
-        for _ in idx:
+        for k in idx:
+            rng = np.random.default_rng(k)
             i = rng.integers(0, len(rows), batch)
             b = rows.boundary[i]
             u = jnp.asarray(rng.uniform(size=3), jnp.float32)
-            values, g_out, g_par = gradients(rows.r_cos[b], rows.z_sin[b], rows.target[i], u)
+            values, g_rows, g_par = gradients(rows.r_cos[b], rows.z_sin[b], rows.target[i], u)
             g = np.stack([np.asarray(x, float) for x in g_par])
             size = np.linalg.norm(g, axis=1)
             unit = g / np.maximum(size, 1e-300)[:, None]
             total = g.sum(0)
             fixed = dg.pcgrad(g)
-            o = np.stack([np.asarray(x, float) for x in g_out])  # [4, batch, 230]
+            o = np.asarray(g_rows, float)  # [4, batch, 230]
             o = o / np.maximum(np.linalg.norm(o, axis=-1, keepdims=True), 1e-300)
             out.append(
                 {
@@ -299,7 +297,7 @@ def e3(n_batches: int = 20, batch: int = 96) -> None:
         return stack(out)
 
     try:
-        chunks("e3", n_batches, n_batches, work)
+        chunks("e3", n_batches, 4, work)
     finally:
         jax.config.update("jax_enable_x64", True)
 
