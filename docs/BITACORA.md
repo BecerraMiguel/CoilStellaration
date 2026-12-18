@@ -1143,8 +1143,9 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 | Hash | Mensaje |
 |---|---|
 | `170f450` | docs: technical report on coilgen.physics (LaTeX source) |
-| (este) | docs: close phase 2 (milestone M2), coilgen.physics report PDF, roadmap v2.1, journal entry 17 |
-| (merge) | Fusión de `feat/fase2` en `main` (`--no-ff`); tag `v0.2.0` si la CI sale verde |
+| `9878ae6` | docs: close phase 2 (milestone M2), coilgen.physics report PDF, roadmap v2.1, journal entry 17 |
+| `f2b1217` | Merge branch 'feat/fase2': phase 2 (baselines, evaluator, pure recipe), `--no-ff`. CI de GitHub verde (tests y lint, run 50233633616); tag anotado `v0.2.0` sobre este commit |
+| (este) | docs: journal entry 17 with the final hashes and the CI result |
 
 ### Qué se hizo
 - Claude resumió a Miguel la fase y el informe; Miguel preguntó qué es el evaluador propio, por qué DESC no sirve
