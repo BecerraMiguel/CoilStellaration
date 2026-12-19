@@ -1,0 +1,39 @@
+{
+ "rows": 50451,
+ "boundaries": 5808,
+ "degenerate_rows": 0.16887673187845634,
+ "boundaries_with_a_healthy_row": 4905,
+ "self_crossing_boundaries": 21,
+ "theta_minority": 0.35330578512396693,
+ "theta_minority_after_unifying": 0,
+ "largest_surface_change_by_unifying_m": 1.3322676295501878e-15,
+ "recomputed_rows": 200,
+ "relative_error_of_targets": {
+  "min_normalized_coil_to_coil_distance": {
+   "median": 2.45740417570417e-07,
+   "max": 8.286730565076894e-06
+  },
+  "min_normalized_coil_to_plasma_distance": {
+   "median": 1.5627943550367007e-07,
+   "max": 1.499211490973984e-05
+  },
+  "max_normalized_coil_curvature": {
+   "median": 5.2207029810347194e-08,
+   "max": 3.547444771201391e-05
+  },
+  "max_normalized_field_error": {
+   "median": 4.228493514224496e-07,
+   "max": 8.480232268737176e-06
+  }
+ },
+ "reference_coils_enter_plasma": {
+  "healthy": [
+   0,
+   169
+  ],
+  "degenerate": [
+   27,
+   31
+  ]
+ }
+}

@@ -2,6 +2,7 @@
 
 Documento técnico. La versión explicada, para leer primero, es `03_fase3_informe.pdf`. Fichas y síntesis por bloque: `docs/literature/`.
 Diagnósticos: `figures/fase3/numbers_diagnostics.json`, con criterios fijados antes en `03_diagnosticos_criterios.md`.
+**Revisión del 2026-12-19 (D-036).** Miguel retira la propuesta D-035. La Fase 5 pasa a ser una **comparación de arquitecturas, solo con datos oficiales y sin mezclas** (§3–§6). Las redes, con diagramas y tamaños, están en `03b_catalogo_arquitecturas.pdf`.
 Convenciones: las claves como `zhang2022generalization` están en `docs/literature/references.bib`; «sanos» = objetivos no degenerados; salvo que se diga otra cosa, todo se mide en `val-full`.
 
 ## 1. Respuestas a las cinco preguntas
@@ -10,14 +11,14 @@ Convenciones: las claves como `zhang2022generalization` están en `docs/literatu
 **Primero, las que hacen que la red funcione fuera de las filas con las que se entrenó.** Es el límite medido (E6): con el mismo modelo, strict es del 66.2 % en filas de entrenamiento y del 31.7 % en
 validación; en `tight`, 48.8 % frente a 7.8 %. La mediana de ε está en 0.83 veces el objetivo en las primeras y en 1.41 en las segundas.
 
-**Qué no separa E6.** Una fila de entrenamiento no solo tiene la frontera ya vista: la red la ha visto unas 95 veces con el mismo requisito y, en los 3,000 pasos de MSE y en el ancla, con su bobina de referencia. X0b separa el requisito de la frontera.
+**Qué no separa E6.** Una fila de entrenamiento no solo tiene la frontera ya vista: la red la ha visto unas 95 veces con el mismo requisito y, en los 3,000 pasos de MSE y en el ancla, con su bobina de referencia. Separar el requisito de la frontera queda pendiente.
 
 **E7 (pedido por el revisor, exploratorio): la red tampoco resuelve las mezclas con las que se entrena.** En 400 mezclas nuevas hechas con la fórmula de la receta, strict es del 30.0 % [25.7, 34.5], como en validación. Quitando las que se cruzan, 32.2 %. Con mezclas
 suaves (peso < 0.2 y mismo sentido de θ), 48.8 % (n = 86). Es decir, la red resuelve lo que ve repetido, no lo que ve una sola vez, aunque la mitad de cada batch sean entradas de ese tipo. Hay dos explicaciones y tienen remedios distintos:
-- los requisitos heredados son inalcanzables en muchas mezclas → hay que arreglar los datos (X3);
-- la red no llega a aprender esa distribución → capacidad, optimizador o más pasos (oleada 4).
+- los requisitos heredados son inalcanzables en muchas mezclas;
+- la red no llega a aprender esa distribución.
 
-X0a las separa, y por eso va lo primero.
+Sin mezclas en la Fase 5 ya no hace falta decidir entre las dos. Queda abierta para cuando se quiera ampliar datos.
 
 - La pérdida física no necesita etiquetas, así que se puede entrenar con entradas nuevas. En inferencia amortizada, mezclar a medias entradas reales y sintéticas ganó a usar solo unas u otras
   (`zhang2022generalization`, Fig. 4; mejoras pequeñas, en imágenes).
@@ -98,92 +99,135 @@ dificultad y parte, cobertura.
 
 ## 3. Matriz de decisión
 
-Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestro sobre ε en fronteras nuevas, no una medida. Todas son puras y exportables salvo donde se indica.
+Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestro sobre ε en fronteras nuevas, no una medida. La columna «Ficha» remite al catálogo.
 
-| Idea | Origen | Efecto | Evidencia | Coste | Refutable | Decisión |
-|---|---|---|---|---|---|---|
-| N1 Sentido de θ unificado | L5, verificado | 2–3 | 4 | 4 | 5 | **Oleada 1** |
-| Curva de datos (50 % de fronteras) | L2 | – | – | 4 | 5 | **Oleada 1**, decide N2 |
-| N2 Fronteras reales sin bobinas | L3 | 3 | 3 | 4 | 4 | **Oleada 2** |
-| N4 Regularización | L8 | 2 | 2 | 5 | 5 | **Oleada 2** |
-| N3 Cola priorizada | L8 | 3 | 2 | 3 | 4 | Oleada 2, sobre N2 |
-| N7 Entrada geométrica sin FNO | L5, L7 | 2 | 2 | 4 | 5 | **Oleada 3**, control de la FNO |
-| **Rama F-FNO** | Miguel, L5 | 2–3 | 2 | 3 | 4 | **Oleada 3** |
-| N8 Logaritmos separados y peso μ | L6, E3 | 2 | 3 | 4 | 5 | **Oleada 3**, control de los módulos |
-| **N9 Módulos en cadena** | Miguel, L6, E3 | 2–3 | 3 | 2 | 4 | **Oleada 3** |
-| N5 SOAP o Muon | L8 | 2 | 3 | 3 | 4 | Oleada 4 |
-| N6 Profundidad; más pasos (300,000) | L8, L3 | 2 | 2 | 3 | 5 | Oleada 4, con datos nuevos |
-| A5 Cabezas y selector | L4 | 2 | 3, en contra | 2 | 4 | Aplazada tras la oleada 2 |
-| Decodificador por bobina con atención | L7 | 1–2 | 2 | 2 | 4 | Solo en `variable_shape` |
-| A5 Generativo con bobinas DESC | L4 | 1 | 3, en contra | 1 | 3 | Descartado por ahora |
-| Aumento por medio periodo o espejo | L7, L8 | 1 | 4, en contra | 4 | 5 | Descartado: copias fuera de la distribución |
-| Norma p muy alta, float64, refuerzo | L8 | 1 | 4, en contra | – | – | Descartados |
-| Corrector con Biot–Savart en el grafo | Miguel, L5, L6 | 4–5 | 4 | 2 | 4 | **Track B**, trabajo futuro |
+### 3.1 Arquitecturas
+
+| Arquitectura | Ficha | Efecto | Evidencia | Coste | Decisión |
+|---|---|---|---|---|---|
+| ResMLP 768 × 6 | 1 | – | 5, propia | 5 | **Control**, 3 seeds |
+| ResMLP 384 × 24 | 1 | 2 | 2 | 4 | **Primera ronda** |
+| Rama F-FNO pura (Miguel, L5) | 2 | 2–3 | 2 | 3 | **Primera ronda**, con su control sin ondas |
+| F-FNO + Biot–Savart (Miguel, L5, L6) | 3 | 4–5 | 4 | 2 | **Primera ronda, tabla aparte** (Track B), con su control sin F-FNO |
+| Módulos en cadena (Miguel, L6, E3) | 4 | 2–3 | 3 | 3 | **Primera ronda**; su control sin pérdidas por módulo, si llega a la final |
+| Transformer por bobina (L7) | 5 | 2 | 2 | 3 | **Primera ronda** |
+| Cuatro cabezas y selector (L4) | 6 | 2 | 3, en contra | 4 | **Primera ronda**, 1 seed; sigue si el oráculo gana ≥ 10 puntos |
+| *Flow matching* (L4) | 7 | 1 | 3, en contra | 5 | **Primera ronda**; también es el profesor de la siguiente |
+| Un paso con pérdida física (L4) | 8 | 2–3 | 3 | 3 | **Primera ronda** |
+| Transolver, DeepONet (L5) | 9, 10 | 1–2 | 2 | 1 / 5 | Reserva |
+| Recurrente (L8) | 11 | 2 | 2, mixta | 4 | Primera de la reserva, si gana la profunda |
+| cVAE, cGAN, flujo normalizante (L9) | 12–14 | 1 | 3, en contra | 4 | No |
+| Grafos, KAN, Mamba (L9) | 15–17 | 1–2 | 2, en contra | 2–3 | No |
+
+### 3.2 Lo que no es arquitectura
+
+| Idea | Decisión |
+|---|---|
+| N1. Sentido de θ unificado | **Sí, en todas.** Transformación exacta de la entrada |
+| Fronteras mezcladas (*fresh*, 50 % en la Fase 2) | **Fuera.** Nunca se comprobó su física y el 24 % se cruza |
+| N2. Fronteras de ConStellaration sin bobinas | **Aparcada** por decisión de Miguel: solo datos oficiales por ahora |
+| N3. Cola priorizada | Aparcada: dependía de N2 |
+| N4 Regularización, N5 SOAP o Muon, N8 logaritmos separados | Después, sobre la red ganadora |
+| Curva de datos (menos fronteras oficiales) | Después, sobre la red ganadora: dice cuánto valdría ampliar |
+| Aumento por simetrías, norma p muy alta, float64, refuerzo | Descartados (síntesis L7 y L8) |
 
 ## 4. Qué cambia en A1–A8
 
-| Apuesta | Antes | Ahora | Motivo |
-|---|---|---|---|
-| A1 Métricas en JAX | Hecha | Hecha | – |
-| A2 Pérdida física con margen | Base | Base; se revisan el logaritmo común y el peso 300 | E3; `kurin2022defense` |
-| A3 Canonicalizar bobinas | Descartada | Descartada; **la entrada sí** (N1) | L5 |
-| A4 Datos por física | 2.ª | **1.ª**, sobre todo fronteras nuevas; el reetiquetado sirve para darles requisitos alcanzables | E6; `zhang2022generalization`, `xu2025amortized` |
-| A5 Multimodalidad | 1.ª | **Aplazada por coste**; se revisa tras la oleada 2 | E4; `ding2025diffusion` |
-| A6 Sesgo físico en la salida | 3.ª | Se mantiene baja; la parte útil pasa a la entrada (N7) | La receta ya estandariza cada coeficiente; L7 |
-| A7 Retrieval | Híbrido | Híbrido | `gil2026xcoil` |
-| A8 Refinamiento desenrollado | Híbrido | Híbrido; su optimizador puede servir de profesor | `donti2021dc3`, E5 |
+| Apuesta | Ahora | Motivo |
+|---|---|---|
+| A1 Métricas en JAX | Hecha | – |
+| A2 Pérdida física con margen | Base común de todas las redes | – |
+| A3 Canonicalizar bobinas | Descartada; **la entrada sí** (θ) | L5 |
+| A4 Datos por física | **Aparcada** en lo que añade plasmas | D-036: solo datos oficiales |
+| A5 Multimodalidad | Entra en la comparación (fichas 6, 7 y 8) | Miguel quiere comparar familias aunque cueste más GPU |
+| A6 Sesgo físico en la salida | Baja | L7 |
+| A7 Retrieval | Híbrido, trabajo futuro | `gil2026xcoil` |
+| A8 Refinamiento desenrollado | Una versión corta, la ficha 3, para medir cuánto vale ver la física | E5; D-036 |
 
-## 5. Cartera de experimentos para la Fase 5
+## 5. Plan de la Fase 5: comparación de arquitecturas
 
-Comunes a todos: `fixed_shape`; métrica principal strict en sanos de `val-full`, con S, % que cumple ε y mediana de ε/objetivo. **Como novedad, los mismos números en dos conjuntos fijos más**: 600 filas de entrenamiento y 400 fronteras frescas
-que la red no ha visto. Sin ellos no se distingue cerrar la brecha de empeorar en entrenamiento.
-1 unidad = 1 seed × ~75 min de T4 (medido con la receta). Una criba de 1 seed solo sirve para abandonar. Éxito = ≥ 3 puntos de strict con 3 seeds e intervalo que excluya el cero.
+### 5.1 Protocolo común
+- **Datos:** `fixed_shape`, filas oficiales de nuestro train (filtro pendiente, §5.2). `fresh: 0`. Sin datos externos ni inventados.
+- **Entrada** (pendiente de que Miguel apruebe el cómo): si la sección se recorre en sentido antihorario (en `fixed_shape` equivale siempre a `z_sin[1,0] > 0`; en `variable_shape` ese signo falla en el 0.9 % de las fronteras y hay que usar el área con signo), se aplica `r_cos[m,n] → r_cos[m,−n]`, `z_sin[m,n] → −z_sin[m,−n]` (m ≥ 1). Las bobinas no cambian.
+- **Presupuesto:** parámetros de la ficha (7.1–7.5 M), 3,000 pasos de MSE y 100,000 de física, batch 96, misma pérdida (D-026, D-027) y misma selección de checkpoint (mejor strict en la muestra fija de validación). Excepción: la ficha 7 no usa pérdida física.
+- **Ajuste igual para todas:** dos tasas de aprendizaje a 20,000 pasos, 1 seed.
+- **Medidas:** en sanos de `val-full`, strict, S, % que cumple ε y mediana de ε/objetivo, con bootstrap de fronteras; lo mismo en 600 filas fijas de entrenamiento (brecha); tiempo de entrenamiento y de inferencia; bobinas que cruzan el plasma u otra bobina.
 
-### Oleada 0. Sin entrenar (~1–2 h de T4, estimado)
-- **X0a.** ¿Qué parte de las fronteras mezcladas tiene solución con los requisitos heredados? LM sobre 200 mezclas falladas. Si resuelve menos del 40 %, los requisitos de las mezclas están mal puestos y hay que corregirlos antes de X3.
-  Si resuelve más del 80 %, la red no está aprendiendo algo que tiene solución: más pasos, capacidad y optimizador (oleada 4) pasan delante de X3.
-- **X0b.** ¿La brecha es de fronteras o de requisitos? Strict en fronteras de entrenamiento con requisitos intermedios entre dos filas de la misma frontera, comprobando con LM que son alcanzables. Más cerca del 66 % → fronteras; más cerca del 32 % → requisitos.
+### 5.2 Etapas
+1 unidad = 1 seed × ~75 min de T4 (medido con la receta). Los factores de tiempo son estimaciones a partir de las multiplicaciones de `numbers_architectures.json`.
 
-### Oleada 1. Arreglar la entrada y medir el valor de los datos (6 unidades)
-- **X1. Sentido de θ unificado** (N1). Control: receta actual, ya entrenada. Coste: 3. Se adopta aunque empate, porque corrige las mezclas imposibles. Igualar el grupo minoritario al resto daría como mucho ~4 puntos, así que superar 3 es difícil.
-- **X2. Curva de datos.** X1 con **un cuarto** de las fronteras (con la mitad, el efecto esperado queda en el límite de lo que 3 seeds distinguen). Coste: 3. Se decide por la pendiente de ln(ε/objetivo) frente al número de fronteras: si
-  con 4 veces menos fronteras ε sube menos de un 10 %, más fronteras parecidas no son la palanca y N2 baja de prioridad.
+**Auditoría física de los datos** (`scripts/fase3/official_data_audit.py`, `figures/fase3/numbers_official_data.json`; hecha el 2026-12-19):
 
-### Oleada 2. Cerrar la brecha (hasta 11 unidades)
-- **X3. Fronteras reales sin bobinas** (N2). La mitad «inventada» del batch pasa a ser fronteras de ConStellaration con N_FP = 3 y filtros del paper. Requisitos: los de la frontera etiquetada más cercana. Excluidas las de `eval` y nuestra
-  validación y sus casi duplicados. Control: X1. Coste: 1 + 2. Abandono: < 3 puntos y < 10 % de reducción del exceso mediano de ε.
-- **X4. Regularización** (N4). Decaimiento de 0.01 y 0.1, dropout 0.1. Coste: 3 cribas + 2. Abandono: baja el acierto en entrenamiento sin subir en validación.
-- **X5. Cola priorizada** (N3), solo si X3 gana. Control: X3. Coste: 1 + 2.
+| Comprobación | Resultado |
+|---|---|
+| Los 4 objetivos, recalculados con nuestra física (200 ejemplos al azar) | Coinciden: error máximo de 4 × 10⁻⁵ |
+| Bobinas de referencia que **atraviesan el plasma**, en ejemplos sanos | 0 de 169 |
+| Ídem, en ejemplos degenerados | **27 de 31** |
+| Ejemplos degenerados en el entrenamiento | 8,520 de 50,451 (17 %) |
+| Plasmas cuya sección se cruza a sí misma | 21 de 5,808 (97 ejemplos, solo 3 sanos) |
+| Cambio de la superficie al unificar θ | 10⁻¹⁵ m: ninguno |
 
-### Oleada 3. Las dos ideas de arquitectura (23–27 unidades)
-Las dos se tratan igual: primero 1 seed por brazo, y 2 más si hay señal.
-- **X6. Entrada geométrica sin FNO** (N7): normal y área de la frontera, filtradas a 8 modos, añadidas a la entrada. Coste: 3.
-- **X7. Rama F-FNO.** 4 capas, 64 canales, 8 modos por eje, malla 32 × 32 por periodo, ~0.66 M, resumida a 256 números que entran en una ResMLP 768 × 4; total ~7.3 M. Control: la misma red con la convolución espectral
-  sustituida por la media de la malla y parámetros igualados. Coste: 2 × 3, a ~110 min por seed (estimado) ≈ 9. Éxito: ≥ 3 puntos sobre ese control **y** sobre el mejor entre X1 y X6.
-- **X8. Pérdida sin módulos** (N8). Logaritmos separados y μ ∈ {100, 1000}; más una seed con μ = 0 como indicio de cuánto campo cuesta la geometría. Coste: 3 cribas. La mejor versión es el control de X9.
-- **X9. Cadena campo → geometría** (N9): ancho 732, bloques 4 + 1 + 1, 7.36 M. Brazos: con penalización unilateral, y el mismo grafo solo con la pérdida final. Coste: 2 × 3, a 1.3–2 veces el tiempo (estimado) ≈ 8–12. Éxito: ≥ 3 puntos sobre el
-  segundo brazo **y** sobre X8. Si empata, queda como versión interpretable, sin decir que mejora.
+Los cruces se midieron en 24 secciones con 128 puntos; la medida anterior de las mezclas usó una malla más gruesa (6 secciones, 64 puntos), así que no son comparables entre sí.
+**Propuesta, pendiente de Miguel:** quitar las filas degeneradas y los 21 plasmas con punta: 41,928 filas y 4,903 fronteras. Alternativa: conservar esas filas solo con pérdida física (opción C de la Entrada 10 de la BITACORA). En las dos, los objetivos degenerados dejan de
+guiar la etapa de imitación. El profesor de la ficha 7 usa solo filas sanas en cualquier caso.
 
-### Oleada 4. Según resultados
-SOAP o Muon (N5), profundidad y más pasos (N6), reetiquetado con `r = g(c)` (la otra mitad de A4) y volver a medir el oráculo de A5 con el mejor modelo. `variable_shape` con decodificador por bobina.
+**Etapa 0. Preparación (~3 unidades).**
+- Filtrar los datos según lo que decida Miguel y añadir tests de θ: misma superficie y mismas métricas.
+- Implementar las redes sobre una interfaz común, con su export a ONNX verificado.
+- Prueba de cordura: cada red debe ajustar 64 filas. Medir tiempo y memoria por paso.
 
-**Presupuesto.** Oleadas 0–3: hasta 40–44 unidades, unas 50–55 h de T4: dos semanas de cuota de Kaggle, sin margen. Se ahorra parte si las cribas descartan brazos.
-**Confirmación.** Con tantas comparaciones sobre las mismas 257 fronteras de validación, alguna ganará por azar, y repetir con seeds nuevas no lo corrige. La configuración final se confirma con un único uso contado de `test`, con la lista de modelos fijada antes.
+**Etapa 1. Ajuste (~4 unidades).** Dos tasas por red.
 
-## 6. Antes de usar fronteras externas
-Ningún texto del benchmark lo prohíbe ni lo autoriza. La única declaración exigida al enviar es que el modelo no haya visto el split `eval` (`submit.py`, `NO_EVAL_TRAINING_DECLARATION`). Queda sin aclarar si eso cubre fronteras casi
-iguales a las de `eval`. Excluirlas por distancia obliga además a leer las fronteras de `eval` para elegir datos, y la declaración habla de «training, tuning or model selection». Propuesta: preguntar ambas cosas en el repositorio de upstream, junto con
-la pregunta de reglas pendiente, y declararlo en la ficha del modelo.
+**Etapa 2. Primera ronda (16–21 unidades).**
+
+| Brazo | Seeds | Unidades |
+|---|---|---|
+| Ficha 1, 768 × 6 (control) | 3 | 3 |
+| Ficha 1, 384 × 24 | 1 | 1 |
+| Ficha 2, y su control sin ondas | 1 + 1 | 2.5–3.5 |
+| Ficha 4 | 1 | 1.3–2 |
+| Ficha 5 | 1 | 1.5–2 |
+| Ficha 6 | 1 | 1.2–1.5 |
+| Ficha 7 | 1 | 0.3–0.5 |
+| Ficha 8 | 1 | 1.2–1.5 |
+| Ficha 3 y su control sin F-FNO (tabla aparte) | 1 + 1 | 4–6 |
+
+**Etapa 3. Final (6–12 unidades).** Dos seeds más para las tres mejores puras, ordenadas por S y mediana de ε/objetivo. Si están los módulos, se añade su control.
+
+**Etapa 4. Confirmación.** Lista fijada antes, un único uso contado de `test`, finalistas con DESC. Tabla pura e híbrida por separado.
+
+**Total: 29–40 unidades, 36–50 h de T4.**
+
+### 5.3 Criterios
+- Con 1 seed solo se descarta; no se declara ninguna mejora.
+- Éxito: ≥ 3 puntos de strict sobre el control, con 3 seeds e intervalo que excluya el cero, **y** sobre el control propio de la red.
+- Si ninguna lo logra, se informa así: con estos datos y esta pérdida, la arquitectura no es el límite.
+- La ficha 1 sin mezclas se compara además con la receta de la Fase 2. Mide el coste de quitarlas; no decide si se quitan.
+
+### 5.4 Qué ha sido de los experimentos X0–X9
+
+| Antes | Ahora |
+|---|---|
+| X0a, X0b, X3, X5 | Aparcados: eran sobre mezclas, requisitos o plasmas externos |
+| X1 θ unificado | Parte de la etapa 0, sin experimento propio |
+| X2 curva de datos, X4 regularización, X8 pérdida | Después, sobre la red ganadora |
+| X6 entrada geométrica | Queda cubierto por el control sin ondas de la ficha 2 |
+| X7 rama F-FNO, X9 módulos | Fichas 2 y 4 |
+
+## 6. Fronteras externas (aparcado)
+ConStellaration tiene 75,514 fronteras con N_FP = 3 que CoilStellaration no usa. Miguel decidió el 2026-12-19 no usarlas por ahora. Si se reabre: comprobar antes su física, excluir las de `eval` y validación y sus casi iguales, y preguntar a Proxima,
+porque ningún texto del benchmark lo prohíbe ni lo autoriza (`submit.py`, `NO_EVAL_TRAINING_DECLARATION`).
 
 ## 7. Mejor caso en contra de este plan
-1. **Más fronteras pueden rendir poco.** Añadir las 75,514 solo acerca un 14 % (mediana) la frontera más próxima a las de validación. X2 lo mide antes de invertir.
-2. **La distancia también es dificultad.** Que S baje lejos de los datos no prueba que acercar datos la suba.
-3. **La mezcla de fronteras ya fue un intento de lo mismo** y no dio ventaja clara: 30.3, 33.6 y 32.8 % con 0, 25 y 50 % (1 seed, 20,000 pasos, 512 filas con degeneradas incluidas, ±4 puntos). Con el defecto de θ, eso sí.
-4. **Puede haber un techo de precisión.** Los sistemas publicados con más datos siguen puliendo con un optimizador (`gil2026xcoil`), y los autores del benchmark presentan las salidas como puntos de partida.
-5. **Aun en entrenamiento falla un tercio**, y la mitad de `tight`. Cerrar toda la brecha no llevaría a resolverlo todo.
+1. **El límite medido es de generalización, y cambiar de red no añade datos.** Lo probable es que las diferencias entre puras sean de pocos puntos, cerca de lo que 3 seeds distinguen.
+2. **Sin mezclas habrá más sobreajuste.** En la Fase 2 la pérdida de entrenamiento siguió bajando sin que subiera la validación. Aun así, el piloto no mostró ventaja clara de mezclar: 30.3, 33.6 y 32.8 % con 0, 25 y 50 % (1 seed, ±4).
+3. **Cribar con 1 seed puede descartar una buena red por azar.** Por eso se ordena por S y ε, menos ruidosos, y se publican todos los números.
+4. **Igual presupuesto no es óptimo para todas.** La receta se afinó para una ResMLP. Dos tasas de aprendizaje compensan solo en parte.
+5. **Muchas comparaciones sobre 257 fronteras de validación.** Alguna ganará por suerte; de ahí la confirmación única en `test`.
+6. **Aun en entrenamiento falla un tercio**, y la mitad de `tight`. Cerrar toda la brecha no llevaría a resolverlo todo.
 
 ## 8. Limitaciones de la revisión
-- 58 fichas y 156 referencias comprobadas en título, autor y año. Eso no garantiza que cada cifra esté bien transcrita: un revisor en frío comprobó las que sostienen decisiones (§9 del informe).
+- 58 fichas y 169 referencias comprobadas en título, autor y año. Eso no garantiza que cada cifra esté bien transcrita: un revisor en frío comprobó las que sostienen decisiones (§9 del informe).
 - Lectura parcial en varias fichas; cada una lo dice. Sin acceso: NESCOIL (Merkel 1987), Stellaris y el suplemento de Wechsung 2022.
 - La búsqueda cubre sobre todo arXiv. «No encontrado» no significa «no existe».
 - Casi toda la evidencia viene de otros dominios: imágenes, EDP, redes eléctricas o datos tabulares.

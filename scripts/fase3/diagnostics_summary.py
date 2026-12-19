@@ -607,54 +607,6 @@ def slack(es) -> dict:
     return {k: float(np.mean([r[k] for r in rows])) for k in rows[0]}
 
 
-def designs() -> None:
-    """Block diagrams of the two architectures proposed for Phase 5."""
-    fig, axes = plt.subplots(2, 1, figsize=(8.6, 5.4))
-
-    def box(ax, x, y, w, text, color, h=0.9):
-        patch = plt.Rectangle((x, y), w, h, fc=color + "22", ec=color, lw=1.3)
-        ax.add_patch(patch)
-        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=7.6)
-
-    def arrow(ax, start, end, style="-", color=plotting.TEXT_2):
-        props = {"arrowstyle": "-|>", "color": color, "lw": 1.1, "ls": style}
-        ax.annotate("", end, start, arrowprops=props)
-
-    grey = plotting.TEXT_2
-    a, b = axes
-    a.set_title("X7. Rama FNO como codificador de la frontera", loc="left")
-    box(a, 0.0, 0.0, 1.9, "coeficientes de la\nfrontera y requisitos", grey)
-    box(a, 0.0, 1.6, 1.9, "frontera en malla:\nR, Z, normal, área", grey)
-    box(a, 2.5, 1.6, 2.3, "F-FNO: 4 capas,\n64 canales, 8 modos", BLUE)
-    box(a, 5.4, 1.6, 1.7, "resumen:\n256 números", BLUE)
-    box(a, 5.4, 0.0, 1.7, "ResMLP\n768 × 4", ORANGE)
-    box(a, 7.8, 0.0, 1.9, "5 bobinas\n(230 números)", grey)
-    arrow(a, (0.95, 0.9), (0.95, 1.6))
-    for start, end in (((1.9, 2.05), (2.5, 2.05)), ((4.8, 2.05), (5.4, 2.05))):
-        arrow(a, start, end)
-    arrow(a, (6.25, 1.6), (6.25, 0.9))
-    arrow(a, (1.9, 0.45), (5.4, 0.45))
-    arrow(a, (7.1, 0.45), (7.8, 0.45))
-    b.set_title("X9. Módulos en cadena, todos activos", loc="left")
-    box(b, 0.0, 0.0, 1.7, "frontera y\nrequisitos", grey)
-    box(b, 2.2, 0.0, 1.7, "tronco ResMLP\n4 bloques", ORANGE)
-    box(b, 4.4, 0.0, 1.9, "módulo de campo\n1 bloque: + Δcampo", BLUE)
-    box(b, 6.8, 0.0, 2.0, "módulo geométrico\n1 bloque: + Δgeo", GREEN)
-    for x0, x1 in ((1.7, 2.2), (3.9, 4.4), (6.3, 6.8), (8.8, 9.3)):
-        arrow(b, (x0, 0.45), (x1, 0.45))
-    b.text(9.35, 0.45, "bobinas", va="center", fontsize=8)
-    box(b, 4.4, 1.6, 1.9, "pérdida de campo", BLUE, 0.7)
-    box(b, 6.8, 1.6, 2.4, "d_CC, d_CP, κ\n+ no empeorar el campo", GREEN, 0.7)
-    arrow(b, (5.35, 1.6), (5.35, 0.9), "--", BLUE)
-    arrow(b, (7.8, 1.6), (7.8, 0.9), "--", GREEN)
-    b.text(2.2, 1.95, "solo al entrenar:", va="center", fontsize=8, color=grey)
-    for ax in axes:
-        ax.set(xlim=(-0.1, 10.2), ylim=(-0.15, 2.65))
-        ax.axis("off")
-    fig.tight_layout()
-    save(fig, "a1_designs")
-
-
 # ------------------------------------------------------------------------------------------------
 def summary() -> None:
     FIG.mkdir(parents=True, exist_ok=True)
@@ -680,7 +632,6 @@ def summary() -> None:
             out[name] = job()
         else:
             print(f"{name}: no data in {OUT / folder}")
-    designs()
     path = FIG / "numbers_diagnostics.json"
     path.write_text(json.dumps(out, indent=1, default=float) + "\n")
     print(f"wrote {path.relative_to(REPO_ROOT)}")

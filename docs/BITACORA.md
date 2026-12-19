@@ -1222,7 +1222,7 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 | ID | Decisión | Motivo | Alternativas descartadas |
 |---|---|---|---|
 | D-034 | Sin Fable: Opus es el modelo más fuerte. Decisión de Miguel | Indicación al aprobar la fase | – |
-| D-035 | **Propuesta, pendiente de Miguel:** A4 (plasmas nuevos) primero, con X0 y θ unificado por delante; A5 aplazada por coste; FNO y módulos en la oleada 3 con las mismas reglas | E3–E7 y la literatura | Empezar por A5 (D-022); poner una puerta previa solo a los módulos |
+| D-035 | **Retirada el 2026-12-19 sin haberse aprobado (ver Entrada 19).** Proponía: A4 (plasmas nuevos) primero, con X0 y θ unificado por delante; A5 aplazada por coste; FNO y módulos en la oleada 3 con las mismas reglas | E3–E7 y la literatura | Empezar por A5 (D-022); poner una puerta previa solo a los módulos |
 
 ### Notas de traspaso
 - Miguel: leer `03_fase3_informe.pdf`, confirmar D-035 y decidir si se pregunta a Proxima por las fronteras externas. Papers ancla y test de Feynman, diferidos.
@@ -1230,3 +1230,46 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal, 5 subagentes de literatura y el revisor); Sonnet 5.5 (3 subagentes).
+
+---
+
+## Entrada 19 — 2026-12-19 — Fase 3: D-035 retirada, catálogo de arquitecturas y auditoría de los datos oficiales
+
+**Sesión / Fase:** sesión 8 (PC Ryzen); Fase 3, rama `feat/fase3`. **Pendiente de que Miguel revise** para cerrar M3 y fusionar.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | feat: architecture catalogue with runnable skeletons, data audit and phase 5 as a comparison |
+
+### Qué se hizo
+- Miguel leyó el informe y no aprobó D-035. Criticó, con razón, que la receta de la Fase 2 se entrenara con fronteras mezcladas cuya física nunca se comprobó, y que el informe no incluyera la lista de arquitecturas.
+- **Catálogo** (`docs/reports/03b_catalogo_arquitecturas.{md,pdf}`): 17 fichas con diagrama, flujo de información, ventajas, desventajas y veredicto. La FNO va en dos versiones: pura y con Biot–Savart.
+- **Esqueletos ejecutables** (`src/coilgen/models/catalog.py`, `tests/test_catalog.py`): 18 redes sin entrenar, misma entrada, misma salida y 7.1–7.5 M de parámetros. Los diagramas leen los tamaños de ahí.
+- **Bloque L9** de literatura: VAE, GAN, flujos normalizantes, grafos, KAN y Mamba. 13 referencias nuevas; 169 en total, comprobadas.
+- **Fase 5 rehecha** en el ROADMAP (v2.3), el informe y la síntesis.
+- **Auditoría física** de los datos oficiales de entrenamiento (`scripts/fase3/official_data_audit.py`).
+
+### Hallazgos
+- **Las referencias degeneradas casi siempre atraviesan el plasma:** 27 de 31 revisadas, frente a 0 de 169 sanas. Son el 17 % de las filas de entrenamiento (8,520) y 903 fronteras no tienen otra.
+- 21 fronteras oficiales tienen una punta que se cruza a sí misma (97 filas, 3 sanas). Los objetivos recalculados coinciden con los del dataset (error máximo 4 × 10⁻⁵).
+- **θ:** en `fixed_shape`, el signo de `z_sin[1,0]` y el del área coinciden en todas las fronteras. En `variable_shape` discrepan en el 0.9 %: allí hay que usar el área.
+- Transolver hace 840 veces más multiplicaciones que la ResMLP con los mismos parámetros.
+
+### Incidencias
+- El portátil se suspendió una hora con la auditoría en marcha. Con `systemd-inhibit` y `kde-inhibit --power` no volvió a ocurrir durante la sesión.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-035 | Retirada | Miguel no la aprobó: se apoyaba en datos externos y aplazaba la comparación de redes | – |
+| D-036 | La Fase 5 es una comparación de arquitecturas, solo con datos oficiales y sin mezclas. Decisión de Miguel; el detalle (brazos, etapas y criterios) está pendiente de su revisión | Quiere saber qué red es mejor aunque cueste más GPU | D-035 |
+| D-037 | Normas de datos de Miguel: la física correcta es lo primero, y ningún dato inventado o transformado se usa sin comprobarla; por ahora, solo el dataset oficial | Las mezclas de la Fase 2 nunca se comprobaron | – |
+
+### Notas de traspaso
+- **Decisiones pendientes de Miguel:** (1) qué hacer con las filas degeneradas; (2) aprobar cómo se unifica θ (explicado en la sesión, **sin implementar**); (3) revisar la lista de redes; (4) cerrar la fase.
+- El catálogo y el plan nuevo no han pasado por un revisor en frío.
+- Las cifras de la receta de la Fase 2 (32.3 % en sanos de test) son **con mezclas y con filas degeneradas**. La Fase 5 empieza por reentrenar el control.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal, sin subagentes).
