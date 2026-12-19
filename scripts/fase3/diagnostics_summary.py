@@ -238,7 +238,7 @@ def correctors() -> dict:
         b.plot(rounds, np.r_[start["score"].mean(), s["score"].mean(0)], "o-", color=color, ms=4)
     a.set(xlabel="ronda", ylabel="strict (%)", ylim=(0, 102), xticks=rounds)
     b.set(xlabel="ronda", ylabel="S media", ylim=(0, 1.02), xticks=rounds)
-    a.legend(loc="lower right")
+    a.legend(loc="upper left")
     fig.tight_layout()
     save(fig, "d4_correctors")
     return out
@@ -479,7 +479,7 @@ def blend_figure(train, canonical, blend, i, j, mean, c_mean, candidates) -> Non
         ax.set_aspect("equal")
         ax.set_xlabel("R (m)")
     axes[0].set_ylabel("Z (m)")
-    axes[0].legend(loc="best", fontsize=7)
+    axes[0].legend(loc="upper left", bbox_to_anchor=(1.02, 1.0), fontsize=7)
     fig.tight_layout()
     save(fig, "d5_theta_blend")
 

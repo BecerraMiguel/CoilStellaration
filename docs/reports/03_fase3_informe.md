@@ -17,8 +17,9 @@ La Fase 2 dejó una pregunta: ¿qué hace falta para bajar el error de campo de 
 dónde falla nuestra propia red.
 
 1. **El límite de nuestra red es la generalización.** En los ejemplos con los que se entrenó cumple el 66 % de los objetivos sanos. Con plasmas nuevos, el 32 %. En el estrato `tight` la caída es de 49 a 8 %.
-@@E7SUM@@
-2. **Eso cambia las prioridades.** Antes íbamos a empezar por modelos que proponen varias soluciones. Ahora van primero los datos: más plasmas distintos y mejor preparados.
+   Tampoco resuelve los plasmas inventados con los que practica (30 %). Puede que sus requisitos sean imposibles o que la red no llegue a aprenderlos: es lo primero que medirá la Fase 5.
+2. **Eso cambia las prioridades.** Antes íbamos a empezar por modelos que proponen varias soluciones. Ahora van primero los datos: arreglar la entrada, medir
+   cuánto vale cada plasma y añadir plasmas distintos. Si resulta que los inventados sí tenían solución, se adelantará entrenar más y con mejor optimizador.
 3. **Encontramos un defecto en los datos de entrada que se arregla gratis.** El 35 % de los plasmas está descrito con el ángulo θ en sentido contrario. Nuestra receta mezcla plasmas para inventar otros, y por eso el 24 % de los
    inventados tiene formas imposibles. Unificando el sentido, baja al 6 %.
 4. **Hay plasmas de sobra sin usar.** ConStellaration tiene 75,514 con tres periodos que CoilStellaration no aprovecha; entrenamos con 5,808. No tienen bobinas, pero nuestra pérdida física no las necesita.
@@ -26,8 +27,8 @@ dónde falla nuestra propia red.
 6. **Tu idea de los módulos especializados: se prueba.** Encontramos un conflicto real entre el campo y la distancia al plasma, que le da motivo. La evidencia publicada es mixta: gana en unos problemas y empata en otros con una red
    única del mismo tamaño. Además aporta algo que la nota no mide: poder explicar qué hace cada parte.
 7. **Elegir entre varias redes rinde poco.** Con un oráculo perfecto, el mejor de 6 entrenamientos gana 5.4 puntos, por debajo de los 10 que habíamos puesto como puerta.
-@@E4SUM@@
-8. **Ninguna técnica leída promete reducir el error a la mitad.** El plan para la Fase 5 son nueve experimentos en cuatro oleadas, cada uno con su control y el resultado que lo descartaría.
+   Promediar tres redes mejora un poco S, pero no los aciertos completos.
+8. **Ninguna técnica leída promete reducir el error a la mitad.** El plan para la Fase 5 son diez experimentos (X0–X9) en cuatro oleadas, cada uno con su control y el resultado que lo descartaría.
 
 ## 1. En qué consistía la fase
 
@@ -69,7 +70,7 @@ Un programa propio (`scripts/fase3/check_references.py`) compara título, autor 
 participado, contrastó con la fuente las afirmaciones que sostienen decisiones y recalculó nuestras cifras (§9).
 
 ### 2.2 Diagnósticos
-Seis medidas sobre la receta de la Fase 2 (seed 1, la confirmada con DESC). **Los criterios de lectura se escribieron y se guardaron en git antes de ejecutar nada** (`03_diagnosticos_criterios.md`), para no acomodar la interpretación al
+Siete medidas sobre la receta de la Fase 2 (seed 1, la confirmada con DESC). **Los criterios de las seis primeras se escribieron y se guardaron en git antes de ejecutar nada** (`03_diagnosticos_criterios.md`), para no acomodar la interpretación al
 resultado. Solo usan objetivos sanos de validación, más filas de entrenamiento donde hace falta. El split `test` no se ha tocado.
 
 | | Pregunta | Resultado frente al criterio |
@@ -77,9 +78,10 @@ resultado. Solo usan objetivos sanos de validación, más filas de entrenamiento
 | E1 | ¿Qué forma tiene el error de campo? | De baja frecuencia |
 | E2 | ¿Se pueden mover las bobinas sin tocar el campo? | No del todo: alejarlas del plasma lo cuesta |
 | E3 | ¿Chocan los requisitos al entrenar? | Sí, campo contra distancia al plasma |
-| E4 | ¿Ayuda elegir o promediar varias redes? | Elegir, poco. @@E4SHORT@@ |
+| E4 | ¿Ayuda elegir o promediar varias redes? | Elegir, poco. Promediar no sube strict |
 | E5 | ¿Funciona corregir por turnos? | Respetar el campo ayuda mucho en S, pero corregir todo a la vez es mejor |
 | E6 | ¿La red falla por no aprender o por no generalizar? | Por no generalizar |
+| E7 | ¿Resuelve los plasmas inventados? (añadido tras la revisión) | No: igual que en validación |
 
 E6 no estaba en el plan que aprobaste. Lo añadí antes de ejecutar nada porque era barato, y ha resultado ser el más importante.
 
@@ -105,14 +107,20 @@ sirva para los demás. Encaja con que todos los entrenamientos fallen en las mis
 - Cerrar la brecha no lo resolvería todo: aun en entrenamiento falla un tercio de los casos y la mitad de los `tight`.
 - No prueba que falten plasmas. La red también había visto ~95 veces cada ejemplo con **los mismos requisitos** y, al principio, con su bobina de referencia. El experimento X0 separa esas causas.
 
-@@E7TEXT@@
+**La red tampoco resuelve los plasmas inventados (E7).** La mitad de cada batch son mezclas que no se repiten nunca. En 400 mezclas nuevas acierta el 30 %, como en validación, y el 32 % si se quitan las de forma imposible. Con mezclas muy suaves, casi
+iguales a un plasma real, sube al 49 %. O sea: resuelve lo que ha visto muchas veces, no lo que ve una vez. Hay dos explicaciones y piden remedios distintos:
+
+- **Los requisitos son imposibles.** Cada mezcla hereda los de un plasma real y quizá no los puede cumplir. Se arregla con mejores datos.
+- **La red no llega a aprenderlo.** Entonces hacen falta más pasos, más capacidad u otro optimizador, y añadir plasmas no bastaría.
+
+Esta medida la pidió el revisor en frío y no tenía criterio fijado antes. El experimento X0 decide entre las dos.
 
 ### 3.2 Cuanto más lejos de los datos, peor
 
 ![S media de las 6 seeds según la distancia del plasma a su vecino más cercano de entrenamiento (cinco grupos iguales).](figures/fase3/d3_distance.png)
 
 S baja de 0.75 en el grupo más cercano a 0.49–0.53 en los dos más lejanos, aunque estos tienen menos casos `tight`. Es una asociación, no una prueba: los plasmas raros también pueden ser más difíciles. Por eso la Fase 5
-empieza midiendo cuánto empeora la red si le quitamos la mitad de los plasmas.
+empieza midiendo cuánto empeora la red si solo le damos un cuarto de los plasmas.
 
 ### 3.3 Un defecto en la entrada: el sentido de θ
 La superficie del plasma se describe con un ángulo θ que recorre su sección. Se puede recorrer en los dos sentidos: la superficie es **exactamente la misma**, pero los números que recibe la red son otros. En el 35 % de los plasmas
@@ -129,13 +137,13 @@ La receta inventa plasmas mezclando los números de dos reales. Si cada uno va e
 | Ídem, tras unificar el sentido | 6 % |
 | S en el grupo minoritario / en el resto | 0.51 / 0.63 (diferencia entre −0.20 y −0.06) |
 | Strict, ídem | 27 % / 32 % (diferencia entre −11 y +2 puntos: no demostrada) |
-| Strict en filas de entrenamiento, ídem | @@THETATRAIN@@ |
+| Strict en filas de entrenamiento, ídem | 60 % / 69 % |
 
 Como la mitad de cada batch son mezclas, alrededor de un 12 % del entrenamiento se gasta en plasmas imposibles. Lo encontró el subagente de las FNO y lo he comprobado con otro código. **Probablemente suba poco la nota**: ese grupo es en
 parte otra familia de plasmas (más gruesos, con otra forma) y también va peor en entrenamiento. Igualarlo al resto daría como mucho unos 4 puntos. Aun así es una corrección exacta que cuesta unas líneas.
 
 ### 3.4 Plasmas reales sin usar
-Nuestra pérdida física no mira las bobinas de referencia: calcula el campo y penaliza lo que incumple. Por eso se puede entrenar con plasmas sin bobinas.
+Nuestra pérdida física apenas mira las bobinas de referencia (un término pequeño que se puede quitar): calcula el campo y penaliza lo que incumple. Por eso se puede entrenar con plasmas sin bobinas.
 
 - ConStellaration tiene **75,514** con tres periodos que CoilStellaration no usa; 20,374 pasan los filtros que describe el paper.
 - **Aviso:** añadirlos todos solo acerca un 14 % el vecino más próximo de un plasma nuevo. Más cantidad del mismo tipo puede rendir poco.
@@ -201,8 +209,8 @@ geometría toque el campo tampoco sirve: solo le deja un 7 % del movimiento úti
 | Por turnos, la geometría respeta el campo | 25 % | 0.91 |
 | Por turnos, la geometría es libre | 21 % | 0.45 |
 
-Si la geometría ignora el campo, cada turno deshace el anterior y la nota acaba peor que al empezar. Si lo respeta, sube a 0.91: tu intuición de repartir con prioridades se sostiene. Pero **no cumple el criterio en strict** (pedía 10 puntos sobre el libre y el
-80 % del conjunto), y corregir todo a la vez es mejor. Por eso el módulo geométrico de §5.4 también puede mejorar el campo, no solo evitar tocarlo.
+Si la geometría ignora el campo, cada turno deshace el anterior y la nota acaba peor que al empezar. Si lo respeta, sube a 0.91: tu intuición de repartir con prioridades se sostiene. Pero **no cumple el criterio en strict**: pedía 10 puntos sobre el libre y el
+80 % del conjunto, y la ventaja es de un solo caso de 24. Corregir todo a la vez es mejor. Por eso el módulo geométrico de §5.4 también puede mejorar el campo, no solo evitar tocarlo.
 
 ### 5.3 Lo que dice la literatura
 - En el trabajo más parecido (redes para ecuaciones físicas, un módulo por pérdida), los módulos son lo mejor en dos problemas de cinco. Con el tamaño igualado, en los dos problemas en que se comprobó, no superan a una red más ancha.
@@ -232,7 +240,8 @@ Era nuestra primera apuesta (A5) y baja en la lista:
 | Una seed, media de las 6 | 30.4 % |
 | La mejor de 6, elegida por un oráculo | 35.8 % |
 | Las 6 aciertan / no acierta ninguna | 24.9 % / 64.2 % |
-@@E4ROWS@@
+
+Promediar las bobinas de varias redes tampoco es la palanca (900 instancias). Con las tres de la receta actual, S sube 0.026, pero strict solo +0.9 puntos, entre −1.0 y 2.4: no demostrado. Con las seis, de dos versiones distintas, strict **baja** 3.6 puntos.
 
 El oráculo gana 5.4 puntos [4.5, 6.5] y la puerta estaba en 10. Además, en la práctica haría falta una red que eligiera sin calcular física y con un error de alrededor del 5 %.
 
@@ -258,7 +267,7 @@ Los modelos generativos entrenados con las bobinas de referencia se aplazan por 
 **Descartadas con motivo:** castigar el máximo con potencias muy altas (en un estudio, la potencia 8 da 54 % de error; la 2, 3.5 %, y la 4, 2.4 %), usar las simetrías del problema para multiplicar los datos (son exactas, pero las copias no se parecen a ningún plasma del dataset),
 doble precisión y aprendizaje por refuerzo.
 
-**De la física clásica (L1)** queda una idea útil: ningún código de bobinas optimiza el máximo del error, todos optimizan una media. El benchmark puntúa el máximo. Y un trabajo de hace seis días (XCoil), con 200,000 diseños de
+**De la física clásica (L1)** queda una idea útil: ninguno de los códigos de bobinas que leímos optimiza el máximo del error; todos optimizan una media. El benchmark puntúa el máximo. Y un trabajo de hace seis días (XCoil), con 200,000 diseños de
 entrenamiento, obtiene un error 3.4 veces el de su optimizador aun con 8 pasos de refinado. El problema es difícil para todos.
 
 ## 8. Qué cambia en el plan
@@ -280,7 +289,7 @@ Todos se comparan en objetivos sanos de `val-full`. Como novedad, también en 60
 
 | Oleada | Experimento | Unidades | Se abandona si… |
 |---|---|---|---|
-| 0 | X0. ¿Tienen solución las mezclas? ¿La brecha es de plasmas o de requisitos? | Sin entrenar | – |
+| 0 | X0. ¿Tienen solución las mezclas? ¿La brecha es de plasmas o de requisitos? | Sin entrenar | Si casi todas la tienen, la oleada 4 se adelanta a X3 |
 | 1 | X1. Sentido de θ unificado | 3 | Se queda aunque empate |
 | 1 | X2. Entrenar con un cuarto de los plasmas | 3 | ε sube < 10 %: entonces X3 baja de prioridad |
 | 2 | X3. Plasmas reales sin bobinas | 3 | Gana < 3 puntos y ε baja < 10 % |
@@ -350,6 +359,7 @@ uv run python scripts/fase3/check_references.py                    # comprueba l
 uv run python scripts/fase3/diagnostics.py e6 e1a e1b e2 e3        # ~1 h en el PC Ryzen
 uv run python scripts/fase3/diagnostics.py e5 --n 24               # ~1 h
 uv run python scripts/fase3/diagnostics.py e4 --n 900              # ~1.3 h
+uv run python scripts/fase3/diagnostics.py e7                      # ~15 min
 uv run python scripts/fase3/diagnostics.py summary                 # cifras y figuras
 uv run python scripts/fase1/build_report_pdf.py docs/reports/03_fase3_informe.md
 ```

@@ -1180,23 +1180,53 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ---
 
-## Entrada 18 — 2026-12-18 — Fase 3: literatura, diagnósticos y cartera de la Fase 5 (en curso)
+## Entrada 18 — 2026-12-18 — Fase 3: literatura, técnicas nuevas, diagnósticos y cartera de la Fase 5
 
-Rama `feat/fase3`. 58 fichas y 156 referencias verificadas (8 subagentes), diagnósticos con criterios fijados antes (`6c7b262`) y revisión en frío aplicada (`0b81990`).
+**Sesión / Fase:** sesión 7 (PC Ryzen); Fase 3 completa, rama `feat/fase3`. **Pendiente de que Miguel lea el informe** para fusionar y cerrar M3.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| `8aba4e1` | docs(literature): phase 3 briefing, note template and citation checker |
+| `6c7b262` | docs: reading criteria of the phase 3 diagnostics, fixed before running them |
+| `287fe6b` | feat(analysis): phase 3 diagnostics of field error, conflicts and ideal correctors |
+| `53c2d7a` | docs(literature): notes on coils, amortisation, generative models, operators and modular nets |
+| `8a88574` | docs(literature): notes on fusion ML and open exploration; the recipe has no weight decay |
+| `13236e2` | docs(literature): notes on geometry and symmetries; merged, verified bibliography |
+| `0b81990` | docs: phase 3 decisions in the roadmap and project guide; notes corrected after the cold review |
+| `777f73b` | wip: phase 3 report, synthesis and journal entry 18 (E4 averages and E7 pending) |
+| (este) | docs: phase 3 report (PDF), final diagnostics and journal entry 18 |
+
+### Qué se hizo
+- Miguel aprobó el plan: fase completa, sin Fable, literatura más diagnósticos sin entrenar, puro primero, y su documento de propuestas solo en local.
+- **58 fichas en 8 bloques** con 8 subagentes (5 Opus, 3 Sonnet): los 6 del ROADMAP, más FNO y módulos especializados (ideas de Miguel) y exploración abierta. 156 referencias comprobadas contra arXiv y Crossref.
+- **Diagnósticos E1–E7** sobre los checkpoints de la Fase 2, en CPU y sin usar `test`. Criterios de E1–E6 fijados antes; E7 lo pidió el revisor.
+- **Revisión en frío** (Opus): reprodujo las cifras y obligó a corregir la interpretación (lista en el informe, §9).
+- Entregables: `docs/reports/03_fase3_informe.{md,pdf}`, `03_literature_review.md`, `03_diagnosticos_criterios.md`, `docs/literature/`, `scripts/fase3/`. ROADMAP v2.2.
 
 ### Hallazgos
-- **E6:** strict sano 66 % en filas de entrenamiento, 32 % en validación. El límite es de generalización.
-- **θ invertido** en el 35 % de las fronteras; el 24 % de las mezclas de la receta se cruza (6 % tras unificar).
-- **E3:** conflicto campo–d_CP en los pesos (coseno −0.19). **E5 (24 fallos):** strict 58 % conjunto, 25 % espacio nulo, 21 % libre; S 0.98, 0.91, 0.45: no cumple el criterio.
-- **E4:** mejor de 6, +5.4 puntos (G4 no superada). Promedio, parcial con 650 de 900: las 3 seeds D-026/D-027, +0.7 puntos de strict (no significativo) y S +0.029; las 6, −3.8 puntos.
+- **E6:** strict sano 66.2 % en filas de entrenamiento, 31.7 % en validación (`tight`: 48.8 y 7.8 %). **E7:** en mezclas nuevas, 30.0 %. La red resuelve lo que ve repetido. Falta saber si las mezclas tienen solución (X0a).
+- **θ al revés** en el 35 % de las fronteras de entrenamiento: misma superficie, otros coeficientes. El 24 % de las mezclas de la receta se cruza; 6 % tras unificar.
+- **E3:** conflicto en los pesos entre campo y d_CP (coseno −0.19; criterio cumplido, medida ruidosa). **E2:** mejorar d_CP un 5 % empeora ε más de un 5 % en 1 de cada 4 casos.
+- **E5 (24 fallos, correctores ideales):** strict 58 % conjunto, 25 % espacio nulo, 21 % libre; S 0.98, 0.91, 0.45. No cumple el criterio en strict.
+- **E4:** mejor de 6 por oráculo, +5.4 puntos: G4 no superada. Promediar 3 seeds, +0.9 puntos (no significativo); las 6, −3.6.
+- **E1:** el 65 % de la energía del error está en modos ≤ 4, pero anularlos deja ε en 1.26 veces el objetivo.
+- ConStellaration tiene 75,514 fronteras con N_FP = 3 sin usar (20,374 con los filtros del paper). Ninguna regla lo prohíbe ni lo autoriza.
+
+### Incidencias
+- El límite de uso cortó la sesión dos veces y el cierre de la sesión, otra: todo era reanudable y no se perdió nada.
+- E3 ocupaba ~4 GB y Claude Code paró la cadena por falta de memoria; reescrito por filas (2.6 GB).
+- Un trozo de E5 calculado con otro tamaño de muestra se borró y recalculó: no mezclar valores de `--n` en una carpeta.
 
 ### Decisiones
-| ID | Decisión | Motivo |
-|---|---|---|
-| D-034 | Sin Fable: Opus es el modelo más fuerte (Miguel) | Instrucción de Miguel al aprobar la fase |
-| D-035 | Propuesta: A4 (plasmas nuevos) primero, A5 aplazada por coste, FNO y módulos en la oleada 3 con las mismas reglas | E3–E6; pendiente de que Miguel lea el informe |
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-034 | Sin Fable: Opus es el modelo más fuerte. Decisión de Miguel | Indicación al aprobar la fase | – |
+| D-035 | **Propuesta, pendiente de Miguel:** A4 (plasmas nuevos) primero, con X0 y θ unificado por delante; A5 aplazada por coste; FNO y módulos en la oleada 3 con las mismas reglas | E3–E7 y la literatura | Empezar por A5 (D-022); poner una puerta previa solo a los módulos |
 
-### Traspaso: qué falta
-1. Esperar a que acaben E4 (900) y E7 (`outputs/fase3/run.log`; si se cortan, `diagnostics.py e4 --n 900` y `e7` reanudan).
-2. `diagnostics.py summary`; rellenar las marcas `@@E4…@@`, `@@E7…@@` y `@@THETATRAIN@@` de los dos documentos de la Fase 3.
-3. Generar y revisar el PDF (`build_report_pdf.py docs/reports/03_fase3_informe.md`), `pytest`, `pre-commit`, push y CI. Completar esta entrada. Merge y M3, cuando Miguel lo apruebe.
+### Notas de traspaso
+- Miguel: leer `03_fase3_informe.pdf`, confirmar D-035 y decidir si se pregunta a Proxima por las fronteras externas. Papers ancla y test de Feynman, diferidos.
+- Siguiente: Fase 5, oleadas 0 y 1 (`03_literature_review.md` §5). X0a va primero porque decide si se adelanta la oleada 4.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal, 5 subagentes de literatura y el revisor); Sonnet 5.5 (3 subagentes).

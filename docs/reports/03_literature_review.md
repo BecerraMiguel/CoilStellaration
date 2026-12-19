@@ -11,7 +11,13 @@ Convenciones: las claves como `zhang2022generalization` están en `docs/literatu
 validación; en `tight`, 48.8 % frente a 7.8 %. La mediana de ε está en 0.83 veces el objetivo en las primeras y en 1.41 en las segundas.
 
 **Qué no separa E6.** Una fila de entrenamiento no solo tiene la frontera ya vista: la red la ha visto unas 95 veces con el mismo requisito y, en los 3,000 pasos de MSE y en el ancla, con su bobina de referencia. X0b separa el requisito de la frontera.
-@@E7@@
+
+**E7 (pedido por el revisor, exploratorio): la red tampoco resuelve las mezclas con las que se entrena.** En 400 mezclas nuevas hechas con la fórmula de la receta, strict es del 30.0 % [25.7, 34.5], como en validación. Quitando las que se cruzan, 32.2 %. Con mezclas
+suaves (peso < 0.2 y mismo sentido de θ), 48.8 % (n = 86). Es decir, la red resuelve lo que ve repetido, no lo que ve una sola vez, aunque la mitad de cada batch sean entradas de ese tipo. Hay dos explicaciones y tienen remedios distintos:
+- los requisitos heredados son inalcanzables en muchas mezclas → hay que arreglar los datos (X3);
+- la red no llega a aprender esa distribución → capacidad, optimizador o más pasos (oleada 4).
+
+X0a las separa, y por eso va lo primero.
 
 - La pérdida física no necesita etiquetas, así que se puede entrenar con entradas nuevas. En inferencia amortizada, mezclar a medias entradas reales y sintéticas ganó a usar solo unas u otras
   (`zhang2022generalization`, Fig. 4; mejoras pequeñas, en imágenes).
@@ -59,7 +65,8 @@ son lineales equivalen a una sola capa, y la pérdida final no identifica quién
 - El mejor de 6 seeds, elegido por un oráculo, gana 5.4 puntos (30.4 → 35.8 %), por debajo de los 10 de la puerta G4 (E4). Ninguna seed resuelve el 64.2 %.
 - Un selector sin física tendría que predecir las métricas con un ~5 % de error para conservar casi toda la ganancia (simulación de L4).
 - Seeds de una misma receta no son hipótesis diversas. Un modelo hecho para dar respuestas distintas podría ir mejor.
-@@E4@@
+- Promediar las bobinas de las 3 seeds D-026/D-027 sube S en 0.026 [0.011, 0.037], pero no strict: +0.9 puntos [−1.0, 2.4]. Promediar las 6, de dos versiones de la receta, **baja** strict 3.6 puntos [1.1, 6.4] (900 instancias).
+  La varianza entre seeds no es la palanca.
 
 ### 1.5 ¿Qué hay fuera de A1–A8?
 Nueve candidatas con experimento propuesto o descarte razonado (§3). Las dos primeras salieron de mirar nuestros datos, no de un paper:
@@ -81,7 +88,7 @@ Nueve candidatas con experimento propuesto o descarte razonado (§3). Las dos pr
 | E1b | ¿Diagonal ≥ 80 % a d_CP? | 84.0 % (p5–p95: 80–90) en las 54 superficies sin pliegues, de 60 | **Se mantiene** la premisa, para el operador físico |
 | E2 | ¿Sobrevive ≥ 50 % del gradiente en las tres métricas al proyectar, con ε < 5 %? | 14 % (d_CC), 7 % (d_CP), 71 % (κ) | **No separables.** El corte (1 % de σ máxima) no estaba fijado; con 10 % sobrevive 64, 34 y 90 %, y el veredicto no cambia, por d_CP |
 | E3 | ¿Coseno < −0.1 y PCGrad > 10 %? | −0.19 (d_CP), −0.18 (toda la geometría); 30 % | **Conflicto relevante**, por la distancia al plasma; medida ruidosa |
-| E4 | ¿Mejor de 6 ≥ +10 puntos? ¿Promedio ≥ +3? | +5.4; @@E4AVG@@ | **G4 no se supera** |
+| E4 | ¿Mejor de 6 ≥ +10 puntos? ¿Promedio ≥ +3? | +5.4; promedio de 3: +0.9 [−1.0, 2.4]; de 6: −3.6 | **G4 no se supera**; promediar tampoco ayuda en strict |
 | E5 | ¿Espacio nulo ≥ libre + 10 y ≥ 80 % del conjunto? | 24 fallos. Strict: conjunto 58 %, espacio nulo 25 %, libre 21 %. S: 0.98, 0.91 y 0.45 (inicio 0.48) | **No cumple** el criterio (+4 puntos y 43 % del conjunto). En S, respetar el campo sí es mucho mejor que ignorarlo; corregir todo a la vez gana a las dos |
 | E6 | Diferencia train − validación: < 5 ajuste, > 15 generalización | 34.5 puntos | **Generalización**, con los matices de §1.1 |
 
@@ -134,6 +141,7 @@ que la red no ha visto. Sin ellos no se distingue cerrar la brecha de empeorar e
 
 ### Oleada 0. Sin entrenar (~1–2 h de T4, estimado)
 - **X0a.** ¿Qué parte de las fronteras mezcladas tiene solución con los requisitos heredados? LM sobre 200 mezclas falladas. Si resuelve menos del 40 %, los requisitos de las mezclas están mal puestos y hay que corregirlos antes de X3.
+  Si resuelve más del 80 %, la red no está aprendiendo algo que tiene solución: más pasos, capacidad y optimizador (oleada 4) pasan delante de X3.
 - **X0b.** ¿La brecha es de fronteras o de requisitos? Strict en fronteras de entrenamiento con requisitos intermedios entre dos filas de la misma frontera, comprobando con LM que son alcanzables. Más cerca del 66 % → fronteras; más cerca del 32 % → requisitos.
 
 ### Oleada 1. Arreglar la entrada y medir el valor de los datos (6 unidades)
@@ -157,7 +165,7 @@ Las dos se tratan igual: primero 1 seed por brazo, y 2 más si hay señal.
   segundo brazo **y** sobre X8. Si empata, queda como versión interpretable, sin decir que mejora.
 
 ### Oleada 4. Según resultados
-SOAP o Muon (N5), profundidad y más pasos (N6), promediar o destilar seeds, reetiquetado con `r = g(c)` (la otra mitad de A4) y volver a medir el oráculo de A5 con el mejor modelo. `variable_shape` con decodificador por bobina.
+SOAP o Muon (N5), profundidad y más pasos (N6), reetiquetado con `r = g(c)` (la otra mitad de A4) y volver a medir el oráculo de A5 con el mejor modelo. `variable_shape` con decodificador por bobina.
 
 **Presupuesto.** Oleadas 0–3: hasta 40–44 unidades, unas 50–55 h de T4: dos semanas de cuota de Kaggle, sin margen. Se ahorra parte si las cribas descartan brazos.
 **Confirmación.** Con tantas comparaciones sobre las mismas 257 fronteras de validación, alguna ganará por azar, y repetir con seeds nuevas no lo corrige. La configuración final se confirma con un único uso contado de `test`, con la lista de modelos fijada antes.
