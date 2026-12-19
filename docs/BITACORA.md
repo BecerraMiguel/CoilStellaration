@@ -1177,3 +1177,26 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 18 — 2026-12-18 — Fase 3: literatura, diagnósticos y cartera de la Fase 5 (en curso)
+
+Rama `feat/fase3`. 58 fichas y 156 referencias verificadas (8 subagentes), diagnósticos con criterios fijados antes (`6c7b262`) y revisión en frío aplicada (`0b81990`).
+
+### Hallazgos
+- **E6:** strict sano 66 % en filas de entrenamiento, 32 % en validación. El límite es de generalización.
+- **θ invertido** en el 35 % de las fronteras; el 24 % de las mezclas de la receta se cruza (6 % tras unificar).
+- **E3:** conflicto campo–d_CP en los pesos (coseno −0.19). **E5 (24 fallos):** strict 58 % conjunto, 25 % espacio nulo, 21 % libre; S 0.98, 0.91, 0.45: no cumple el criterio.
+- **E4:** mejor de 6, +5.4 puntos (G4 no superada). Promedio, parcial con 650 de 900: las 3 seeds D-026/D-027, +0.7 puntos de strict (no significativo) y S +0.029; las 6, −3.8 puntos.
+
+### Decisiones
+| ID | Decisión | Motivo |
+|---|---|---|
+| D-034 | Sin Fable: Opus es el modelo más fuerte (Miguel) | Instrucción de Miguel al aprobar la fase |
+| D-035 | Propuesta: A4 (plasmas nuevos) primero, A5 aplazada por coste, FNO y módulos en la oleada 3 con las mismas reglas | E3–E6; pendiente de que Miguel lea el informe |
+
+### Traspaso: qué falta
+1. Esperar a que acaben E4 (900) y E7 (`outputs/fase3/run.log`; si se cortan, `diagnostics.py e4 --n 900` y `e7` reanudan).
+2. `diagnostics.py summary`; rellenar las marcas `@@E4…@@`, `@@E7…@@` y `@@THETATRAIN@@` de los dos documentos de la Fase 3.
+3. Generar y revisar el PDF (`build_report_pdf.py docs/reports/03_fase3_informe.md`), `pytest`, `pre-commit`, push y CI. Completar esta entrada. Merge y M3, cuando Miguel lo apruebe.
