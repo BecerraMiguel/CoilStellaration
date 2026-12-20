@@ -168,7 +168,7 @@ Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestr
 | Cambio de la superficie al unificar θ | 10⁻¹⁵ m: ninguno |
 
 Los cruces se midieron en 24 secciones con 128 puntos; la medida anterior de las mezclas usó una malla más gruesa (6 secciones, 64 puntos), así que no son comparables entre sí.
-**Propuesta, pendiente de Miguel:** quitar las filas degeneradas y los 21 plasmas con punta: 41,928 filas y 4,903 fronteras. Alternativa: conservar esas filas solo con pérdida física (opción C de la Entrada 10 de la BITACORA). En las dos, los objetivos degenerados dejan de
+**Propuesta, pendiente de Miguel:** quitar las filas degeneradas y los 21 plasmas con punta: 41,928 filas y 4,903 fronteras. Alternativa: conservar esas filas solo con pérdida física (opción C de la Entrada 10 de la BITACORA). En la Fase 2, filtrar no cambió los sanos (−0.001 en S, ResMLP del paper, `02_fase2_informe.md` §4.5): el motivo es la limpieza física. En las dos, los objetivos degenerados dejan de
 guiar la etapa de imitación. El profesor de la ficha 7 usa solo filas sanas en cualquier caso.
 
 **Etapa 0. Preparación (~3 unidades).**

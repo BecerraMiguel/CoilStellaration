@@ -1251,9 +1251,9 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 - **Auditoría física** de los datos oficiales de entrenamiento (`scripts/fase3/official_data_audit.py`).
 
 ### Hallazgos
-- **Las referencias degeneradas casi siempre atraviesan el plasma:** 27 de 31 revisadas, frente a 0 de 169 sanas. Son el 17 % de las filas de entrenamiento (8,520) y 903 fronteras no tienen otra.
+- **Las referencias degeneradas casi siempre atraviesan el plasma** (la Fase 2 ya lo vio en el 43 % de las `loose`; aquí se mide en las filas de entrenamiento)**:** 27 de 31 revisadas, frente a 0 de 169 sanas. Son el 17 % de las filas de entrenamiento (8,520) y 903 fronteras no tienen otra.
 - 21 fronteras oficiales tienen una punta que se cruza a sí misma (97 filas, 3 sanas). Los objetivos recalculados coinciden con los del dataset (error máximo 4 × 10⁻⁵).
-- **θ:** en `fixed_shape`, el signo de `z_sin[1,0]` y el del área coinciden en todas las fronteras. En `variable_shape` discrepan en el 0.9 %: allí hay que usar el área.
+- **θ:** en `fixed_shape`, el signo de `z_sin[1,0]` y el del área coinciden en todas las fronteras. En `variable_shape` discrepan en el 0.9 %: allí hay que usar el área. Comprobado en 24 casos que invertirlo deja iguales κ, d_CC y ε (≤ 10⁻¹³) y la pérdida de entrenamiento; d_CP cambia hasta un 0.06 % por la malla de medida (0.002 % con una malla 7 veces más fina).
 - Transolver hace 840 veces más multiplicaciones que la ResMLP con los mismos parámetros.
 
 ### Incidencias

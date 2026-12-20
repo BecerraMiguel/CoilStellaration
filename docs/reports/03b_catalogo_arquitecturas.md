@@ -413,7 +413,8 @@ Antes de entrenar nada he comprobado los datos oficiales de entrenamiento:
 minúsculo; en los siete que amplié, de menos del 1 % del tamaño de la sección.
 
 **Mi propuesta:** entrenar solo con los ejemplos sanos y sin esos 21 plasmas. Quedan 41,928 ejemplos y 4,903 plasmas. Se pierden 903 plasmas que solo tienen ejemplos degenerados. La alternativa es conservarlos sin imitar sus bobinas, solo con la pérdida física.
-**Es una decisión tuya**: en la Fase 2 se entrenó con todos.
+**Es una decisión tuya.** En la Fase 2 la receta fuerte se entrenó con todos, y las ResMLP del paper, ya filtradas (D-032). Allí el filtro no cambió el resultado en objetivos sanos (−0.001 en S, con la ResMLP del paper), así que el motivo es
+la limpieza física, no esperar más nota.
 
 ### 7.3 Etapas
 
