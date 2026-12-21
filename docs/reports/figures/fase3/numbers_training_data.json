@@ -1,0 +1,122 @@
+{
+ "fixed_shape/train": {
+  "rows": 50451,
+  "boundaries": 5808,
+  "degenerate_rows": 8520,
+  "coils_inside_plasma_rows": 7977,
+  "coils_inside_plasma_degenerate": 7878,
+  "coils_inside_plasma_healthy": 99,
+  "tip_boundaries": 21,
+  "tip_rows": 97,
+  "tip_rows_healthy": 3,
+  "kept_rows": 41829,
+  "kept_boundaries": 4902,
+  "by_stratum_rows_degenerate_inside": {
+   "tight": [
+    16683,
+    0,
+    0
+   ],
+   "medium": [
+    15839,
+    11,
+    8
+   ],
+   "loose": [
+    17929,
+    8509,
+    7969
+   ]
+  }
+ },
+ "fixed_shape/val": {
+  "rows": 2755,
+  "boundaries": 306,
+  "degenerate_rows": 456,
+  "coils_inside_plasma_rows": 430,
+  "coils_inside_plasma_degenerate": 424,
+  "coils_inside_plasma_healthy": 6,
+  "tip_boundaries": 1,
+  "tip_rows": 5,
+  "tip_rows_healthy": 0,
+  "kept_rows": 2293,
+  "kept_boundaries": 257,
+  "by_stratum_rows_degenerate_inside": {
+   "tight": [
+    982,
+    0,
+    0
+   ],
+   "medium": [
+    849,
+    0,
+    0
+   ],
+   "loose": [
+    924,
+    456,
+    430
+   ]
+  }
+ },
+ "variable_shape/train": {
+  "rows": 147742,
+  "boundaries": 13036,
+  "degenerate_rows": 21050,
+  "coils_inside_plasma_rows": 19553,
+  "coils_inside_plasma_degenerate": 19320,
+  "coils_inside_plasma_healthy": 233,
+  "tip_boundaries": 39,
+  "tip_rows": 278,
+  "tip_rows_healthy": 13,
+  "kept_rows": 126446,
+  "kept_boundaries": 11712,
+  "by_stratum_rows_degenerate_inside": {
+   "tight": [
+    49169,
+    0,
+    0
+   ],
+   "medium": [
+    49291,
+    70,
+    79
+   ],
+   "loose": [
+    49282,
+    20980,
+    19474
+   ]
+  }
+ },
+ "variable_shape/val": {
+  "rows": 8108,
+  "boundaries": 689,
+  "degenerate_rows": 1121,
+  "coils_inside_plasma_rows": 1042,
+  "coils_inside_plasma_degenerate": 1026,
+  "coils_inside_plasma_healthy": 16,
+  "tip_boundaries": 1,
+  "tip_rows": 5,
+  "tip_rows_healthy": 0,
+  "kept_rows": 6971,
+  "kept_boundaries": 628,
+  "by_stratum_rows_degenerate_inside": {
+   "tight": [
+    2766,
+    0,
+    0
+   ],
+   "medium": [
+    2685,
+    0,
+    1
+   ],
+   "loose": [
+    2657,
+    1121,
+    1041
+   ]
+  }
+ }
+}

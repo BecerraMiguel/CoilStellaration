@@ -222,9 +222,12 @@ Tests marked `network`/`desc` are skipped by default (`addopts` in `pyproject.to
 input enters a training run before its physical validity is checked, and only the official Proxima
 dataset is used for now (no unused ConStellaration boundaries, no blends). The Phase 2 recipe numbers
 above were obtained WITH 50 % blended boundaries, never checked: the Phase 5 control retrains without.
-Audit of the official fixed training rows: targets reproduce to 4e-5; reference coils cross the plasma in
-27 of 31 degenerate rows checked and 0 of 169 healthy ones (degenerate = 17 % of rows); 21 of 5,808
-boundaries have a tiny self-crossing tip. Whether to drop those rows is Miguel's pending decision.
+Full count of the official training rows (`scripts/fase3/count_training_data.py`,
+`numbers_training_data.json`): fixed train 50,451 rows, 8,520 degenerate, 7,977 with reference coils inside
+the plasma (7,878 of them degenerate, 99 healthy), 21 boundaries / 97 rows with a self-crossing tip;
+dropping all three leaves 41,829 rows / 4,902 boundaries. Variable train: 147,742 rows, 21,050 degenerate,
+19,553 inside (233 healthy), 278 tip rows; 126,446 kept. Targets reproduce to 4e-5. Whether to drop
+them is Miguel's pending decision.
 **What limits the pure recipe (Phase 3):** generalisation. Same checkpoint, healthy targets: strict 66 %
 on training rows vs. 32 % on validation (tight 49 vs. 8 %). Always report both, plus fresh boundaries.
 The recipe has no weight decay (the original's AdamW uses 0). 35 % of the fixed training boundaries run

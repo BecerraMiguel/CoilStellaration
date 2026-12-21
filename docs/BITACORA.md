@@ -1273,3 +1273,39 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal, sin subagentes).
+
+---
+
+## Entrada 20 — 2026-12-21 — Conteo completo de los datos oficiales de entrenamiento
+
+**Sesión / Fase:** sesión 9 (PC Ryzen); Fase 3, rama `feat/fase3`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | feat(analysis): count every official training row for degenerate targets, coils inside the plasma and self-crossing tips |
+
+### Qué se hizo
+- Miguel pidió cifras totales, no muestras. `scripts/fase3/count_training_data.py` revisa **todas** las filas de nuestros train y validación, en las dos pistas. Es reanudable y por bloques, porque el primer intento se quedó sin memoria y otro se cortó al reiniciarse el portátil.
+
+### Hallazgos
+| | fixed train | fixed val | variable train | variable val |
+|---|---|---|---|---|
+| Filas / fronteras | 50,451 / 5,808 | 2,755 / 306 | 147,742 / 13,036 | 8,108 / 689 |
+| Degeneradas | 8,520 | 456 | 21,050 | 1,121 |
+| Bobinas de referencia dentro del plasma | 7,977 (99 sanas) | 430 (6 sanas) | 19,553 (233 sanas) | 1,042 (16 sanas) |
+| Filas de fronteras con punta | 97 (3 sanas) | 5 | 278 (13 sanas) | 5 |
+| Quedan sin los tres grupos | 41,829 / 4,902 | 2,293 / 257 | 126,446 / 11,712 | 6,971 / 628 |
+
+- Casi todo ocurre en `loose`; en `tight` no hay ni degeneradas ni cruces.
+- La muestra de la Entrada 19 decía 0 de 169 sanas con cruce. El conteo completo encuentra 99 en fixed (0.2 % de las sanas).
+
+### Decisiones
+Ninguna nueva. Miguel está de acuerdo en no enseñar a la red con las filas degeneradas ni con las fronteras con punta, pero confirmará tras ver las cifras.
+
+### Notas de traspaso
+- Falta que Miguel confirme qué filas se usan y apruebe el reentrenamiento del control en Kaggle.
+- θ: aprobado para el inicio de la Fase 5 (Miguel, 2026-12-20), todavía sin implementar.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
