@@ -1,0 +1,101 @@
+{
+ "variable_shape": {
+  "rows": 1257,
+  "rows_by_stratum": [
+   68,
+   546,
+   643
+  ],
+  "odd_coils_per_row": {
+   "1": 1016,
+   "2": 235,
+   "3": 5,
+   "4": 1
+  },
+  "short_loops_rows": 694,
+  "long_loops_rows": 563,
+  "length_ratio_quantiles_10_50_90": [
+   0.509354091976328,
+   0.9078620807414644,
+   3.738774961590749
+  ],
+  "field_error_median_these_rows": 0.1056491881608963,
+  "field_error_median_short": 0.040863484144210815,
+  "field_error_median_long": 0.27504763007164,
+  "field_error_median_other_sound_rows": 0.032793428748846054
+ },
+ "fixed_shape": {
+  "rows": 345,
+  "rows_by_stratum": [
+   12,
+   108,
+   225
+  ],
+  "odd_coils_per_row": {
+   "1": 272,
+   "2": 72,
+   "4": 1
+  },
+  "short_loops_rows": 125,
+  "long_loops_rows": 220,
+  "length_ratio_quantiles_10_50_90": [
+   0.5335182186523683,
+   2.716327275409598,
+   3.973183680663863
+  ],
+  "field_error_median_these_rows": 0.16342301666736603,
+  "field_error_median_short": 0.0418633408844471,
+  "field_error_median_long": 0.257994145154953,
+  "field_error_median_other_sound_rows": 0.031286951154470444
+ },
+ "short_example": {
+  "requirements_id": "Dj5E4TKZ7AiLDQ9bqJUgvxr",
+  "stratum": 2,
+  "targets": {
+   "d_CC": 0.6639919877052307,
+   "d_CP": 0.6957507133483887,
+   "curvature": 4.520695209503174,
+   "field_error": 0.3952946066856384
+  },
+  "windings": [
+   0,
+   1,
+   1,
+   1,
+   1
+  ],
+  "length_ratio": 1.0507811531941176,
+  "currents_over_mean": [
+   1.032956838607788,
+   0.9812355041503906,
+   1.0046278238296509,
+   0.9992388486862183,
+   0.9819410443305969
+  ]
+ },
+ "long_example": {
+  "requirements_id": "D4aNsjBzCVbHiXVEhNgqmmD",
+  "stratum": 2,
+  "targets": {
+   "d_CC": 0.6237766146659851,
+   "d_CP": 0.6911141276359558,
+   "curvature": 3.076348304748535,
+   "field_error": 0.30536940693855286
+  },
+  "windings": [
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  "length_ratio": 2.960542816957178,
+  "currents_over_mean": [
+   1.0124952793121338,
+   1.0150585174560547,
+   1.0102858543395996,
+   1.0002938508987427,
+   0.961866557598114
+  ]
+ }
+}

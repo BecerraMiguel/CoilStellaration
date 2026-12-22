@@ -1177,3 +1177,260 @@ Más el commit que añade esta entrada (ROADMAP v1.5, `CLAUDE.md`, Entradas 8–
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 18 — 2026-12-18 — Fase 3: literatura, técnicas nuevas, diagnósticos y cartera de la Fase 5
+
+**Sesión / Fase:** sesión 7 (PC Ryzen); Fase 3 completa, rama `feat/fase3`. **Pendiente de que Miguel lea el informe** para fusionar y cerrar M3.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| `8aba4e1` | docs(literature): phase 3 briefing, note template and citation checker |
+| `6c7b262` | docs: reading criteria of the phase 3 diagnostics, fixed before running them |
+| `287fe6b` | feat(analysis): phase 3 diagnostics of field error, conflicts and ideal correctors |
+| `53c2d7a` | docs(literature): notes on coils, amortisation, generative models, operators and modular nets |
+| `8a88574` | docs(literature): notes on fusion ML and open exploration; the recipe has no weight decay |
+| `13236e2` | docs(literature): notes on geometry and symmetries; merged, verified bibliography |
+| `0b81990` | docs: phase 3 decisions in the roadmap and project guide; notes corrected after the cold review |
+| `777f73b` | wip: phase 3 report, synthesis and journal entry 18 (E4 averages and E7 pending) |
+| (este) | docs: phase 3 report (PDF), final diagnostics and journal entry 18 |
+
+### Qué se hizo
+- Miguel aprobó el plan: fase completa, sin Fable, literatura más diagnósticos sin entrenar, puro primero, y su documento de propuestas solo en local.
+- **58 fichas en 8 bloques** con 8 subagentes (5 Opus, 3 Sonnet): los 6 del ROADMAP, más FNO y módulos especializados (ideas de Miguel) y exploración abierta. 156 referencias comprobadas contra arXiv y Crossref.
+- **Diagnósticos E1–E7** sobre los checkpoints de la Fase 2, en CPU y sin usar `test`. Criterios de E1–E6 fijados antes; E7 lo pidió el revisor.
+- **Revisión en frío** (Opus): reprodujo las cifras y obligó a corregir la interpretación (lista en el informe, §9).
+- Entregables: `docs/reports/03_fase3_informe.{md,pdf}`, `03_literature_review.md`, `03_diagnosticos_criterios.md`, `docs/literature/`, `scripts/fase3/`. ROADMAP v2.2.
+
+### Hallazgos
+- **E6:** strict sano 66.2 % en filas de entrenamiento, 31.7 % en validación (`tight`: 48.8 y 7.8 %). **E7:** en mezclas nuevas, 30.0 %. La red resuelve lo que ve repetido. Falta saber si las mezclas tienen solución (X0a).
+- **θ al revés** en el 35 % de las fronteras de entrenamiento: misma superficie, otros coeficientes. El 24 % de las mezclas de la receta se cruza; 6 % tras unificar.
+- **E3:** conflicto en los pesos entre campo y d_CP (coseno −0.19; criterio cumplido, medida ruidosa). **E2:** mejorar d_CP un 5 % empeora ε más de un 5 % en 1 de cada 4 casos.
+- **E5 (24 fallos, correctores ideales):** strict 58 % conjunto, 25 % espacio nulo, 21 % libre; S 0.98, 0.91, 0.45. No cumple el criterio en strict.
+- **E4:** mejor de 6 por oráculo, +5.4 puntos: G4 no superada. Promediar 3 seeds, +0.9 puntos (no significativo); las 6, −3.6.
+- **E1:** el 65 % de la energía del error está en modos ≤ 4, pero anularlos deja ε en 1.26 veces el objetivo.
+- ConStellaration tiene 75,514 fronteras con N_FP = 3 sin usar (20,374 con los filtros del paper). Ninguna regla lo prohíbe ni lo autoriza.
+
+### Incidencias
+- El límite de uso cortó la sesión dos veces y el cierre de la sesión, otra: todo era reanudable y no se perdió nada.
+- E3 ocupaba ~4 GB y Claude Code paró la cadena por falta de memoria; reescrito por filas (2.6 GB).
+- Un trozo de E5 calculado con otro tamaño de muestra se borró y recalculó: no mezclar valores de `--n` en una carpeta.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-034 | Sin Fable: Opus es el modelo más fuerte. Decisión de Miguel | Indicación al aprobar la fase | – |
+| D-035 | **Retirada el 2026-12-19 sin haberse aprobado (ver Entrada 19).** Proponía: A4 (plasmas nuevos) primero, con X0 y θ unificado por delante; A5 aplazada por coste; FNO y módulos en la oleada 3 con las mismas reglas | E3–E7 y la literatura | Empezar por A5 (D-022); poner una puerta previa solo a los módulos |
+
+### Notas de traspaso
+- Miguel: leer `03_fase3_informe.pdf`, confirmar D-035 y decidir si se pregunta a Proxima por las fronteras externas. Papers ancla y test de Feynman, diferidos.
+- Siguiente: Fase 5, oleadas 0 y 1 (`03_literature_review.md` §5). X0a va primero porque decide si se adelanta la oleada 4.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal, 5 subagentes de literatura y el revisor); Sonnet 5.5 (3 subagentes).
+
+---
+
+## Entrada 19 — 2026-12-19 — Fase 3: D-035 retirada, catálogo de arquitecturas y auditoría de los datos oficiales
+
+**Sesión / Fase:** sesión 8 (PC Ryzen); Fase 3, rama `feat/fase3`. **Pendiente de que Miguel revise** para cerrar M3 y fusionar.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | feat: architecture catalogue with runnable skeletons, data audit and phase 5 as a comparison |
+
+### Qué se hizo
+- Miguel leyó el informe y no aprobó D-035. Criticó, con razón, que la receta de la Fase 2 se entrenara con fronteras mezcladas cuya física nunca se comprobó, y que el informe no incluyera la lista de arquitecturas.
+- **Catálogo** (`docs/reports/03b_catalogo_arquitecturas.{md,pdf}`): 17 fichas con diagrama, flujo de información, ventajas, desventajas y veredicto. La FNO va en dos versiones: pura y con Biot–Savart.
+- **Esqueletos ejecutables** (`src/coilgen/models/catalog.py`, `tests/test_catalog.py`): 18 redes sin entrenar, misma entrada, misma salida y 7.1–7.5 M de parámetros. Los diagramas leen los tamaños de ahí.
+- **Bloque L9** de literatura: VAE, GAN, flujos normalizantes, grafos, KAN y Mamba. 13 referencias nuevas; 169 en total, comprobadas.
+- **Fase 5 rehecha** en el ROADMAP (v2.3), el informe y la síntesis.
+- **Auditoría física** de los datos oficiales de entrenamiento (`scripts/fase3/official_data_audit.py`).
+
+### Hallazgos
+- **Las referencias degeneradas casi siempre atraviesan el plasma** (la Fase 2 ya lo vio en el 43 % de las `loose`; aquí se mide en las filas de entrenamiento)**:** 27 de 31 revisadas, frente a 0 de 169 sanas. Son el 17 % de las filas de entrenamiento (8,520) y 903 fronteras no tienen otra.
+- 21 fronteras oficiales tienen una punta que se cruza a sí misma (97 filas, 3 sanas). Los objetivos recalculados coinciden con los del dataset (error máximo 4 × 10⁻⁵).
+- **θ:** en `fixed_shape`, el signo de `z_sin[1,0]` y el del área coinciden en todas las fronteras. En `variable_shape` discrepan en el 0.9 %: allí hay que usar el área. Comprobado en 24 casos que invertirlo deja iguales κ, d_CC y ε (≤ 10⁻¹³) y la pérdida de entrenamiento; d_CP cambia hasta un 0.06 % por la malla de medida (0.002 % con una malla 7 veces más fina).
+- Transolver hace 840 veces más multiplicaciones que la ResMLP con los mismos parámetros.
+
+### Incidencias
+- El portátil se suspendió una hora con la auditoría en marcha. Con `systemd-inhibit` y `kde-inhibit --power` no volvió a ocurrir durante la sesión.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-035 | Retirada | Miguel no la aprobó: se apoyaba en datos externos y aplazaba la comparación de redes | – |
+| D-036 | La Fase 5 es una comparación de arquitecturas, solo con datos oficiales y sin mezclas. Decisión de Miguel; el detalle (brazos, etapas y criterios) está pendiente de su revisión | Quiere saber qué red es mejor aunque cueste más GPU | D-035 |
+| D-037 | Normas de datos de Miguel: la física correcta es lo primero, y ningún dato inventado o transformado se usa sin comprobarla; por ahora, solo el dataset oficial | Las mezclas de la Fase 2 nunca se comprobaron | – |
+
+### Notas de traspaso
+- **Decisiones pendientes de Miguel:** (1) qué hacer con las filas degeneradas; (2) aprobar cómo se unifica θ (explicado en la sesión, **sin implementar**); (3) revisar la lista de redes; (4) cerrar la fase.
+- El catálogo y el plan nuevo no han pasado por un revisor en frío.
+- Las cifras de la receta de la Fase 2 (32.3 % en sanos de test) son **con mezclas y con filas degeneradas**. La Fase 5 empieza por reentrenar el control.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal, sin subagentes).
+
+---
+
+## Entrada 20 — 2026-12-21 — Conteo completo de los datos oficiales de entrenamiento
+
+**Sesión / Fase:** sesión 9 (PC Ryzen); Fase 3, rama `feat/fase3`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | feat(analysis): count every official training row for degenerate targets, coils inside the plasma and self-crossing tips |
+
+### Qué se hizo
+- Miguel pidió cifras totales, no muestras. `scripts/fase3/count_training_data.py` revisa **todas** las filas de nuestros train y validación, en las dos pistas. Es reanudable y por bloques, porque el primer intento se quedó sin memoria y otro se cortó al reiniciarse el portátil.
+
+### Hallazgos
+| | fixed train | fixed val | variable train | variable val |
+|---|---|---|---|---|
+| Filas / fronteras | 50,451 / 5,808 | 2,755 / 306 | 147,742 / 13,036 | 8,108 / 689 |
+| Degeneradas | 8,520 | 456 | 21,050 | 1,121 |
+| Bobinas de referencia dentro del plasma | 7,977 (99 sanas) | 430 (6 sanas) | 19,553 (233 sanas) | 1,042 (16 sanas) |
+| Filas de fronteras con punta | 97 (3 sanas) | 5 | 278 (13 sanas) | 5 |
+| Quedan sin los tres grupos | 41,829 / 4,902 | 2,293 / 257 | 126,446 / 11,712 | 6,971 / 628 |
+
+- Casi todo ocurre en `loose`; en `tight` no hay ni degeneradas ni cruces.
+- La muestra de la Entrada 19 decía 0 de 169 sanas con cruce. El conteo completo encuentra 99 en fixed (0.2 % de las sanas).
+
+### Decisiones
+Ninguna nueva. Miguel está de acuerdo en no enseñar a la red con las filas degeneradas ni con las fronteras con punta, pero confirmará tras ver las cifras.
+
+### Notas de traspaso
+- Falta que Miguel confirme qué filas se usan y apruebe el reentrenamiento del control en Kaggle.
+- θ: aprobado para el inicio de la Fase 5 (Miguel, 2026-12-20), todavía sin implementar.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 21 — 2026-12-22 — `variable_shape` y datos físicamente correctos para la Fase 5; documento de datos y catálogo v2
+
+**Sesión / Fase:** sesión 9 (PC Ryzen); Fase 3, rama `feat/fase3`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | feat: phase 5 on variable_shape with physically sound rows only; training-data reference and variable-coil catalogue |
+
+### Qué se hizo
+- Miguel preguntó cuándo se había decidido trabajar solo con `fixed_shape`. **Nunca lo decidió.** Fue una propuesta de Claude en la Fase 3, presentada en los documentos como si estuviera decidida. Los ejemplos de `fixed_shape` están todos dentro de `variable_shape` (53,206 de 155,850 oficiales).
+- **Decisiones de Miguel:** D-038 y D-039 (abajo).
+- `scripts/fase3/count_training_data.py` ampliado: desglose por celda (N_FP, N_C), estrato, criterio de degeneración, sentido de θ por N_FP, rangos de requisitos y coste relativo. Números en `numbers_training_data.json`.
+- **Documento de datos:** `docs/reports/03c_datos_entrenamiento.{md,pdf}`.
+- **Catálogo versión 2:** `docs/reports/03b_catalogo_arquitecturas_v2.{md,pdf}`, con esqueletos en `src/coilgen/models/catalog_variable.py` (tests en `tests/test_catalog_variable.py`) y diagramas `v*.png` (`scripts/fase3/architecture_diagrams_variable.py`). Entrada de 94 números (se añaden N_FP y N_C), salida de 8 ranuras × 46 con máscara, posición de cada ranura y atención solo entre bobinas reales. La ficha 1 añade la variante por bobina. La versión 1 se conserva, marcada como superada para la Fase 5.
+- Actualizados ROADMAP (v2.4), `03_literature_review.md` §3 y §5, el informe de la Fase 3 (§3.4, §8.2) y `CLAUDE.md`.
+
+### Hallazgos
+- Con la mezcla real de máquinas y batches de una sola celda, el cálculo físico por paso cuesta 1.19 veces el de `fixed_shape`. Mezclar celdas en un batch obligaría a rellenar hasta la mayor, más de 4 veces el coste.
+- Los 19 esqueletos v2 quedan a ±2.5 % de los 7.34 M de la red actual. Con tres máquinas distintas (3,5; 2,8; 5,4), las ranuras sobrantes salen exactamente a cero.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-038 | La comparación de arquitecturas de la Fase 5 se entrena con **`variable_shape`** desde el principio. Solo la red de control (ResMLP) se entrena además únicamente con `fixed_shape`, para medir cuánto aportan las demás celdas | No gastar el doble de cómputo; usar todos los datos oficiales; el límite medido es la generalización | `fixed_shape` primero y `variable_shape` después (propuesta de Claude, nunca aprobada) |
+| D-039 | Solo se entrena con ejemplos **físicamente correctos**: sin degenerados, sin bobinas de referencia dentro del plasma y sin plasmas con punta (126,446 de 147,742 en `variable_shape`) | No enseñar mala física a la red (D-037) | Conservarlos solo con pérdida física (opción C) |
+
+D-036 sigue en pie (comparación de arquitecturas), ahora con D-038 y D-039. θ: aprobado por Miguel el 2026-12-20 para la etapa 0.
+
+### Notas de traspaso
+- Siguiente: etapa 0 de la Fase 5. Implementar filtro, θ, batches por celda y salida con máscara en entrenamiento, evaluación y ONNX, con tests. Después, el control de dos maneras en Kaggle (~6.5–7 unidades).
+- Miguel aún no ha cerrado la Fase 3 ni autorizado el merge a `main`.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 22 — 2026-12-22 — Revisión independiente del catálogo v2, los datos y el plan; correcciones
+
+**Sesión / Fase:** sesión 9 (PC Ryzen); Fase 3, rama `feat/fase3`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | fix: findings of the independent review (coupling-flow leak, finer tip check, encircling check, phase 5 costs and controls) |
+
+### Qué se hizo
+- A petición de Miguel, un subagente Opus con esfuerzo alto revisó en frío, sin modificar el repositorio, el catálogo v2, el documento de datos, el plan de la Fase 5 y la coherencia de D-038 y D-039. Su veredicto: se puede cerrar con correcciones; **ningún fallo crítico**, seis importantes y 16 menores. Todos corregidos.
+- **I1.** Ficha 14 (flujo normalizante): el ruido de las ranuras vacías influía en las reales y la máscara final rompía la reversibilidad. Corregido en `catalog_variable.py`: ruido enmascarado y escala y desplazamiento a cero en las ranuras vacías. Test nuevo en las 19 redes (`test_empty_slots_never_reach_the_real_coils`); comprobado que falla con la versión antigua.
+- **I2.** Ficha 6: la física se calcula para las 4 propuestas, así que cuesta 4–5 unidades.
+- **I3.** La final usa 3 seeds nuevas por finalista; la seed de la criba no cuenta.
+- **I4.** El control de dos maneras mide la aportación de las otras celdas a igual cómputo; la red de `fixed_shape` no se evalúa fuera de su celda.
+- **I5.** Puntas: 97 cortes de medio periodo, cruce de segmentos con 256 puntos y número de vueltas de la tangente (2,048 puntos). Nuevas cifras en `03c`.
+- **I6.** Cuarta comprobación: una bobina modular gira una vez alrededor de una curva interior del plasma (la parte m = 0, o el centro de cada sección si aquella se sale). Algunas bobinas de referencia son lazos al lado del plasma («de silla»).
+- Plan de la Fase 5 revisado: 44–61 unidades, 55–76 h de T4.
+
+### Hallazgos (conteo completo, nuestro train)
+| | `variable_shape` | `fixed_shape` |
+|---|---|---|
+| Plasmas con punta (antes) | 70 (39) | 38 (21) |
+| Filas de esos plasmas (sanas) | 490 (25) | 173 (7) |
+| Filas correctas con D-039 | 126,434 de 11,704 plasmas | 41,825 de 4,900 |
+| … con alguna bobina que no rodea el plasma | 1,257 (1.0 %; `tight` 68, `medium` 546, `loose` 643) | 345 |
+| Correctas si también se quitan | 125,177 | 41,480 |
+| Plasmas sin curva interior válida (filas sin comprobar) | 8 (87) | 8 (37) |
+
+En validación de `variable_shape`, 90 de las 6,971 filas correctas tienen una de esas bobinas.
+
+### Decisiones
+Ninguna nueva en esta entrada. Miguel decidió después quitar también esas filas (D-040, Entrada 23).
+
+### Notas de traspaso
+- Tras esa decisión: fusión de `feat/fase3` en `main`, CI y cierre de M3. Miguel lo autorizó si la revisión salía correcta.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal); Opus (subagente revisor, esfuerzo alto).
+
+## Entrada 23 — 2026-12-22 — D-040 (bobinas «de silla») y cierre de la Fase 3 (M3)
+
+**Sesión / Fase:** sesión 9 (PC Ryzen); Fase 3, rama `feat/fase3`, fusionada en `main`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | feat: drop reference coils that do not encircle the plasma (D-040) and close phase 3 |
+| (fusión) | Merge branch 'feat/fase3': phase 3 (literature, diagnostics, architecture catalogue, training data) |
+
+### Qué se hizo
+- **Decisión de Miguel (D-040):** también se quitan las filas con alguna bobina de referencia que no rodea el plasma, y las de los 8 plasmas donde no se pudo comprobar. Pidió una explicación más detallada de qué es una bobina «de silla» y que quede en el documento de datos.
+- `count_training_data.py`: `coil_windings` (vueltas de cada bobina alrededor de una curva interior del plasma) y la máscara final de entrenamiento (`training_rows`), que pasa las cuatro comprobaciones. Conteo completo repetido.
+- `saddle_coil_figure.py` (nuevo): mide estas bobinas y dibuja dos ejemplos reales (`figures/fase3/datos_bobina_silla.png`, `numbers_saddle_coils.json`). La búsqueda de puntas, lenta, se hace solo en los plasmas candidatos.
+- `03c` §4.4 reescrita: qué es una bobina modular y una de silla, cómo se mide, los dos tipos, por qué no es física incorrecta y por qué se quitan. Cifras actualizadas en `03c`, el informe, el catálogo v2, la revisión de literatura, el ROADMAP (v2.5) y `CLAUDE.md`.
+- **Cierre de la Fase 3 (M3)**, con la autorización de Miguel: fusión de `feat/fase3` en `main` (`--no-ff`) y CI. Sin etiqueta de versión: el ROADMAP no prevé una para M3.
+
+### Hallazgos
+| Entre las filas que pasan las otras tres comprobaciones (`variable_shape`) | Filas | Longitud frente a las otras bobinas | Error de campo (mediana) |
+|---|---|---|---|
+| Lazo corto, al lado del plasma | 694 | ~0.5–0.9 | 4.1 % |
+| Lazo largo, un rodeo lejos del plasma | 563 | ~3–4 | 27.5 % |
+| Resto (las que se usan) | 125,125 | | 3.3 % |
+
+- Casi todas dan cero vueltas alrededor del plasma; llevan una corriente normal.
+- Pasar de una bobina que rodea el plasma a una que no lo rodea obliga a cortarlo: una red que aprenda las dos formas producirá bobinas que cruzan el plasma entre medias.
+
+| Datos de entrenamiento finales (D-039 + D-040) | `variable_shape` | `fixed_shape` |
+|---|---|---|
+| Nuestro train | **125,125** filas de 11,620 plasmas | **41,464** de 4,859 |
+| Nuestra validación | 6,881 de 621 | 2,267 de 254 |
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-040 | No se entrena con filas en las que alguna bobina de referencia no rodea el plasma (bobinas «de silla»), ni con las de los 8 plasmas donde no se puede comprobar | Es otra forma de solución, un 1 % de los datos, con un error de campo tres veces mayor; mezclarla con los aros enseña a la red bobinas que cruzan el plasma | Conservarlas: son filamentos válidos que cumplen sus requisitos |
+
+### Notas de traspaso
+- **Fase activa: Fase 5**, etapa 0: filtro de datos (D-039, D-040), unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX, con sus tests. Después, el control de dos maneras en Kaggle (unas 8 h de T4), cuando Miguel lo confirme.
+- Diferido para Miguel, sin bloquear: los 5 papers ancla y el test de Feynman de la Fase 3.
+- `count_training_data.py` tardó ~2.5 h en CPU por la búsqueda fina de puntas (compara cada tramo de cada sección con todos los demás, en un solo núcleo). Desde ahora esa búsqueda también se guarda en `outputs/fase3/count/`, como la de bobinas dentro del plasma; el archivo se crea en la próxima ejecución.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).

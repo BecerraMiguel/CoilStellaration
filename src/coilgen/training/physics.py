@@ -1,6 +1,6 @@
 """Physics-informed training (recipe of ``phanerozoic/coilstellaration-direct``, MIT), fixed shape.
 
-1. Fit: squared error to the standardised reference coilsets (OneCycle AdamW).
+1. Fit: squared error to the standardised reference coilsets (one-cycle Adam, no weight decay).
 2. Physics: mean of ``log1p(field + mu * geometry + anchor * squared error)`` on sampling grids
    that move every step; optionally some rows take a blended, unlabelled boundary. Exponential
    moving average of the weights; the checkpoint is the average with the best strict feasibility on
@@ -46,7 +46,7 @@ def one_cycle(peak: float, steps: int, pct_start: float):
     return schedule(peak / 25, peak, peak / 25e4), schedule(0.95, 0.85, 0.95)
 
 
-def _adamw(peak: float, steps: int, pct_start: float, clip: float | None):
+def _adam(peak: float, steps: int, pct_start: float, clip: float | None):
     rate, beta1 = one_cycle(peak, max(steps, 2), pct_start)
     adam = optax.inject_hyperparams(optax.adam)(learning_rate=rate, b1=beta1)
     return optax.chain(optax.clip_by_global_norm(clip), adam) if clip else adam
@@ -215,8 +215,8 @@ def train_seed(
     snapshot, path = out / f"seed{seed}_state.pkl", out / f"seed{seed}.npz"
     out.mkdir(parents=True, exist_ok=True)
     phases = [
-        ("fit", fit_grads, _adamw(h.fit_learning_rate, h.fit_steps, 0.3, None), h.fit_steps),
-        ("physics", physics_grads, _adamw(h.learning_rate, h.steps, 0.05, 1.0), h.steps),
+        ("fit", fit_grads, _adam(h.fit_learning_rate, h.fit_steps, 0.3, None), h.fit_steps),
+        ("physics", physics_grads, _adam(h.learning_rate, h.steps, 0.05, 1.0), h.steps),
     ]
     saved = {"phase": 0, "step": 0, "best": -1.0, "seconds": 0.0, "shaper": None}
     if resume and snapshot.exists():

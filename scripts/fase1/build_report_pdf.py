@@ -41,7 +41,7 @@ table { border-collapse: collapse; width: 100%; margin: 6pt 0; font-size: 8.2pt;
 th, td { border-bottom: 1px solid #e0e0e0; padding: 2.5pt 4pt; vertical-align: top; }
 th { background: #eef4fc; text-align: left; }
 img { max-width: 100%; display: block; margin: 6pt auto 2pt auto; }
-figure, p:has(> img) { page-break-inside: avoid; }
+figure, p:has(> img) { page-break-inside: avoid; page-break-after: avoid; }
 .caption { font-size: 8.2pt; color: #555; text-align: center; margin: 0 6% 8pt 6%; }
 blockquote { border-left: 3px solid #84b9f3; margin-left: 0; padding-left: 8pt; color: #444; }
 """

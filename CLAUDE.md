@@ -7,7 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `coilgen`: learning-based generation of stellarator coilsets for the **CoilStellaration** benchmark
 (Proxima Fusion; paper arXiv:2611.12689, NeurIPS 2026 Evaluations & Datasets; released 2026-11-11).
 Owner: Miguel Becerra (Spanish-speaking; goal: professional fusion+AI portfolio, learn along the way).
-Phases 0-2 are done (data, EDA, JAX metrics, evaluation harness, baselines, pure recipe).
+Phases 0-3 are done (data, EDA, JAX metrics, evaluation harness, baselines, pure recipe; literature,
+diagnostics, architecture catalogue, training-data audit; M3 closed 2026-12-22). Active: Phase 5
+(comparison of architectures on `variable_shape`), starting with stage 0.
 Status and plan live in `docs/ROADMAP.md`; the running journal in `docs/BITACORA.md` (both Spanish).
 
 **Strategy since 2026-12-01 (D-018):** the leaderboard is saturated by hybrids (in-graph optimizers reach
@@ -155,6 +157,14 @@ The board moved fast; the 2026-11-12 numbers above are history. Regenerate with
   (harness: sets `dev-300`, `val-full`, `test`; backends `physics`/`desc`; boundary bootstrap),
   `coilgen.models` + `coilgen.training` (paper baselines, physics-informed recipe), `coilgen.export`
   (ONNX). `scripts/fase2/results.py` writes every number and figure of `docs/reports/02_fase2_informe.md`.
+- `docs/literature/`: Phase 3 notes (58 papers in 8 blocks plus L9, `_sintesis.md` per block, verified
+  `references.bib`). `docs/reports/03_literature_review.md` holds the decision matrix and the Phase 5
+  protocol (comparison of architectures, D-036); `03_fase3_informe.pdf` is the version for Miguel.
+  `docs/reports/03b_catalogo_arquitecturas.pdf`: 17 candidate networks with diagrams (v1, fixed_shape;
+  skeletons in `coilgen.models.catalog`). **v2 for a variable number of coils, the one Phase 5 follows:**
+  `03b_catalogo_arquitecturas_v2.pdf`, skeletons in `coilgen.models.catalog_variable` (94 inputs, 8 slots
+  x 46 outputs with a mask). Training data reference: `03c_datos_entrenamiento.md`.
+- `scripts/fase3/`: citation checker and diagnostics E1-E7 (`coilgen.analysis.diagnostics`).
 - `scripts/fase1/`: Phase 1 analysis scripts (every report number/figure); `configs/fase1/`:
   approach classification of public submissions. Reports in `docs/reports/` (figures in
   `docs/reports/figures/fase1/`, numbers in its `numbers_*.json`).
@@ -188,6 +198,14 @@ bash scripts/fase1/run_desc_chunks.sh 25               # DESC experiments on own
 uv run python scripts/fase1/desc_summary.py && uv run python scripts/fase1/build_report_pdf.py
 uv run pytest -m network tests/                         # paper counts (needs the HF data)
 ```
+Phase 3 (needs the local Phase 2 checkpoints in `outputs/`):
+```bash
+python3 scripts/fase3/check_references.py                  # arXiv/Crossref check of every .bib
+uv run python scripts/fase3/diagnostics.py e6 summary      # e1a e1b e2 e3 e4 e5 e6 e7; hours on CPU
+uv run python scripts/fase3/architecture_diagrams.py       # catalogue: sizes and diagrams (JAX on CPU)
+uv run python scripts/fase3/official_data_audit.py --n 200 # physics of the official training data
+JAX_PLATFORMS=cpu uv run python scripts/fase3/count_training_data.py fixed_shape variable_shape  # D-039/D-040 counts
+```
 Phase 2 training/evaluation (`make test`, `make reproduce-baseline`, `make report`):
 ```bash
 uv run python scripts/train.py configs/baselines/res_mlp_fixed.yaml          # --debug = smoke run
@@ -203,6 +221,31 @@ with seed-aware intervals: 3 seeds resolve ~3 points of strict, not 1-2. Never s
 training lowered the MLP's S). Reference numbers (test, fixed, 3 seeds): faithful `direct` recipe strict 44.0 % / S 0.670
 (healthy 31.7 % / 0.598); with D-026/D-027 44.4 % / 0.687 (healthy 32.3 % / 0.619); ResMLP 3.7 % / 0.075.
 Tests marked `network`/`desc` are skipped by default (`addopts` in `pyproject.toml`).
+**Data rules (Miguel, 2026-12-19, D-037): physics correctness comes first.** No invented or transformed
+input enters a training run before its physical validity is checked, and only the official Proxima
+dataset is used for now (no unused ConStellaration boundaries, no blends). The Phase 2 recipe numbers
+above were obtained WITH 50 % blended boundaries, never checked: the Phase 5 control retrains without.
+Full count of the official training rows (`scripts/fase3/count_training_data.py`,
+`numbers_training_data.json`): fixed train 50,451 rows, 8,520 degenerate, 7,977 with reference coils inside
+the plasma (7,878 of them degenerate, 99 healthy), 38 boundaries / 173 rows with a self-crossing tip (97 cuts);
+dropping all three leaves 41,825 rows / 4,900 boundaries. Variable train: 147,742 rows, 21,050 degenerate,
+19,553 inside (233 healthy), 490 tip rows (70 boundaries); 126,434 pass. A 4th check (independent review,
+2026-12-22): 1,257 of those variable rows (345 fixed) have a coil that does not encircle the plasma
+(winding 0 about an inner curve: saddle-like loop, short or a long detour; their field error is ~3x the
+rest), plus 52 (16) rows of 8 boundaries that cannot be checked. Targets reproduce to 4e-5. **D-039 +
+D-040: train only on the rows that pass all four checks: variable 125,125 rows / 11,620 boundaries, fixed
+41,464 / 4,859; validation 6,881 / 2,267.** **D-038: Phase 5 trains every architecture on `variable_shape`**
+(fixed_shape rows are a subset of it); only the ResMLP control is also trained on fixed_shape alone.
+Data reference: `docs/reports/03c_datos_entrenamiento.md`.
+**What limits the pure recipe (Phase 3):** generalisation. Same checkpoint, healthy targets: strict 66 %
+on training rows vs. 32 % on validation (tight 49 vs. 8 %). Always report both, plus fresh boundaries.
+The recipe has no weight decay (the original's AdamW uses 0). 35 % of the fixed training boundaries run
+theta the other way round (signed area > 0, in fixed shape the same as `z_sin[1,0] > 0`; same surface under
+`r_cos[m,n] -> r_cos[m,-n]`, `z_sin[m,n] -> -z_sin[m,-n]` for m >= 1): unifying it was approved by Miguel
+(2026-12-20) for Phase 5 stage 0, not implemented yet; in variable_shape decide by the signed area
+(the `z_sin[1,0]` sign disagrees on 118 boundaries). 24 % of the old blends had self-crossing sections.
+75,514 N_FP = 3 ConStellaration boundaries have no coils and are unused; no rule allows or forbids
+training on them (parked, D-037).
 The evaluator samples each coil at 401 fixed points of t (`LinearGrid(N=200)` = 2N+1 nodes; surface 161x161): shifting a curve's parameter origin
 changes kappa_max/d_CC by up to ~0.8 % (not a scoring-invariant gauge; D-021). D-026: TRAINING
 losses measure geometry origin-independently (dense sampling or a random t-offset per step: the
@@ -300,6 +343,6 @@ current one with `grep -m1 'model name' /proc/cpuinfo` (or `grep -c avx /proc/cp
 - Data, checkpoints and ONNX files are never committed (`.gitignore`); paper PDFs stay local in
   `docs/papers/`.
 - Ruff line length 100, Python 3.12, uv only (no pip installs).
-- Model-selection policy for Claude subagents (`model` param: haiku|sonnet|opus|fable): see
-  `docs/ROADMAP.md` for per-phase assignments. Defaults: Fable for deep research/novel reasoning,
-  Opus for hard coding/design, Sonnet for routine coding/docs/EDA, Haiku for bulk/simple tasks.
+- Model-selection policy for Claude subagents (`model` param: haiku|sonnet|opus): **no Fable**
+  (Miguel, 2026-12-18, D-034); Opus is the strongest model in use. Defaults: Opus for deep research,
+  novel reasoning, hard coding/design; Sonnet for routine coding/docs/EDA; Haiku for bulk/simple tasks.

@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 2.1 — 2026-12-18.
+> Documento vivo compartido entre Miguel y Claude. Versión 2.5 — 2026-12-22.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -104,6 +104,14 @@ Ordenadas por relación valor/riesgo. Cada una tiene un experimento barato que l
 | A7 | **Retrieval** de coilsets de entrenamiento cercanos como condición o punto de partida | Los vecinos más próximos son un prior fuerte y multimodal; caben en 50 MiB en fp16 (ya demostrado por terceros) | Score del vecino más próximo sin modificar (parte de la escalera de baselines) | Etiquetado: un dataset embebido en el grafo ya no es "solo pesos" |
 | A8 | **Refinamiento amortizado / unrolled** (K pasos fijos de Gauss–Newton/LM con hiperparámetros aprendidos, entrenado extremo a extremo) | Combina un buen punto inicial con unas pocas correcciones informadas por la física; el estudio de warm-start del paper ya muestra que el inicio aprendido acelera a DESC | Curva score vs. nº de pasos de refinamiento desde distintos inicios, offline en JAX | Ambigüedad de reglas; escribir Biot–Savart y jacobianos en ONNX |
 
+**Actualización tras la Fase 3 (v2.3, D-036; sustituye a la propuesta D-035, que Miguel no aprobó):** la Fase 5 es una **comparación de arquitecturas**, solo con datos oficiales y sin fronteras mezcladas. A4 se aparca en lo que añade plasmas; A5 entra en la comparación con
+tres redes (varias cabezas, *flow matching* y un paso con física). A3 sigue descartada para las bobinas, pero se propone unificar el sentido de θ de la entrada. Se añaden las dos ideas de Miguel: **FNO** (una versión pura y otra con Biot–Savart, en tabla aparte) y **módulos por
+requisito, todos activos**. Catálogo: `docs/reports/03b_catalogo_arquitecturas_v2.pdf`. Detalle: `docs/reports/03_literature_review.md` §3–5.
+
+**Datos de la Fase 5 (Miguel, 2026-12-21):** la comparación se entrena con **`variable_shape`** (D-038), no con `fixed_shape` primero, para no gastar el doble de cómputo. Solo el control se entrena también con `fixed_shape`. Y solo con ejemplos **físicamente correctos** (D-039): sin degenerados, sin bobinas dentro del plasma y sin plasmas con punta, y (D-040, 2026-12-22) sin bobinas de referencia que no rodean el plasma («de silla»): **125,125 de 147,742**. Detalle: `docs/reports/03c_datos_entrenamiento.md`.
+
+**Normas de datos (Miguel, 2026-12-19, D-037):** lo primero es que la física sea correcta, así que ningún dato inventado o transformado entra en un entrenamiento sin comprobar antes su validez física; y se trabaja solo con el dataset oficial de Proxima hasta nuevo aviso.
+
 **Hilo conductor para el write-up:** la contribución no es un punto, sino la **frontera de Pareto calidad vs. cómputo de inferencia** — desde un forward pass puro hasta N pasos de refinamiento — con el mismo harness y las mismas instancias. Esto convierte la ambigüedad de las reglas en un eje de análisis en lugar de en un problema.
 
 ### 2.4 Ambigüedad de las reglas y postura del proyecto
@@ -136,7 +144,7 @@ Zonas grises y cómo las tratamos:
 | 0 | Setup y fundamentos | 1.5 semanas | — | Sonnet |
 | 1 | EDA y anatomía del score | 2 semanas | 0 | Sonnet (+ Opus para análisis) |
 | 2 | Reproducción de baselines, harness y primer envío | 3 semanas | 1 | Opus / Sonnet |
-| 3 | Revisión de literatura (en paralelo con 0–2) | ~6 sesiones repartidas | — | Fable |
+| 3 | Revisión de literatura y diagnósticos (hecha, 2026-12-18) | 1 tanda | — | Opus |
 | 4 | Métricas diferenciables en JAX | 4 semanas | 2 | Opus (+ Fable para numérica sutil) |
 | 5 | Track A v1: entrenamiento physics-informed | 5 semanas | 4 | Opus |
 | 6 | Track A v2: modelos avanzados y multimodalidad | 6 semanas | 3, 5 | Fable (diseño) / Opus (implementación) |
@@ -285,24 +293,34 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 **Tareas**
 
-- [ ] Bloque 1 — Bobinas de stellarator: NESCOIL (Merkel 1987), REGCOIL (Landreman 2017), FOCUS (Zhu et al. 2018), optimización con SIMSOPT (Landreman et al. 2021; Wechsung et al. 2022), QUASR (Giuliani et al.), DESC (Dudt & Kolemen 2020; Panici/Conlin et al. 2023), optimización single-stage, bobinas de sección finita.
-- [ ] Bloque 2 — Contexto de Proxima: ConStellaration (Cadena et al. 2025), concepto Stellaris, y el propio CoilStellaration con apéndices.
-- [ ] Bloque 3 — Optimización amortizada y learning-to-optimize: tutorial de Amos sobre amortized optimization; survey L2O (Chen et al. 2022); deep unrolling (Monga et al. 2021); restricciones duras en redes (DC3, Donti et al. 2021); surrogates auto-supervisados por objetivo en problemas inversos de ingeniería.
-- [ ] Bloque 4 — Modelos generativos condicionales: DDPM, flow matching (Lipman et al. 2023), rectified flow y destilación a pocos pasos, classifier-free guidance, guiado por física (diffusion posterior sampling), multiple-choice learning / winner-takes-all.
-- [ ] Bloque 5 — Geometría y simetrías: redes equivariantes y sobre conjuntos (Deep Sets, Set Transformer), representaciones de curvas, operadores neuronales.
-- [ ] Bloque 6 — ML en diseño de fusión: surrogates de equilibrio y de bobinas, trabajos previos de generación de bobinas con ML.
-- [ ] Ficha por paper (problema, método, resultado, relevancia para nosotros, idea accionable) en `docs/literature/`.
-- [ ] Síntesis final: tabla "idea → apuesta → fase → experimento mínimo" y revisión de la lista de apuestas de §2.3.
+- [x] Bloque 1 — Bobinas de stellarator (`docs/literature/L1_bobinas/`, 9 fichas). NESCOIL no se pudo leer (de pago).
+- [x] Bloque 2 — Contexto de Proxima, y Bloque 6 — ML en diseño de fusión (`L2_fusion_ml/`, 7 fichas). Stellaris no se pudo leer (de pago).
+- [x] Bloque 3 — Optimización amortizada y learning-to-optimize (`L3_amortizada/`, 7 fichas).
+- [x] Bloque 4 — Modelos generativos condicionales y multi-hipótesis (`L4_generativos/`, 7 fichas).
+- [x] Bloque 5 — Geometría y simetrías (`L7_geometria/`, 5 fichas) y **FNO y operadores neuronales**, idea de Miguel (`L5_operadores/`, 7 fichas).
+- [x] *(añadido)* **Módulos especializados siempre activos**, idea de Miguel (`L6_modular/`, 8 fichas).
+- [x] *(añadido)* Exploración abierta fuera de A1–A8 (`L8_exploracion/`, 8 fichas).
+- [x] Ficha por paper en `docs/literature/`: 58 fichas, 169 referencias comprobadas con `scripts/fase3/check_references.py`.
+- [x] *(añadido)* Diagnósticos E1–E7 sin entrenar, con criterios fijados antes (`docs/reports/03_diagnosticos_criterios.md`, `scripts/fase3/diagnostics.py`).
+- [x] Síntesis final, matriz de decisión y plan de la Fase 5 (`docs/reports/03_literature_review.md`), con revisión en frío (la revisión es anterior a los cambios del 2026-12-19).
+- [x] *(añadido el 2026-12-19, a petición de Miguel)* Catálogo de arquitecturas con diagramas y tamaños comprobados (`docs/reports/03b_catalogo_arquitecturas.{md,pdf}`, `src/coilgen/models/catalog.py`) y bloque L9 (VAE, GAN, flujos, grafos, KAN, Mamba).
+- [x] *(añadido el 2026-12-19)* Auditoría física de los datos oficiales de `fixed_shape` (`scripts/fase3/official_data_audit.py`).
+- [x] *(añadido el 2026-12-21)* Conteo completo de los datos de entrenamiento de las dos pistas y documento de datos (`scripts/fase3/count_training_data.py`, `docs/reports/03c_datos_entrenamiento.md`).
+- [x] *(añadido el 2026-12-22)* Revisión independiente (Opus, esfuerzo alto) del catálogo v2, los datos y el plan: sin fallos críticos; seis importantes, corregidos (BITACORA Entrada 22).
+- [x] *(añadido el 2026-12-21)* Catálogo versión 2, para número variable de bobinas (`docs/reports/03b_catalogo_arquitecturas_v2.{md,pdf}`, `src/coilgen/models/catalog_variable.py`).
 
-**Entregables.** `docs/literature/<bloque>/<paper>.md`, `docs/literature/references.bib`, `docs/reports/03_literature_review.md`.
+**Entregables.** `docs/literature/<bloque>/<paper>.md`, `docs/literature/references.bib`, `docs/reports/03_literature_review.md`, informe para Miguel `docs/reports/03_fase3_informe.{md,pdf}`, catálogo `docs/reports/03b_catalogo_arquitecturas.{md,pdf}` (v1) y `03b_catalogo_arquitecturas_v2.{md,pdf}`, datos `docs/reports/03c_datos_entrenamiento.{md,pdf}`.
 
 **Definition of Done.** ≥ 30 fichas; cada apuesta A1–A8 tiene al menos dos referencias de apoyo o de advertencia; la síntesis propone como mínimo dos ideas nuevas o descarta con argumentos alguna de las existentes; todas las citas verificadas (título, autores, año, identificador).
+
+**Estado de la Definition of Done (2026-12-18):** fichas, apuestas con ≥ 2 referencias, ideas nuevas y citas verificadas ✔. Ejecutada con Opus y Sonnet, sin Fable, por decisión de Miguel (D-034). **Cerrada el 2026-12-22 (M3 cumplido)**, tras la revisión de Miguel y la revisión independiente (BITACORA, Entradas 22 y 23). Los papers ancla y el test de Feynman
+quedan para él; guía de lectura en `docs/literature/L1_bobinas/_sintesis.md` §6.
 
 **Aprendizaje para Miguel.** Leer en profundidad, él mismo, cinco papers ancla: REGCOIL, FOCUS, Wechsung et al. 2022, Kappel–Landreman, y el tutorial de Amos. Para el resto bastan las fichas.
 
 **Riesgos y mitigación.** Citas inventadas o mal atribuidas → toda referencia se comprueba contra arXiv/DOI antes de entrar en `references.bib`; las de este roadmap también están pendientes de esa verificación. Dispersión → timebox de 6 sesiones y foco en ideas accionables.
 
-**Modelos.** **Fable** para la lectura cruzada y la síntesis (es donde más rinde); subagentes Sonnet/Haiku para localizar PDFs y extraer metadatos; el MCP de literatura científica para búsquedas en arXiv.
+**Modelos.** Opus para la lectura cruzada y la síntesis (sin Fable, D-034); subagentes Sonnet/Haiku para localizar PDFs y extraer metadatos; el MCP de literatura científica para búsquedas en arXiv.
 
 ---
 
@@ -352,30 +370,42 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 ---
 
-### Fase 5 — Track A v1: entrenamiento physics-informed en un solo forward pass
+### Fase 5 — Track A v1: comparación de arquitecturas con entrenamiento physics-informed
 
-**Objetivo.** Superar con claridad a todos los baselines publicados con una red de un solo paso, sin física en el grafo de inferencia.
+**Objetivo.** Saber qué arquitectura resuelve mejor el problema a igualdad de datos, tamaño y pérdida, y cuánto vale ver la física al usar la red. Las puras no llevan física en el grafo de inferencia; la FNO con Biot–Savart sí, y se informa aparte.
 
 **Por qué importa.** Es el resultado central del proyecto y el que responde a la pregunta del paper tal como está formulada.
+
+**Plan de ejecución (v2.4, D-036, D-038, D-039).** Protocolo, brazos, controles y criterios en `docs/reports/03_literature_review.md` §5, que **manda sobre la lista de tareas de abajo**; esta se conserva como inventario. Los números de ficha son los del catálogo versión 2.
+
+- [ ] **Etapa 0. Preparación** (~3–4 unidades de ~75 min de T4): filtro de datos físicamente correctos (D-039), sin mezclas (`fresh: 0`), θ unificado (aprobado el 2026-12-20), batches de una sola celda (N_FP, N_C) y salida de 8 ranuras con máscara en el entrenamiento, la evaluación y el ONNX, con sus tests; interfaz común; prueba de 64 filas y tiempos.
+- [ ] **Etapa 1. El control de dos maneras** (~6.5–7): ResMLP con máscara, 3 seeds con `variable_shape` y 3 solo con `fixed_shape`, mismos pasos. Se comparan en la celda 3,5 (aportación de las otras celdas **a igual cómputo**); la de `fixed_shape` no se evalúa fuera de su celda.
+- [ ] **Etapa 2. Ajuste** (~4–5): dos tasas de aprendizaje por red, 20,000 pasos.
+- [ ] **Etapa 3. Primera ronda** (20–27), en `variable_shape`: con 1 seed, ResMLP profunda y por bobina (1), **FNO pura** (2) y su control sin ondas, **módulos** (4), transformer (5), varias respuestas (6), *flow matching* (7) y un paso con física (8). En tabla aparte, **FNO con
+  Biot–Savart** (3) y su control sin F-FNO.
+- [ ] **Etapa 4. Final** (11–18): las tres mejores puras, con 3 seeds nuevas cada una (la de la criba no cuenta); más el control de los módulos si llegan.
+- [ ] **Etapa 5. Confirmación:** lista fijada antes, un único uso contado de `test`, DESC y control físico de las salidas.
+- [ ] Medir siempre por N_FP, en la celda 3,5 y en 600 filas fijas de entrenamiento, para separar ajuste y generalización.
+- [ ] Después, sobre la red ganadora: regularización, optimizador, forma de la pérdida y curva de datos.
 
 **Tareas**
 
 - [ ] Experimento mínimo: fine-tune del baseline reproducido con `L = Σ max(0, v_i + m_i)/α_i` (margen `m_i`), y medir ΔS por estrato. Es la prueba de la apuesta A2.
 - [ ] Estudio de pérdidas: solo supervisada, solo física, mixta con annealing (supervisada → física), con y sin margen, suave vs. exacta. Términos de regularización (longitud, suavidad espectral).
-- [ ] Canonicalización de targets y/o pérdida geométrica invariante a reparametrización (según la decisión de la Fase 1).
-- [ ] Hindsight relabeling: añadir coilsets REGCOIL y DESC filtrados con `r = g(c)`; relabeling online de las salidas del propio modelo.
-- [ ] Aumento de requisitos: para una frontera, entrenar con requisitos más laxos que los de una referencia factible (siguen siendo factibles).
-- [ ] **Opción C para las referencias degeneradas** (BITACORA Entrada 10): en esas filas, quitar el término supervisado (no imitar la bobina) y conservar solo la pérdida física con sus objetivos; comparar con la opción elegida en la Fase 2. **Revalidar ahí D-032 con nuestro modelo** (filtro de Proxima solo, Proxima + umbrales y opción C), juzgando por los objetivos sanos y no por el total.
+- [ ] ~~Canonicalización de targets y/o pérdida geométrica invariante a reparametrización~~ (descartada, D-021). En su lugar, canonicalizar la **entrada** (etapa 0).
+- [ ] *(aparcada, D-037)* Hindsight relabeling: añadir coilsets REGCOIL y DESC filtrados con `r = g(c)`; relabeling online de las salidas del propio modelo.
+- [ ] *(aparcada, D-037)* Aumento de requisitos: para una frontera, entrenar con requisitos más laxos que los de una referencia factible (siguen siendo factibles).
+- [ ] ~~**Opción C para las referencias degeneradas**~~ (superada por D-039: las filas degeneradas no se usan) (BITACORA Entrada 10): en esas filas, quitar el término supervisado (no imitar la bobina) y conservar solo la pérdida física con sus objetivos; comparar con la opción elegida en la Fase 2. **Revalidar ahí D-032 con nuestro modelo** (filtro de Proxima solo, Proxima + umbrales y opción C), juzgando por los objetivos sanos y no por el total.
 - [ ] Arquitectura: mejoras incrementales sobre ResMLP/PerCoil (capacidad, normalización, condicionamiento de requisitos tipo FiLM, embeddings de N_FP/N_C, parametrización de corrientes relativas).
 - [ ] Parametrización de salida con sesgo físico (A6): residuo sobre plantilla; evaluar el error de representación antes de entrenar.
-- [ ] **Objetivo concreto tras la Fase 2:** superar en `val-full` fixed el 31.1 % de strict y S = 0.605 en objetivos sanos (en test, 32.3 % y 0.619; el mejor puro público, 37.4 % y 0.685). Probar antes lo barato: calendario más largo y promedio de redes. El cuello de botella es ε. Con 3 seeds solo se distinguen mejoras de unos 3 puntos.
+- [ ] *(superado por D-038: la referencia será el control reentrenado con `variable_shape`, medido también en la celda 3,5)* **Objetivo concreto tras la Fase 2:** superar en `val-full` fixed el 31.1 % de strict y S = 0.605 en objetivos sanos (en test, 32.3 % y 0.619; el mejor puro público, 37.4 % y 0.685). Esas cifras son de la receta **con mezclas**: la referencia de la comparación será la misma red reentrenada sin ellas. El cuello de botella es ε. Con 3 seeds solo se distinguen mejoras de unos 3 puntos.
 - [ ] Estabilidad: clipping, ponderación de las 4 violaciones, detección de colapsos (bobinas que se cruzan o se alejan al infinito).
 - [ ] Evaluación: `dev-300` con `coilgen.physics` en cada experimento; `val-full` con DESC solo para candidatos; 3 seeds para los finalistas.
 - [ ] Envío al leaderboard del mejor modelo Track A (fixed y variable), con model card.
 
 **Entregables.** `src/coilgen/training/{losses,loop,curriculum}.py`, `src/coilgen/models/`, `configs/track_a/*.yaml`, `notebooks/09_track_a_analysis.ipynb`, `docs/reports/05_track_a_v1.md`, repos HF `coilgen-a-*`.
 
-**Definition of Done.** En `val-full`, fixed-shape: mejora **medida** (S̄, strict y violación mediana de error de campo) frente a la línea base pública pura reproducida en la Fase 2, con intervalos de confianza (3 seeds); el envío al leaderboard es opcional y solo informativo. Tabla de ablations completa. Informe con análisis de fallos y de plausibilidad física por estrato.
+**Definition of Done.** *(v2.4: en las filas correctas de nuestra validación de `variable_shape`, en total, por N_FP y en la celda 3,5, frente al control reentrenado; la referencia de la Fase 2 sigue como dato.)* En `val-full`, fixed-shape: mejora **medida** (S̄, strict y violación mediana de error de campo) frente a la línea base pública pura reproducida en la Fase 2, con intervalos de confianza (3 seeds); el envío al leaderboard es opcional y solo informativo. Tabla de ablations completa. Informe con análisis de fallos y de plausibilidad física por estrato.
 
 **Aprendizaje para Miguel.** Physics-informed learning y aprendizaje auto-supervisado por objetivo; optimización con restricciones (penalización, Lagrangiano aumentado — el mismo método que usa DESC en el pipeline del dataset); optimización amortizada (Amos); buenas prácticas de experimentación (una variable por experimento, ablations, seeds). Miguel diseña y ejecuta él mismo al menos una ablation completa.
 
@@ -385,7 +415,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - *Sobreajuste al leaderboard* → decisiones solo con el split de validación propio; envíos contados y registrados.
 - *Mejora en loose pero no en tight* → reportarlo tal cual; es la motivación de la Fase 6.
 
-**Modelos.** Opus para pérdidas, bucle de entrenamiento y análisis de experimentos; **Fable** para una revisión crítica del diseño antes del barrido grande y para interpretar resultados inesperados; Sonnet para configs, scripts de lanzamiento e informe; Haiku para resumir logs.
+**Modelos.** Opus para pérdidas, bucle de entrenamiento y análisis de experimentos; Opus también para la revisión crítica del diseño antes del barrido grande y para interpretar resultados inesperados (sin Fable, D-034); Sonnet para configs, scripts de lanzamiento e informe; Haiku para resumir logs.
 
 ---
 
@@ -499,6 +529,8 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 ---
 
 ## 5. Asignación de modelos Claude
+
+> **Desde la v2.2 (D-034) no se usa Fable.** El modelo más fuerte es Opus: donde estas tablas dicen Fable, léase Opus.
 
 Precios por MTok (entrada/salida): Fable $8/$40 · Opus $4/$20 · Sonnet $2/$10 · Haiku $0.10/$0.50. Fable cuesta 2× Opus, 4× Sonnet y 80× Haiku: se reserva para donde la profundidad cambia el resultado.
 
@@ -649,7 +681,7 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 | M0 | 2026-12-06 (2026-11-23) | Entorno, repo, CI, paper leído, pregunta de reglas publicada | — |
 | M1 | 2026-12-21 (2026-12-07) — **cumplido el 2026-12-15** | EDA completo, escalera trivial, split de validación | `v0.1.0` |
 | M2 | 2027-01-11 (2026-12-28) — **cumplido el 2026-12-18** | Baselines reproducidos, harness, receta pura; envío aplazado (D-030) | `v0.2.0` |
-| M3 | 2027-01-24 (2027-01-10) | Revisión de literatura y síntesis | — |
+| M3 | 2027-01-24 (2027-01-10) — **cumplido el 2026-12-22** | Revisión de literatura, diagnósticos, catálogo de arquitecturas y plan de la Fase 5 | — |
 | M4 | 2027-02-14 (2027-01-31) | `coilgen.physics` validado contra DESC | `v0.3.0` |
 | M5 | 2027-03-21 (2027-03-07) | Track A v1 con mejora medida frente a la línea base pública pura | `v0.4.0` |
 | M6 | 2027-05-02 (2027-04-18) | Track A v2 (o informe negativo) | `v0.5.0` |
@@ -664,7 +696,7 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 | G1 | Tras M2 | Baseline reproducido dentro de ±2σ; score local ≈ oficial | No avanzar: depurar harness o exportación |
 | G2 | Tras M4 | Paridad de métricas en los umbrales de la Fase 4; acuerdo strict ≥ 99 % | Usar DESC para evaluar y las métricas propias solo como pérdida con margen; revaluar el alcance del Track B en ONNX |
 | G3 | Mitad de la Fase 5 | El fine-tune con pérdida física mejora S̄ en `dev-300` de forma significativa | Sesión de diagnóstico con Fable; probar refinamiento offline para separar "pérdida" de "capacidad del modelo" |
-| G4 | Inicio de la Fase 6 | El oráculo best-of-K muestra margen sustancial | Saltar a la Fase 7 y reducir la 6 a destilación |
+| G4 | Inicio de la Fase 6. Primera medida (Fase 3): +5.4 puntos con 6 seeds, no superada; la repite la ficha 6 en la Fase 5 | El oráculo best-of-K muestra margen sustancial | Saltar a la Fase 7 y reducir la 6 a destilación |
 | G5 | Inicio de la Fase 7 | Respuesta de los organizadores sobre reglas | Prohibido → estudio offline; permitido → envío etiquetado |
 | G6 | M5 y M7 | Revisión de alcance y calendario frente al leaderboard actual | Recalibrar los objetivos de L3/L4. **Activado el 2026-12-01** (leaderboard saturado): resultado en D-018 |
 
@@ -737,6 +769,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - [ ] Alcance de "single forward pass": iteración en el grafo, datos embebidos, física en inferencia.
 - [ ] Límite de tiempo y de memoria por instancia en el evaluador; opset de ONNX soportado.
 - [ ] ¿Se permite usar las entradas del split de evaluación (sin etiquetas) durante el entrenamiento?
+- [ ] *(sin urgencia: aparcado, D-037)* ¿Se permite entrenar con fronteras de ConStellaration que no están en CoilStellaration? ¿La declaración sobre el split `eval` cubre fronteras casi iguales a las suyas, o leerlas solo para excluirlas? (Fase 3: ningún texto lo aclara)
 - [ ] ¿La escala global de corrientes se renormaliza en la evaluación?
 
 ---
@@ -749,7 +782,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - **Al cerrar una fase:** se comprueba la Definition of Done punto por punto, se escribe el informe de fase, Miguel hace su test de Feynman, y se revisan las fases siguientes a la luz de lo aprendido.
 - **Cambios de plan:** cualquier cambio de alcance, orden u objetivos se anota en el registro de cambios de abajo con fecha y motivo, y la decisión razonada va a la BITACORA. No se borran tareas: se marcan como `~~descartada~~` con el motivo.
 - **Hipótesis:** cuando un "(a verificar)" se confirma o se refuta, se actualiza el texto y se enlaza la evidencia.
-- **Fase activa actual:** ninguna empezada. Por orden toca la **Fase 3** (revisión de literatura), que puede ir en paralelo con lo que queda de la Fase 4 (recortada, D-028); Claude recomienda hacerla antes de la Fase 5, pendiente de que Miguel lo confirme. Fase 2 cerrada el 2026-12-18 (BITACORA, Entrada 17; `v0.2.0`), con el envío al leaderboard aplazado (D-030) y los tests de Feynman de Miguel diferidos. Para arrancar: leer las secciones de las Fases 3–5, BITACORA Entradas 14–17, `docs/reports/02_fase2_informe.pdf` §8 y `docs/reports/02b_coilgen_physics.pdf`.
+- **Fase activa actual:** **Fase 5**, comparación de arquitecturas, empezando por la etapa 0 (filtro de datos D-039/D-040, unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX); después, el control de dos maneras en Kaggle. Lo que queda de la Fase 4 (recortada, D-028) puede ir en paralelo. Fase 3 cerrada el 2026-12-22 (BITACORA, Entrada 23; M3), con los papers ancla y el test de Feynman de Miguel diferidos; Fase 2 cerrada el 2026-12-18 (`v0.2.0`). Para arrancar la Fase 5: `docs/reports/03_fase3_informe.pdf`, `docs/reports/03b_catalogo_arquitecturas_v2.pdf`, `docs/reports/03c_datos_entrenamiento.pdf`, `docs/reports/03_literature_review.md` §5 y BITACORA Entradas 21–23.
 
 ---
 
@@ -769,3 +802,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-15 | 1.9 | Fase 1 cerrada (M1 cumplido, `v0.1.0`) con el test de Feynman diferido; Fase 2 pasa a ser la fase activa | Claude (Opus) + Miguel |
 | 2026-12-17 | 2.0 | Fase 2 ejecutada: casillas con su evidencia, envío aplazado (D-030), receta pura reproducida, Fase 4 recortada (D-028), objetivo numérico de la Fase 5 en objetivos sanos, Kaggle como recurso de cómputo | Claude (Opus) + Miguel |
 | 2026-12-18 | 2.1 | Fase 2 cerrada (M2 cumplido, `v0.2.0`) con los tests de Feynman diferidos; informe técnico de `coilgen.physics`; siguiente: Fase 3 | Claude (Opus) + Miguel |
+| 2026-12-18 | 2.2 | Fase 3 ejecutada: 58 fichas, diagnósticos y cartera de experimentos; el límite es de generalización, A4 pasa a primera y A5 se aplaza (D-035); FNO y módulos de Miguel entran en la Fase 5; sin Fable (D-034) | Claude (Opus) + Miguel |
+| 2026-12-19 | 2.3 | Tras leer el informe, Miguel no aprueba D-035. Fase 5 rehecha como comparación de arquitecturas, solo con datos oficiales y sin mezclas (D-036); normas de datos (D-037); catálogo de 17 redes con diagramas; FNO en dos versiones; auditoría física de los datos oficiales | Claude (Opus) + Miguel |
+| 2026-12-21 | 2.4 | La Fase 5 se entrena con `variable_shape` desde el principio (D-038; el control, también solo con `fixed_shape`) y solo con ejemplos físicamente correctos (D-039); catálogo versión 2 para número variable de bobinas; documento de datos de entrenamiento | Claude (Opus) + Miguel |
+| 2026-12-22 | 2.5 | Revisión independiente corregida; también se quitan los ejemplos con bobinas que no rodean el plasma (D-040); **Fase 3 cerrada (M3 cumplido)**; fase activa: Fase 5 | Claude (Opus) + Miguel |

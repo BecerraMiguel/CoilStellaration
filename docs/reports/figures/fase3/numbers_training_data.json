@@ -1,0 +1,1063 @@
+{
+ "fixed_shape/train": {
+  "rows": 50451,
+  "boundaries": 5808,
+  "degenerate": 8520,
+  "coils_inside_plasma": 7977,
+  "coils_inside_plasma_healthy": 99,
+  "tip_rows": 173,
+  "kept_rows": 41825,
+  "kept_boundaries": 4900,
+  "coil_not_encircling_rows": 5299,
+  "coil_not_encircling_kept_rows": 345,
+  "kept_rows_without_non_encircling": 41480,
+  "training_rows": 41464,
+  "training_boundaries": 4859,
+  "rows_per_boundary": {
+   "mean": 8.68646694214876,
+   "min": 1,
+   "max": 32
+  },
+  "tip_boundaries": 38,
+  "reference_curve_unchecked_boundaries": 8,
+  "reference_curve_unchecked_rows": 37,
+  "tip_rows_healthy": 7,
+  "degenerate_criteria": {
+   "d_CP below 0.05": 6751,
+   "d_CC below 0.02": 180,
+   "curvature at least 10": 3267,
+   "field error at least 0.5": 8346
+  },
+  "theta_reversed_boundaries": {
+   "3": [
+    2052,
+    5808
+   ]
+  },
+  "theta_reversed_disagrees_with_z_sin_1_0": 0,
+  "by_stratum": {
+   "tight": {
+    "rows": 16683,
+    "boundaries": 2830,
+    "degenerate": 0,
+    "coils_inside_plasma": 0,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 16683,
+    "kept_boundaries": 2830,
+    "coil_not_encircling_rows": 12,
+    "coil_not_encircling_kept_rows": 12,
+    "kept_rows_without_non_encircling": 16671,
+    "training_rows": 16671,
+    "training_boundaries": 2826
+   },
+   "medium": {
+    "rows": 15839,
+    "boundaries": 3830,
+    "degenerate": 11,
+    "coils_inside_plasma": 8,
+    "coils_inside_plasma_healthy": 1,
+    "tip_rows": 0,
+    "kept_rows": 15827,
+    "kept_boundaries": 3828,
+    "coil_not_encircling_rows": 109,
+    "coil_not_encircling_kept_rows": 108,
+    "kept_rows_without_non_encircling": 15719,
+    "training_rows": 15710,
+    "training_boundaries": 3812
+   },
+   "loose": {
+    "rows": 17929,
+    "boundaries": 4489,
+    "degenerate": 8509,
+    "coils_inside_plasma": 7969,
+    "coils_inside_plasma_healthy": 98,
+    "tip_rows": 173,
+    "kept_rows": 9315,
+    "kept_boundaries": 3257,
+    "coil_not_encircling_rows": 5178,
+    "coil_not_encircling_kept_rows": 225,
+    "kept_rows_without_non_encircling": 9090,
+    "training_rows": 9083,
+    "training_boundaries": 3186
+   }
+  },
+  "by_cell": {
+   "3,5": {
+    "rows": 50451,
+    "boundaries": 5808,
+    "degenerate": 8520,
+    "coils_inside_plasma": 7977,
+    "coils_inside_plasma_healthy": 99,
+    "tip_rows": 173,
+    "kept_rows": 41825,
+    "kept_boundaries": 4900,
+    "coil_not_encircling_rows": 5299,
+    "coil_not_encircling_kept_rows": 345,
+    "kept_rows_without_non_encircling": 41480,
+    "training_rows": 41464,
+    "training_boundaries": 4859
+   }
+  },
+  "kept_targets": {
+   "d_CC": [
+    0.3012869507074356,
+    0.4349195808172226,
+    0.5486027300357819,
+    0.6538984030485153,
+    1.0426039397716522
+   ],
+   "d_CP": [
+    0.5978263199329377,
+    0.7658106535673141,
+    0.8894944489002228,
+    1.0214607119560242,
+    1.2498649537563324
+   ],
+   "curvature": [
+    1.7477367877960206,
+    2.4338855743408203,
+    3.3464735746383667,
+    4.346567749977112,
+    5.313021326065063
+   ],
+   "field_error": [
+    0.00890867793932557,
+    0.016841779928654432,
+    0.03128557652235031,
+    0.08680116198956966,
+    0.2525207281112671
+   ]
+  },
+  "kept_cost_vs_fixed": 1.0
+ },
+ "fixed_shape/val": {
+  "rows": 2755,
+  "boundaries": 306,
+  "degenerate": 456,
+  "coils_inside_plasma": 430,
+  "coils_inside_plasma_healthy": 6,
+  "tip_rows": 5,
+  "kept_rows": 2293,
+  "kept_boundaries": 257,
+  "coil_not_encircling_rows": 298,
+  "coil_not_encircling_kept_rows": 26,
+  "kept_rows_without_non_encircling": 2267,
+  "training_rows": 2267,
+  "training_boundaries": 254,
+  "rows_per_boundary": {
+   "mean": 9.00326797385621,
+   "min": 1,
+   "max": 27
+  },
+  "tip_boundaries": 1,
+  "reference_curve_unchecked_boundaries": 0,
+  "reference_curve_unchecked_rows": 0,
+  "tip_rows_healthy": 0,
+  "degenerate_criteria": {
+   "d_CP below 0.05": 372,
+   "d_CC below 0.02": 7,
+   "curvature at least 10": 175,
+   "field error at least 0.5": 446
+  },
+  "theta_reversed_boundaries": {
+   "3": [
+    106,
+    306
+   ]
+  },
+  "theta_reversed_disagrees_with_z_sin_1_0": 0,
+  "by_stratum": {
+   "tight": {
+    "rows": 982,
+    "boundaries": 167,
+    "degenerate": 0,
+    "coils_inside_plasma": 0,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 982,
+    "kept_boundaries": 167,
+    "coil_not_encircling_rows": 1,
+    "coil_not_encircling_kept_rows": 1,
+    "kept_rows_without_non_encircling": 981,
+    "training_rows": 981,
+    "training_boundaries": 166
+   },
+   "medium": {
+    "rows": 849,
+    "boundaries": 202,
+    "degenerate": 0,
+    "coils_inside_plasma": 0,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 849,
+    "kept_boundaries": 202,
+    "coil_not_encircling_rows": 9,
+    "coil_not_encircling_kept_rows": 9,
+    "kept_rows_without_non_encircling": 840,
+    "training_rows": 840,
+    "training_boundaries": 201
+   },
+   "loose": {
+    "rows": 924,
+    "boundaries": 239,
+    "degenerate": 456,
+    "coils_inside_plasma": 430,
+    "coils_inside_plasma_healthy": 6,
+    "tip_rows": 5,
+    "kept_rows": 462,
+    "kept_boundaries": 166,
+    "coil_not_encircling_rows": 288,
+    "coil_not_encircling_kept_rows": 16,
+    "kept_rows_without_non_encircling": 446,
+    "training_rows": 446,
+    "training_boundaries": 159
+   }
+  },
+  "by_cell": {
+   "3,5": {
+    "rows": 2755,
+    "boundaries": 306,
+    "degenerate": 456,
+    "coils_inside_plasma": 430,
+    "coils_inside_plasma_healthy": 6,
+    "tip_rows": 5,
+    "kept_rows": 2293,
+    "kept_boundaries": 257,
+    "coil_not_encircling_rows": 298,
+    "coil_not_encircling_kept_rows": 26,
+    "kept_rows_without_non_encircling": 2267,
+    "training_rows": 2267,
+    "training_boundaries": 254
+   }
+  },
+  "kept_targets": {
+   "d_CC": [
+    0.3102141410112381,
+    0.4354722946882248,
+    0.548742413520813,
+    0.6447758376598358,
+    0.9803144752979278
+   ],
+   "d_CP": [
+    0.6111308574676514,
+    0.7931064963340759,
+    0.8988666534423828,
+    1.0053299069404602,
+    1.2301250576972957
+   ],
+   "curvature": [
+    1.7565136790275573,
+    2.4187450408935547,
+    3.3328728675842285,
+    4.319099426269531,
+    5.307031345367431
+   ],
+   "field_error": [
+    0.008278710674494505,
+    0.015799710527062416,
+    0.027970189228653908,
+    0.07307774946093559,
+    0.21939727962017053
+   ]
+  },
+  "kept_cost_vs_fixed": 1.0
+ },
+ "fixed_shape/official": {
+  "train": {
+   "rows": 53206,
+   "tight": 17665,
+   "medium": 16688,
+   "loose": 18853
+  },
+  "eval": {
+   "rows": 2771,
+   "tight": 884,
+   "medium": 861,
+   "loose": 1026
+  }
+ },
+ "variable_shape/train": {
+  "rows": 147742,
+  "boundaries": 13036,
+  "degenerate": 21050,
+  "coils_inside_plasma": 19553,
+  "coils_inside_plasma_healthy": 233,
+  "tip_rows": 490,
+  "kept_rows": 126434,
+  "kept_boundaries": 11704,
+  "coil_not_encircling_rows": 13581,
+  "coil_not_encircling_kept_rows": 1257,
+  "kept_rows_without_non_encircling": 125177,
+  "training_rows": 125125,
+  "training_boundaries": 11620,
+  "rows_per_boundary": {
+   "mean": 11.333384473764958,
+   "min": 1,
+   "max": 46
+  },
+  "tip_boundaries": 70,
+  "reference_curve_unchecked_boundaries": 8,
+  "reference_curve_unchecked_rows": 87,
+  "tip_rows_healthy": 25,
+  "degenerate_criteria": {
+   "d_CP below 0.05": 16411,
+   "d_CC below 0.02": 488,
+   "curvature at least 10": 7454,
+   "field error at least 0.5": 20592
+  },
+  "theta_reversed_boundaries": {
+   "2": [
+    23,
+    1419
+   ],
+   "3": [
+    2094,
+    5900
+   ],
+   "4": [
+    29,
+    2763
+   ],
+   "5": [
+    23,
+    2954
+   ]
+  },
+  "theta_reversed_disagrees_with_z_sin_1_0": 118,
+  "by_stratum": {
+   "tight": {
+    "rows": 49169,
+    "boundaries": 7363,
+    "degenerate": 0,
+    "coils_inside_plasma": 0,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 49169,
+    "kept_boundaries": 7363,
+    "coil_not_encircling_rows": 68,
+    "coil_not_encircling_kept_rows": 68,
+    "kept_rows_without_non_encircling": 49101,
+    "training_rows": 49099,
+    "training_boundaries": 7355
+   },
+   "medium": {
+    "rows": 49291,
+    "boundaries": 9737,
+    "degenerate": 70,
+    "coils_inside_plasma": 79,
+    "coils_inside_plasma_healthy": 25,
+    "tip_rows": 1,
+    "kept_rows": 49195,
+    "kept_boundaries": 9730,
+    "coil_not_encircling_rows": 585,
+    "coil_not_encircling_kept_rows": 546,
+    "kept_rows_without_non_encircling": 48649,
+    "training_rows": 48621,
+    "training_boundaries": 9694
+   },
+   "loose": {
+    "rows": 49282,
+    "boundaries": 10754,
+    "degenerate": 20980,
+    "coils_inside_plasma": 19474,
+    "coils_inside_plasma_healthy": 208,
+    "tip_rows": 489,
+    "kept_rows": 28070,
+    "kept_boundaries": 8773,
+    "coil_not_encircling_rows": 12928,
+    "coil_not_encircling_kept_rows": 643,
+    "kept_rows_without_non_encircling": 27427,
+    "training_rows": 27405,
+    "training_boundaries": 8619
+   }
+  },
+  "by_cell": {
+   "2,4": {
+    "rows": 5434,
+    "boundaries": 1364,
+    "degenerate": 831,
+    "coils_inside_plasma": 704,
+    "coils_inside_plasma_healthy": 21,
+    "tip_rows": 36,
+    "kept_rows": 4579,
+    "kept_boundaries": 1195,
+    "coil_not_encircling_rows": 581,
+    "coil_not_encircling_kept_rows": 99,
+    "kept_rows_without_non_encircling": 4480,
+    "training_rows": 4480,
+    "training_boundaries": 1176
+   },
+   "2,5": {
+    "rows": 5403,
+    "boundaries": 1372,
+    "degenerate": 729,
+    "coils_inside_plasma": 647,
+    "coils_inside_plasma_healthy": 9,
+    "tip_rows": 28,
+    "kept_rows": 4664,
+    "kept_boundaries": 1177,
+    "coil_not_encircling_rows": 466,
+    "coil_not_encircling_kept_rows": 59,
+    "kept_rows_without_non_encircling": 4605,
+    "training_rows": 4605,
+    "training_boundaries": 1170
+   },
+   "2,6": {
+    "rows": 5373,
+    "boundaries": 1368,
+    "degenerate": 773,
+    "coils_inside_plasma": 724,
+    "coils_inside_plasma_healthy": 10,
+    "tip_rows": 23,
+    "kept_rows": 4589,
+    "kept_boundaries": 1172,
+    "coil_not_encircling_rows": 475,
+    "coil_not_encircling_kept_rows": 15,
+    "kept_rows_without_non_encircling": 4574,
+    "training_rows": 4574,
+    "training_boundaries": 1169
+   },
+   "2,7": {
+    "rows": 5539,
+    "boundaries": 1372,
+    "degenerate": 808,
+    "coils_inside_plasma": 787,
+    "coils_inside_plasma_healthy": 24,
+    "tip_rows": 30,
+    "kept_rows": 4707,
+    "kept_boundaries": 1160,
+    "coil_not_encircling_rows": 544,
+    "coil_not_encircling_kept_rows": 16,
+    "kept_rows_without_non_encircling": 4691,
+    "training_rows": 4691,
+    "training_boundaries": 1158
+   },
+   "2,8": {
+    "rows": 5643,
+    "boundaries": 1367,
+    "degenerate": 816,
+    "coils_inside_plasma": 796,
+    "coils_inside_plasma_healthy": 23,
+    "tip_rows": 42,
+    "kept_rows": 4803,
+    "kept_boundaries": 1154,
+    "coil_not_encircling_rows": 564,
+    "coil_not_encircling_kept_rows": 23,
+    "kept_rows_without_non_encircling": 4780,
+    "training_rows": 4780,
+    "training_boundaries": 1151
+   },
+   "3,4": {
+    "rows": 10067,
+    "boundaries": 2652,
+    "degenerate": 1608,
+    "coils_inside_plasma": 1444,
+    "coils_inside_plasma_healthy": 11,
+    "tip_rows": 39,
+    "kept_rows": 8446,
+    "kept_boundaries": 2233,
+    "coil_not_encircling_rows": 1117,
+    "coil_not_encircling_kept_rows": 209,
+    "kept_rows_without_non_encircling": 8237,
+    "training_rows": 8211,
+    "training_boundaries": 2202
+   },
+   "3,5": {
+    "rows": 50451,
+    "boundaries": 5808,
+    "degenerate": 8520,
+    "coils_inside_plasma": 7977,
+    "coils_inside_plasma_healthy": 99,
+    "tip_rows": 173,
+    "kept_rows": 41825,
+    "kept_boundaries": 4900,
+    "coil_not_encircling_rows": 5299,
+    "coil_not_encircling_kept_rows": 345,
+    "kept_rows_without_non_encircling": 41480,
+    "training_rows": 41464,
+    "training_boundaries": 4859
+   },
+   "3,6": {
+    "rows": 10586,
+    "boundaries": 2681,
+    "degenerate": 1765,
+    "coils_inside_plasma": 1693,
+    "coils_inside_plasma_healthy": 15,
+    "tip_rows": 45,
+    "kept_rows": 8806,
+    "kept_boundaries": 2199,
+    "coil_not_encircling_rows": 1115,
+    "coil_not_encircling_kept_rows": 66,
+    "kept_rows_without_non_encircling": 8740,
+    "training_rows": 8730,
+    "training_boundaries": 2181
+   },
+   "4,4": {
+    "rows": 11149,
+    "boundaries": 2682,
+    "degenerate": 1266,
+    "coils_inside_plasma": 1156,
+    "coils_inside_plasma_healthy": 6,
+    "tip_rows": 26,
+    "kept_rows": 9872,
+    "kept_boundaries": 2455,
+    "coil_not_encircling_rows": 929,
+    "coil_not_encircling_kept_rows": 210,
+    "kept_rows_without_non_encircling": 9662,
+    "training_rows": 9662,
+    "training_boundaries": 2435
+   },
+   "4,5": {
+    "rows": 11373,
+    "boundaries": 2706,
+    "degenerate": 1222,
+    "coils_inside_plasma": 1131,
+    "coils_inside_plasma_healthy": 5,
+    "tip_rows": 33,
+    "kept_rows": 10141,
+    "kept_boundaries": 2450,
+    "coil_not_encircling_rows": 769,
+    "coil_not_encircling_kept_rows": 65,
+    "kept_rows_without_non_encircling": 10076,
+    "training_rows": 10076,
+    "training_boundaries": 2433
+   },
+   "4,6": {
+    "rows": 2396,
+    "boundaries": 603,
+    "degenerate": 269,
+    "coils_inside_plasma": 247,
+    "coils_inside_plasma_healthy": 1,
+    "tip_rows": 3,
+    "kept_rows": 2126,
+    "kept_boundaries": 539,
+    "coil_not_encircling_rows": 185,
+    "coil_not_encircling_kept_rows": 16,
+    "kept_rows_without_non_encircling": 2110,
+    "training_rows": 2110,
+    "training_boundaries": 536
+   },
+   "4,7": {
+    "rows": 2494,
+    "boundaries": 611,
+    "degenerate": 262,
+    "coils_inside_plasma": 249,
+    "coils_inside_plasma_healthy": 6,
+    "tip_rows": 5,
+    "kept_rows": 2226,
+    "kept_boundaries": 547,
+    "coil_not_encircling_rows": 194,
+    "coil_not_encircling_kept_rows": 13,
+    "kept_rows_without_non_encircling": 2213,
+    "training_rows": 2213,
+    "training_boundaries": 543
+   },
+   "4,8": {
+    "rows": 2413,
+    "boundaries": 608,
+    "degenerate": 283,
+    "coils_inside_plasma": 269,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 7,
+    "kept_rows": 2130,
+    "kept_boundaries": 546,
+    "coil_not_encircling_rows": 193,
+    "coil_not_encircling_kept_rows": 17,
+    "kept_rows_without_non_encircling": 2113,
+    "training_rows": 2113,
+    "training_boundaries": 544
+   },
+   "5,4": {
+    "rows": 11729,
+    "boundaries": 2936,
+    "degenerate": 1078,
+    "coils_inside_plasma": 970,
+    "coils_inside_plasma_healthy": 2,
+    "tip_rows": 0,
+    "kept_rows": 10649,
+    "kept_boundaries": 2753,
+    "coil_not_encircling_rows": 643,
+    "coil_not_encircling_kept_rows": 81,
+    "kept_rows_without_non_encircling": 10568,
+    "training_rows": 10568,
+    "training_boundaries": 2734
+   },
+   "5,5": {
+    "rows": 2585,
+    "boundaries": 671,
+    "degenerate": 274,
+    "coils_inside_plasma": 247,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 2311,
+    "kept_boundaries": 611,
+    "coil_not_encircling_rows": 147,
+    "coil_not_encircling_kept_rows": 12,
+    "kept_rows_without_non_encircling": 2299,
+    "training_rows": 2299,
+    "training_boundaries": 608
+   },
+   "5,6": {
+    "rows": 2603,
+    "boundaries": 667,
+    "degenerate": 266,
+    "coils_inside_plasma": 249,
+    "coils_inside_plasma_healthy": 1,
+    "tip_rows": 0,
+    "kept_rows": 2336,
+    "kept_boundaries": 612,
+    "coil_not_encircling_rows": 167,
+    "coil_not_encircling_kept_rows": 7,
+    "kept_rows_without_non_encircling": 2329,
+    "training_rows": 2329,
+    "training_boundaries": 610
+   },
+   "5,7": {
+    "rows": 2504,
+    "boundaries": 662,
+    "degenerate": 280,
+    "coils_inside_plasma": 263,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 2224,
+    "kept_boundaries": 600,
+    "coil_not_encircling_rows": 193,
+    "coil_not_encircling_kept_rows": 4,
+    "kept_rows_without_non_encircling": 2220,
+    "training_rows": 2220,
+    "training_boundaries": 598
+   }
+  },
+  "kept_targets": {
+   "d_CC": [
+    0.29554378390312197,
+    0.42558491230010986,
+    0.5389757752418518,
+    0.6478913426399231,
+    1.1034610509872431
+   ],
+   "d_CP": [
+    0.5366993904113769,
+    0.7299009561538696,
+    0.8676616549491882,
+    1.020613670349121,
+    1.3439413547515868
+   ],
+   "curvature": [
+    1.7396960020065309,
+    2.4141845703125,
+    3.3083913326263428,
+    4.287160873413086,
+    5.260532188415526
+   ],
+   "field_error": [
+    0.0085901265963912,
+    0.01726067252457142,
+    0.032790813595056534,
+    0.09074150770902634,
+    0.2667533993721008
+   ]
+  },
+  "kept_cost_vs_fixed": 1.1957837362637362
+ },
+ "variable_shape/val": {
+  "rows": 8108,
+  "boundaries": 689,
+  "degenerate": 1121,
+  "coils_inside_plasma": 1042,
+  "coils_inside_plasma_healthy": 16,
+  "tip_rows": 17,
+  "kept_rows": 6971,
+  "kept_boundaries": 628,
+  "coil_not_encircling_rows": 767,
+  "coil_not_encircling_kept_rows": 90,
+  "kept_rows_without_non_encircling": 6881,
+  "training_rows": 6881,
+  "training_boundaries": 621,
+  "rows_per_boundary": {
+   "mean": 11.7677793904209,
+   "min": 1,
+   "max": 36
+  },
+  "tip_boundaries": 3,
+  "reference_curve_unchecked_boundaries": 0,
+  "reference_curve_unchecked_rows": 0,
+  "tip_rows_healthy": 0,
+  "degenerate_criteria": {
+   "d_CP below 0.05": 873,
+   "d_CC below 0.02": 22,
+   "curvature at least 10": 398,
+   "field error at least 0.5": 1101
+  },
+  "theta_reversed_boundaries": {
+   "2": [
+    2,
+    75
+   ],
+   "3": [
+    110,
+    311
+   ],
+   "4": [
+    1,
+    146
+   ],
+   "5": [
+    0,
+    157
+   ]
+  },
+  "theta_reversed_disagrees_with_z_sin_1_0": 9,
+  "by_stratum": {
+   "tight": {
+    "rows": 2766,
+    "boundaries": 408,
+    "degenerate": 0,
+    "coils_inside_plasma": 0,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 2766,
+    "kept_boundaries": 408,
+    "coil_not_encircling_rows": 4,
+    "coil_not_encircling_kept_rows": 4,
+    "kept_rows_without_non_encircling": 2762,
+    "training_rows": 2762,
+    "training_boundaries": 407
+   },
+   "medium": {
+    "rows": 2685,
+    "boundaries": 517,
+    "degenerate": 0,
+    "coils_inside_plasma": 1,
+    "coils_inside_plasma_healthy": 1,
+    "tip_rows": 0,
+    "kept_rows": 2684,
+    "kept_boundaries": 517,
+    "coil_not_encircling_rows": 46,
+    "coil_not_encircling_kept_rows": 46,
+    "kept_rows_without_non_encircling": 2638,
+    "training_rows": 2638,
+    "training_boundaries": 516
+   },
+   "loose": {
+    "rows": 2657,
+    "boundaries": 564,
+    "degenerate": 1121,
+    "coils_inside_plasma": 1041,
+    "coils_inside_plasma_healthy": 15,
+    "tip_rows": 17,
+    "kept_rows": 1521,
+    "kept_boundaries": 459,
+    "coil_not_encircling_rows": 717,
+    "coil_not_encircling_kept_rows": 40,
+    "kept_rows_without_non_encircling": 1481,
+    "training_rows": 1481,
+    "training_boundaries": 447
+   }
+  },
+  "by_cell": {
+   "2,4": {
+    "rows": 294,
+    "boundaries": 72,
+    "degenerate": 29,
+    "coils_inside_plasma": 24,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 1,
+    "kept_rows": 265,
+    "kept_boundaries": 65,
+    "coil_not_encircling_rows": 22,
+    "coil_not_encircling_kept_rows": 12,
+    "kept_rows_without_non_encircling": 253,
+    "training_rows": 253,
+    "training_boundaries": 65
+   },
+   "2,5": {
+    "rows": 322,
+    "boundaries": 71,
+    "degenerate": 40,
+    "coils_inside_plasma": 33,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 5,
+    "kept_rows": 282,
+    "kept_boundaries": 63,
+    "coil_not_encircling_rows": 28,
+    "coil_not_encircling_kept_rows": 4,
+    "kept_rows_without_non_encircling": 278,
+    "training_rows": 278,
+    "training_boundaries": 63
+   },
+   "2,6": {
+    "rows": 253,
+    "boundaries": 72,
+    "degenerate": 30,
+    "coils_inside_plasma": 28,
+    "coils_inside_plasma_healthy": 1,
+    "tip_rows": 1,
+    "kept_rows": 222,
+    "kept_boundaries": 64,
+    "coil_not_encircling_rows": 19,
+    "coil_not_encircling_kept_rows": 2,
+    "kept_rows_without_non_encircling": 220,
+    "training_rows": 220,
+    "training_boundaries": 64
+   },
+   "2,7": {
+    "rows": 300,
+    "boundaries": 71,
+    "degenerate": 34,
+    "coils_inside_plasma": 33,
+    "coils_inside_plasma_healthy": 3,
+    "tip_rows": 2,
+    "kept_rows": 263,
+    "kept_boundaries": 63,
+    "coil_not_encircling_rows": 23,
+    "coil_not_encircling_kept_rows": 1,
+    "kept_rows_without_non_encircling": 262,
+    "training_rows": 262,
+    "training_boundaries": 63
+   },
+   "2,8": {
+    "rows": 315,
+    "boundaries": 73,
+    "degenerate": 43,
+    "coils_inside_plasma": 43,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 272,
+    "kept_boundaries": 64,
+    "coil_not_encircling_rows": 34,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 272,
+    "training_rows": 272,
+    "training_boundaries": 64
+   },
+   "3,4": {
+    "rows": 611,
+    "boundaries": 153,
+    "degenerate": 111,
+    "coils_inside_plasma": 105,
+    "coils_inside_plasma_healthy": 3,
+    "tip_rows": 2,
+    "kept_rows": 497,
+    "kept_boundaries": 126,
+    "coil_not_encircling_rows": 80,
+    "coil_not_encircling_kept_rows": 11,
+    "kept_rows_without_non_encircling": 486,
+    "training_rows": 486,
+    "training_boundaries": 124
+   },
+   "3,5": {
+    "rows": 2755,
+    "boundaries": 306,
+    "degenerate": 456,
+    "coils_inside_plasma": 430,
+    "coils_inside_plasma_healthy": 6,
+    "tip_rows": 5,
+    "kept_rows": 2293,
+    "kept_boundaries": 257,
+    "coil_not_encircling_rows": 298,
+    "coil_not_encircling_kept_rows": 26,
+    "kept_rows_without_non_encircling": 2267,
+    "training_rows": 2267,
+    "training_boundaries": 254
+   },
+   "3,6": {
+    "rows": 604,
+    "boundaries": 159,
+    "degenerate": 101,
+    "coils_inside_plasma": 97,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 1,
+    "kept_rows": 503,
+    "kept_boundaries": 129,
+    "coil_not_encircling_rows": 70,
+    "coil_not_encircling_kept_rows": 2,
+    "kept_rows_without_non_encircling": 501,
+    "training_rows": 501,
+    "training_boundaries": 128
+   },
+   "4,4": {
+    "rows": 641,
+    "boundaries": 144,
+    "degenerate": 68,
+    "coils_inside_plasma": 53,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 573,
+    "kept_boundaries": 134,
+    "coil_not_encircling_rows": 55,
+    "coil_not_encircling_kept_rows": 18,
+    "kept_rows_without_non_encircling": 555,
+    "training_rows": 555,
+    "training_boundaries": 132
+   },
+   "4,5": {
+    "rows": 559,
+    "boundaries": 143,
+    "degenerate": 52,
+    "coils_inside_plasma": 50,
+    "coils_inside_plasma_healthy": 2,
+    "tip_rows": 0,
+    "kept_rows": 505,
+    "kept_boundaries": 131,
+    "coil_not_encircling_rows": 33,
+    "coil_not_encircling_kept_rows": 5,
+    "kept_rows_without_non_encircling": 500,
+    "training_rows": 500,
+    "training_boundaries": 130
+   },
+   "4,6": {
+    "rows": 141,
+    "boundaries": 35,
+    "degenerate": 17,
+    "coils_inside_plasma": 16,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 124,
+    "kept_boundaries": 31,
+    "coil_not_encircling_rows": 9,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 124,
+    "training_rows": 124,
+    "training_boundaries": 31
+   },
+   "4,7": {
+    "rows": 131,
+    "boundaries": 35,
+    "degenerate": 17,
+    "coils_inside_plasma": 17,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 114,
+    "kept_boundaries": 31,
+    "coil_not_encircling_rows": 10,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 114,
+    "training_rows": 114,
+    "training_boundaries": 31
+   },
+   "4,8": {
+    "rows": 146,
+    "boundaries": 35,
+    "degenerate": 21,
+    "coils_inside_plasma": 21,
+    "coils_inside_plasma_healthy": 1,
+    "tip_rows": 0,
+    "kept_rows": 124,
+    "kept_boundaries": 29,
+    "coil_not_encircling_rows": 13,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 124,
+    "training_rows": 124,
+    "training_boundaries": 29
+   },
+   "5,4": {
+    "rows": 630,
+    "boundaries": 156,
+    "degenerate": 64,
+    "coils_inside_plasma": 56,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 566,
+    "kept_boundaries": 145,
+    "coil_not_encircling_rows": 46,
+    "coil_not_encircling_kept_rows": 5,
+    "kept_rows_without_non_encircling": 561,
+    "training_rows": 561,
+    "training_boundaries": 144
+   },
+   "5,5": {
+    "rows": 126,
+    "boundaries": 34,
+    "degenerate": 10,
+    "coils_inside_plasma": 10,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 116,
+    "kept_boundaries": 32,
+    "coil_not_encircling_rows": 8,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 116,
+    "training_rows": 116,
+    "training_boundaries": 32
+   },
+   "5,6": {
+    "rows": 148,
+    "boundaries": 33,
+    "degenerate": 11,
+    "coils_inside_plasma": 11,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 137,
+    "kept_boundaries": 31,
+    "coil_not_encircling_rows": 8,
+    "coil_not_encircling_kept_rows": 1,
+    "kept_rows_without_non_encircling": 136,
+    "training_rows": 136,
+    "training_boundaries": 31
+   },
+   "5,7": {
+    "rows": 132,
+    "boundaries": 34,
+    "degenerate": 17,
+    "coils_inside_plasma": 15,
+    "coils_inside_plasma_healthy": 0,
+    "tip_rows": 0,
+    "kept_rows": 115,
+    "kept_boundaries": 31,
+    "coil_not_encircling_rows": 11,
+    "coil_not_encircling_kept_rows": 3,
+    "kept_rows_without_non_encircling": 112,
+    "training_rows": 112,
+    "training_boundaries": 31
+   }
+  },
+  "kept_targets": {
+   "d_CC": [
+    0.2973175346851349,
+    0.43119996786117554,
+    0.544400155544281,
+    0.6487833261489868,
+    1.1099059581756592
+   ],
+   "d_CP": [
+    0.5357149243354797,
+    0.7470800280570984,
+    0.8799541592597961,
+    1.0183321237564087,
+    1.3343861103057861
+   ],
+   "curvature": [
+    1.7464088201522827,
+    2.45188307762146,
+    3.3235456943511963,
+    4.293791770935059,
+    5.249862194061279
+   ],
+   "field_error": [
+    0.007926784455776215,
+    0.016572758555412292,
+    0.032194577157497406,
+    0.08857689797878265,
+    0.26703307032585144
+   ]
+  },
+  "kept_cost_vs_fixed": 1.190821101584072
+ },
+ "variable_shape/official": {
+  "train": {
+   "rows": 155850,
+   "tight": 51935,
+   "medium": 51976,
+   "loose": 51939
+  },
+  "eval": {
+   "rows": 8058,
+   "tight": 2701,
+   "medium": 2660,
+   "loose": 2697
+  }
+ },
+ "fixed_inside_variable_official_train": 53206
+}
