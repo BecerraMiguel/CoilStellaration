@@ -149,8 +149,8 @@ Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestr
 ## 5. Plan de la Fase 5: comparación de arquitecturas
 
 ### 5.1 Protocolo común
-- **Datos (D-038, D-039):** nuestro train de `variable_shape` sin filas degeneradas, sin bobinas de referencia dentro del plasma y sin fronteras con punta: **126,446 filas de 11,712 fronteras**. `fresh: 0`. Sin datos externos ni inventados. Detalle y desglose por celda en `03c_datos_entrenamiento.md`.
-- **Excepción:** el control (ResMLP con máscara) se entrena también solo con la celda 3,5 (`fixed_shape`; 41,829 filas, 4,902 fronteras), para medir cuánto aportan las demás celdas.
+- **Datos (D-038, D-039):** nuestro train de `variable_shape` sin filas degeneradas, sin bobinas de referencia dentro del plasma y sin fronteras con punta: **126,434 filas de 11,704 fronteras**. `fresh: 0`. Sin datos externos ni inventados. Detalle y desglose por celda en `03c_datos_entrenamiento.md`.
+- **Excepción:** el control (ResMLP con máscara) se entrena también solo con la celda 3,5 (`fixed_shape`; 41,825 filas, 4,900 fronteras), para medir cuánto aportan las demás celdas.
 - **Entrada** (aprobado el 2026-12-20): si la sección se recorre en sentido antihorario, se aplica `r_cos[m,n] → r_cos[m,−n]`, `z_sin[m,n] → −z_sin[m,−n]` (m ≥ 1). En `variable_shape` se decide con el área con signo; el signo de `z_sin[1,0]` falla en 118 fronteras. Las bobinas no cambian.
 - **Salida:** 8 ranuras × 46 con máscara para N_C < 8; la pérdida física solo usa las N_C reales; cada ranura recibe su posición (i + 0.5)/N_C.
 - **Batches de una sola celda (N_FP, N_C)**, elegidas en proporción a sus filas. Coste físico medio por paso: 1.19 veces el de `fixed_shape` (∝ N_FP · N_C²).
@@ -161,16 +161,16 @@ Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestr
 ### 5.2 Etapas
 1 unidad = 1 seed × ~75 min de T4 en `fixed_shape` (medido); en `variable_shape`, ~1.19 unidades (estimado).
 
-**Auditoría física de los datos.** Conteo completo en `03c_datos_entrenamiento.md` (`scripts/fase3/count_training_data.py`). En nuestro train de `variable_shape`: 21,050 filas degeneradas, 19,553 con bobinas de referencia dentro del plasma (233 de ellas sanas) y 278 filas de 39 fronteras con punta. Los objetivos recalculados coinciden con el dataset (4 × 10⁻⁵, 200 filas de `fixed_shape`).
+**Auditoría física de los datos.** Conteo completo en `03c_datos_entrenamiento.md` (`scripts/fase3/count_training_data.py`). En nuestro train de `variable_shape`: 21,050 filas degeneradas, 19,553 con bobinas de referencia dentro del plasma (233 de ellas sanas) y 490 filas de 70 fronteras con punta (97 cortes; la primera versión, con 24, encontraba 39). Cuarta comprobación, pendiente de decisión: 1,257 filas correctas tienen alguna bobina que no rodea el plasma. Los objetivos recalculados coinciden con el dataset (4 × 10⁻⁵, 200 filas de `fixed_shape`).
 **Decisión de Miguel (D-039, 2026-12-21):** se entrena solo con las filas que pasan las tres comprobaciones.
 
 **Etapa 0. Preparación (~3–4 unidades).** Filtro de datos, θ, batches por celda y salida con máscara en el entrenamiento, la evaluación y el ONNX, con sus tests. Interfaz común para las redes. Prueba de cordura: cada red ajusta 64 filas; tiempo y memoria por paso.
 
-**Etapa 1. El control de dos maneras (~6.5–7 unidades).** ResMLP con máscara, 3 seeds con `variable_shape` y 3 solo con `fixed_shape`. Las dos se evalúan en la celda 3,5 y en todo `variable_shape`.
+**Etapa 1. El control de dos maneras (~6.5–7 unidades).** ResMLP con máscara, 3 seeds con `variable_shape` y 3 solo con `fixed_shape`, con los mismos pasos. Se comparan en la celda 3,5; la de `variable_shape`, también en todas las celdas. La de `fixed_shape` no se evalúa fuera de su celda: nunca la vio. **Mide la aportación de las otras celdas a igual cómputo:** con los mismos pasos, la red de `variable_shape` ve cada fila de la celda 3,5 unas 76 veces y la otra unas 230. Opcional: una seed de `variable_shape` con el triple de pasos (~3.6 unidades).
 
 **Etapa 2. Ajuste (~4–5 unidades).** Dos tasas por red.
 
-**Etapa 3. Primera ronda (17–26 unidades), en `variable_shape`.**
+**Etapa 3. Primera ronda (20–27 unidades), en `variable_shape`.**
 
 | Brazo | Seeds | Unidades |
 |---|---|---|
@@ -179,19 +179,19 @@ Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestr
 | Ficha 2, y su control sin ondas | 1 + 1 | 3–4 |
 | Ficha 4 | 1 | 1.5–2.4 |
 | Ficha 5 | 1 | 1.8–2.4 |
-| Ficha 6 | 1 | 1.4–1.8 |
+| Ficha 6 (física de las 4 propuestas en cada paso) | 1 | 4–5 |
 | Ficha 7 | 1 | 0.4–0.6 |
 | Ficha 8 | 1 | 1.4–1.8 |
 | Ficha 3 y su control sin F-FNO (tabla aparte) | 1 + 1 | 5–7 |
 
-**Etapa 4. Final (7–14 unidades).** Dos seeds más para las tres mejores puras, ordenadas por S y mediana de ε/objetivo. Si están los módulos, se añade su control.
+**Etapa 4. Final (11–18 unidades).** Tres seeds **nuevas** para cada una de las tres mejores puras, ordenadas por S y mediana de ε/objetivo; la seed de la criba no entra en la comparación decisiva (evita el sesgo de elegir por suerte justo en el umbral). Si están los módulos, se añade su control.
 
 **Etapa 5. Confirmación.** Lista fijada antes, un único uso contado de `test`, finalistas con DESC. Tabla pura e híbrida por separado.
 
-**Total: 38–56 unidades, 47–70 h de T4.**
+**Total: 44–61 unidades, 55–76 h de T4.** Sin contar la compilación de la física para las 17 celdas, que mide la etapa 0.
 
 ### 5.3 Criterios
-- Con 1 seed solo se descarta; no se declara ninguna mejora.
+- Con 1 seed solo se descarta; no se declara ninguna mejora. La seed de la criba no cuenta en la comparación final.
 - Éxito: ≥ 3 puntos de strict sobre el control, con 3 seeds e intervalo que excluya el cero, **y** sobre el control propio de la red.
 - Si ninguna lo logra, se informa así: con estos datos y esta pérdida, la arquitectura no es el límite.
 - La ficha 1 sin mezclas se compara además con la receta de la Fase 2. Mide el coste de quitarlas; no decide si se quitan.
@@ -216,7 +216,7 @@ porque ningún texto del benchmark lo prohíbe ni lo autoriza (`submit.py`, `NO_
 2. **Sin mezclas habrá más sobreajuste.** En la Fase 2 la pérdida de entrenamiento siguió bajando sin que subiera la validación. Aun así, el piloto no mostró ventaja clara de mezclar: 30.3, 33.6 y 32.8 % con 0, 25 y 50 % (1 seed, ±4).
 3. **Cribar con 1 seed puede descartar una buena red por azar.** Por eso se ordena por S y ε, menos ruidosos, y se publican todos los números.
 4. **Igual presupuesto no es óptimo para todas.** La receta se afinó para una ResMLP. Dos tasas de aprendizaje compensan solo en parte.
-5. **Muchas comparaciones sobre 257 fronteras de validación.** Alguna ganará por suerte; de ahí la confirmación única en `test`.
+5. **Muchas comparaciones sobre 628 fronteras de validación** (257 en la celda 3,5). Alguna ganará por suerte; de ahí la confirmación única en `test`.
 6. **Aun en entrenamiento falla un tercio**, y la mitad de `tight`. Cerrar toda la brecha no llevaría a resolverlo todo.
 
 ## 8. Limitaciones de la revisión

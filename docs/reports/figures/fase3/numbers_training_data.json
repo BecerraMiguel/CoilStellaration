@@ -5,16 +5,21 @@
   "degenerate": 8520,
   "coils_inside_plasma": 7977,
   "coils_inside_plasma_healthy": 99,
-  "tip_rows": 97,
-  "kept_rows": 41829,
-  "kept_boundaries": 4902,
+  "tip_rows": 173,
+  "kept_rows": 41825,
+  "kept_boundaries": 4900,
+  "coil_not_encircling_rows": 5299,
+  "coil_not_encircling_kept_rows": 345,
+  "kept_rows_without_non_encircling": 41480,
   "rows_per_boundary": {
    "mean": 8.68646694214876,
    "min": 1,
    "max": 32
   },
-  "tip_boundaries": 21,
-  "tip_rows_healthy": 3,
+  "tip_boundaries": 38,
+  "reference_curve_unchecked_boundaries": 8,
+  "reference_curve_unchecked_rows": 37,
+  "tip_rows_healthy": 7,
   "degenerate_criteria": {
    "d_CP below 0.05": 6751,
    "d_CC below 0.02": 180,
@@ -37,7 +42,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 16683,
-    "kept_boundaries": 2830
+    "kept_boundaries": 2830,
+    "coil_not_encircling_rows": 12,
+    "coil_not_encircling_kept_rows": 12,
+    "kept_rows_without_non_encircling": 16671
    },
    "medium": {
     "rows": 15839,
@@ -47,7 +55,10 @@
     "coils_inside_plasma_healthy": 1,
     "tip_rows": 0,
     "kept_rows": 15827,
-    "kept_boundaries": 3828
+    "kept_boundaries": 3828,
+    "coil_not_encircling_rows": 109,
+    "coil_not_encircling_kept_rows": 108,
+    "kept_rows_without_non_encircling": 15719
    },
    "loose": {
     "rows": 17929,
@@ -55,9 +66,12 @@
     "degenerate": 8509,
     "coils_inside_plasma": 7969,
     "coils_inside_plasma_healthy": 98,
-    "tip_rows": 97,
-    "kept_rows": 9319,
-    "kept_boundaries": 3259
+    "tip_rows": 173,
+    "kept_rows": 9315,
+    "kept_boundaries": 3257,
+    "coil_not_encircling_rows": 5178,
+    "coil_not_encircling_kept_rows": 225,
+    "kept_rows_without_non_encircling": 9090
    }
   },
   "by_cell": {
@@ -67,39 +81,42 @@
     "degenerate": 8520,
     "coils_inside_plasma": 7977,
     "coils_inside_plasma_healthy": 99,
-    "tip_rows": 97,
-    "kept_rows": 41829,
-    "kept_boundaries": 4902
+    "tip_rows": 173,
+    "kept_rows": 41825,
+    "kept_boundaries": 4900,
+    "coil_not_encircling_rows": 5299,
+    "coil_not_encircling_kept_rows": 345,
+    "kept_rows_without_non_encircling": 41480
    }
   },
   "kept_targets": {
    "d_CC": [
-    0.3008920967578888,
+    0.30091384649276737,
     0.43511322140693665,
-    0.549107551574707,
-    0.6547521948814392,
-    1.0433527946472165
+    0.5490894913673401,
+    0.6547344923019409,
+    1.0432068824768066
    ],
    "d_CP": [
-    0.5972067475318908,
-    0.7652179598808289,
-    0.8889405727386475,
-    1.0207725763320923,
-    1.2506221055984497
+    0.5971984744071961,
+    0.7651752829551697,
+    0.8889305591583252,
+    1.0207698345184326,
+    1.2505779266357422
    ],
    "curvature": [
-    1.7480956792831421,
-    2.433337450027466,
-    3.3433680534362793,
-    4.343495845794678,
-    5.311580085754394
+    1.7480929136276244,
+    2.4334328174591064,
+    3.343477725982666,
+    4.343557834625244,
+    5.311650943756102
    ],
    "field_error": [
-    0.008929323963820934,
-    0.01690760999917984,
-    0.031588759273290634,
-    0.08833160251379013,
-    0.2576452493667602
+    0.008929308317601681,
+    0.016907501965761185,
+    0.031582750380039215,
+    0.08831451088190079,
+    0.2575050354003906
    ]
   },
   "kept_cost_vs_fixed": 1.0
@@ -113,12 +130,17 @@
   "tip_rows": 5,
   "kept_rows": 2293,
   "kept_boundaries": 257,
+  "coil_not_encircling_rows": 298,
+  "coil_not_encircling_kept_rows": 26,
+  "kept_rows_without_non_encircling": 2267,
   "rows_per_boundary": {
    "mean": 9.00326797385621,
    "min": 1,
    "max": 27
   },
   "tip_boundaries": 1,
+  "reference_curve_unchecked_boundaries": 0,
+  "reference_curve_unchecked_rows": 0,
   "tip_rows_healthy": 0,
   "degenerate_criteria": {
    "d_CP below 0.05": 372,
@@ -142,7 +164,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 982,
-    "kept_boundaries": 167
+    "kept_boundaries": 167,
+    "coil_not_encircling_rows": 1,
+    "coil_not_encircling_kept_rows": 1,
+    "kept_rows_without_non_encircling": 981
    },
    "medium": {
     "rows": 849,
@@ -152,7 +177,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 849,
-    "kept_boundaries": 202
+    "kept_boundaries": 202,
+    "coil_not_encircling_rows": 9,
+    "coil_not_encircling_kept_rows": 9,
+    "kept_rows_without_non_encircling": 840
    },
    "loose": {
     "rows": 924,
@@ -162,7 +190,10 @@
     "coils_inside_plasma_healthy": 6,
     "tip_rows": 5,
     "kept_rows": 462,
-    "kept_boundaries": 166
+    "kept_boundaries": 166,
+    "coil_not_encircling_rows": 288,
+    "coil_not_encircling_kept_rows": 16,
+    "kept_rows_without_non_encircling": 446
    }
   },
   "by_cell": {
@@ -174,7 +205,10 @@
     "coils_inside_plasma_healthy": 6,
     "tip_rows": 5,
     "kept_rows": 2293,
-    "kept_boundaries": 257
+    "kept_boundaries": 257,
+    "coil_not_encircling_rows": 298,
+    "coil_not_encircling_kept_rows": 26,
+    "kept_rows_without_non_encircling": 2267
    }
   },
   "kept_targets": {
@@ -229,16 +263,21 @@
   "degenerate": 21050,
   "coils_inside_plasma": 19553,
   "coils_inside_plasma_healthy": 233,
-  "tip_rows": 278,
-  "kept_rows": 126446,
-  "kept_boundaries": 11712,
+  "tip_rows": 490,
+  "kept_rows": 126434,
+  "kept_boundaries": 11704,
+  "coil_not_encircling_rows": 13581,
+  "coil_not_encircling_kept_rows": 1257,
+  "kept_rows_without_non_encircling": 125177,
   "rows_per_boundary": {
    "mean": 11.333384473764958,
    "min": 1,
    "max": 46
   },
-  "tip_boundaries": 39,
-  "tip_rows_healthy": 13,
+  "tip_boundaries": 70,
+  "reference_curve_unchecked_boundaries": 8,
+  "reference_curve_unchecked_rows": 87,
+  "tip_rows_healthy": 25,
   "degenerate_criteria": {
    "d_CP below 0.05": 16411,
    "d_CC below 0.02": 488,
@@ -273,7 +312,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 49169,
-    "kept_boundaries": 7363
+    "kept_boundaries": 7363,
+    "coil_not_encircling_rows": 68,
+    "coil_not_encircling_kept_rows": 68,
+    "kept_rows_without_non_encircling": 49101
    },
    "medium": {
     "rows": 49291,
@@ -283,7 +325,10 @@
     "coils_inside_plasma_healthy": 25,
     "tip_rows": 1,
     "kept_rows": 49195,
-    "kept_boundaries": 9730
+    "kept_boundaries": 9730,
+    "coil_not_encircling_rows": 585,
+    "coil_not_encircling_kept_rows": 546,
+    "kept_rows_without_non_encircling": 48649
    },
    "loose": {
     "rows": 49282,
@@ -291,9 +336,12 @@
     "degenerate": 20980,
     "coils_inside_plasma": 19474,
     "coils_inside_plasma_healthy": 208,
-    "tip_rows": 277,
-    "kept_rows": 28082,
-    "kept_boundaries": 8781
+    "tip_rows": 489,
+    "kept_rows": 28070,
+    "kept_boundaries": 8773,
+    "coil_not_encircling_rows": 12928,
+    "coil_not_encircling_kept_rows": 643,
+    "kept_rows_without_non_encircling": 27427
    }
   },
   "by_cell": {
@@ -303,9 +351,12 @@
     "degenerate": 831,
     "coils_inside_plasma": 704,
     "coils_inside_plasma_healthy": 21,
-    "tip_rows": 24,
-    "kept_rows": 4580,
-    "kept_boundaries": 1196
+    "tip_rows": 36,
+    "kept_rows": 4579,
+    "kept_boundaries": 1195,
+    "coil_not_encircling_rows": 581,
+    "coil_not_encircling_kept_rows": 99,
+    "kept_rows_without_non_encircling": 4480
    },
    "2,5": {
     "rows": 5403,
@@ -313,9 +364,12 @@
     "degenerate": 729,
     "coils_inside_plasma": 647,
     "coils_inside_plasma_healthy": 9,
-    "tip_rows": 20,
+    "tip_rows": 28,
     "kept_rows": 4664,
-    "kept_boundaries": 1177
+    "kept_boundaries": 1177,
+    "coil_not_encircling_rows": 466,
+    "coil_not_encircling_kept_rows": 59,
+    "kept_rows_without_non_encircling": 4605
    },
    "2,6": {
     "rows": 5373,
@@ -323,9 +377,12 @@
     "degenerate": 773,
     "coils_inside_plasma": 724,
     "coils_inside_plasma_healthy": 10,
-    "tip_rows": 16,
+    "tip_rows": 23,
     "kept_rows": 4589,
-    "kept_boundaries": 1172
+    "kept_boundaries": 1172,
+    "coil_not_encircling_rows": 475,
+    "coil_not_encircling_kept_rows": 15,
+    "kept_rows_without_non_encircling": 4574
    },
    "2,7": {
     "rows": 5539,
@@ -333,9 +390,12 @@
     "degenerate": 808,
     "coils_inside_plasma": 787,
     "coils_inside_plasma_healthy": 24,
-    "tip_rows": 20,
+    "tip_rows": 30,
     "kept_rows": 4707,
-    "kept_boundaries": 1160
+    "kept_boundaries": 1160,
+    "coil_not_encircling_rows": 544,
+    "coil_not_encircling_kept_rows": 16,
+    "kept_rows_without_non_encircling": 4691
    },
    "2,8": {
     "rows": 5643,
@@ -343,9 +403,12 @@
     "degenerate": 816,
     "coils_inside_plasma": 796,
     "coils_inside_plasma_healthy": 23,
-    "tip_rows": 26,
+    "tip_rows": 42,
     "kept_rows": 4803,
-    "kept_boundaries": 1154
+    "kept_boundaries": 1154,
+    "coil_not_encircling_rows": 564,
+    "coil_not_encircling_kept_rows": 23,
+    "kept_rows_without_non_encircling": 4780
    },
    "3,4": {
     "rows": 10067,
@@ -353,9 +416,12 @@
     "degenerate": 1608,
     "coils_inside_plasma": 1444,
     "coils_inside_plasma_healthy": 11,
-    "tip_rows": 19,
-    "kept_rows": 8447,
-    "kept_boundaries": 2234
+    "tip_rows": 39,
+    "kept_rows": 8446,
+    "kept_boundaries": 2233,
+    "coil_not_encircling_rows": 1117,
+    "coil_not_encircling_kept_rows": 209,
+    "kept_rows_without_non_encircling": 8237
    },
    "3,5": {
     "rows": 50451,
@@ -363,9 +429,12 @@
     "degenerate": 8520,
     "coils_inside_plasma": 7977,
     "coils_inside_plasma_healthy": 99,
-    "tip_rows": 97,
-    "kept_rows": 41829,
-    "kept_boundaries": 4902
+    "tip_rows": 173,
+    "kept_rows": 41825,
+    "kept_boundaries": 4900,
+    "coil_not_encircling_rows": 5299,
+    "coil_not_encircling_kept_rows": 345,
+    "kept_rows_without_non_encircling": 41480
    },
    "3,6": {
     "rows": 10586,
@@ -373,9 +442,12 @@
     "degenerate": 1765,
     "coils_inside_plasma": 1693,
     "coils_inside_plasma_healthy": 15,
-    "tip_rows": 27,
+    "tip_rows": 45,
     "kept_rows": 8806,
-    "kept_boundaries": 2199
+    "kept_boundaries": 2199,
+    "coil_not_encircling_rows": 1115,
+    "coil_not_encircling_kept_rows": 66,
+    "kept_rows_without_non_encircling": 8740
    },
    "4,4": {
     "rows": 11149,
@@ -383,9 +455,12 @@
     "degenerate": 1266,
     "coils_inside_plasma": 1156,
     "coils_inside_plasma_healthy": 6,
-    "tip_rows": 10,
-    "kept_rows": 9876,
-    "kept_boundaries": 2458
+    "tip_rows": 26,
+    "kept_rows": 9872,
+    "kept_boundaries": 2455,
+    "coil_not_encircling_rows": 929,
+    "coil_not_encircling_kept_rows": 210,
+    "kept_rows_without_non_encircling": 9662
    },
    "4,5": {
     "rows": 11373,
@@ -393,9 +468,12 @@
     "degenerate": 1222,
     "coils_inside_plasma": 1131,
     "coils_inside_plasma_healthy": 5,
-    "tip_rows": 15,
-    "kept_rows": 10143,
-    "kept_boundaries": 2452
+    "tip_rows": 33,
+    "kept_rows": 10141,
+    "kept_boundaries": 2450,
+    "coil_not_encircling_rows": 769,
+    "coil_not_encircling_kept_rows": 65,
+    "kept_rows_without_non_encircling": 10076
    },
    "4,6": {
     "rows": 2396,
@@ -403,9 +481,12 @@
     "degenerate": 269,
     "coils_inside_plasma": 247,
     "coils_inside_plasma_healthy": 1,
-    "tip_rows": 1,
+    "tip_rows": 3,
     "kept_rows": 2126,
-    "kept_boundaries": 539
+    "kept_boundaries": 539,
+    "coil_not_encircling_rows": 185,
+    "coil_not_encircling_kept_rows": 16,
+    "kept_rows_without_non_encircling": 2110
    },
    "4,7": {
     "rows": 2494,
@@ -413,9 +494,12 @@
     "degenerate": 262,
     "coils_inside_plasma": 249,
     "coils_inside_plasma_healthy": 6,
-    "tip_rows": 1,
+    "tip_rows": 5,
     "kept_rows": 2226,
-    "kept_boundaries": 547
+    "kept_boundaries": 547,
+    "coil_not_encircling_rows": 194,
+    "coil_not_encircling_kept_rows": 13,
+    "kept_rows_without_non_encircling": 2213
    },
    "4,8": {
     "rows": 2413,
@@ -423,9 +507,12 @@
     "degenerate": 283,
     "coils_inside_plasma": 269,
     "coils_inside_plasma_healthy": 0,
-    "tip_rows": 2,
+    "tip_rows": 7,
     "kept_rows": 2130,
-    "kept_boundaries": 546
+    "kept_boundaries": 546,
+    "coil_not_encircling_rows": 193,
+    "coil_not_encircling_kept_rows": 17,
+    "kept_rows_without_non_encircling": 2113
    },
    "5,4": {
     "rows": 11729,
@@ -435,7 +522,10 @@
     "coils_inside_plasma_healthy": 2,
     "tip_rows": 0,
     "kept_rows": 10649,
-    "kept_boundaries": 2753
+    "kept_boundaries": 2753,
+    "coil_not_encircling_rows": 643,
+    "coil_not_encircling_kept_rows": 81,
+    "kept_rows_without_non_encircling": 10568
    },
    "5,5": {
     "rows": 2585,
@@ -445,7 +535,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 2311,
-    "kept_boundaries": 611
+    "kept_boundaries": 611,
+    "coil_not_encircling_rows": 147,
+    "coil_not_encircling_kept_rows": 12,
+    "kept_rows_without_non_encircling": 2299
    },
    "5,6": {
     "rows": 2603,
@@ -455,7 +548,10 @@
     "coils_inside_plasma_healthy": 1,
     "tip_rows": 0,
     "kept_rows": 2336,
-    "kept_boundaries": 612
+    "kept_boundaries": 612,
+    "coil_not_encircling_rows": 167,
+    "coil_not_encircling_kept_rows": 7,
+    "kept_rows_without_non_encircling": 2329
    },
    "5,7": {
     "rows": 2504,
@@ -465,40 +561,43 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 2224,
-    "kept_boundaries": 600
+    "kept_boundaries": 600,
+    "coil_not_encircling_rows": 193,
+    "coil_not_encircling_kept_rows": 4,
+    "kept_rows_without_non_encircling": 2220
    }
   },
   "kept_targets": {
    "d_CC": [
-    0.29492320865392685,
+    0.2949542045593262,
     0.42570509016513824,
-    0.5394650101661682,
-    0.6487481594085693,
-    1.1063607335090637
+    0.5394556522369385,
+    0.6487427800893784,
+    1.1061877548694603
    ],
    "d_CP": [
-    0.5355353057384491,
-    0.728937953710556,
-    0.8669627904891968,
-    1.0206339657306671,
-    1.346647173166275
+    0.5355500876903534,
+    0.7289523780345917,
+    0.8669656217098236,
+    1.020641416311264,
+    1.3465972185134882
    ],
    "curvature": [
-    1.7401833236217499,
-    2.415194571018219,
-    3.3079694509506226,
-    4.2863816022872925,
-    5.2607643604278564
+    1.7401372134685518,
+    2.4151840209960938,
+    3.3079973459243774,
+    4.286404848098755,
+    5.260816764831542
    ],
    "field_error": [
-    0.008624771144241095,
-    0.01734638260677457,
-    0.03307628072798252,
-    0.09192346408963203,
-    0.2710763141512871
+    0.008624560385942458,
+    0.017345547676086426,
+    0.0330683346837759,
+    0.09189226850867271,
+    0.27101370841264727
    ]
   },
-  "kept_cost_vs_fixed": 1.1936748757045168
+  "kept_cost_vs_fixed": 1.1937000068546961
  },
  "variable_shape/val": {
   "rows": 8108,
@@ -506,15 +605,20 @@
   "degenerate": 1121,
   "coils_inside_plasma": 1042,
   "coils_inside_plasma_healthy": 16,
-  "tip_rows": 5,
+  "tip_rows": 17,
   "kept_rows": 6971,
   "kept_boundaries": 628,
+  "coil_not_encircling_rows": 767,
+  "coil_not_encircling_kept_rows": 90,
+  "kept_rows_without_non_encircling": 6881,
   "rows_per_boundary": {
    "mean": 11.7677793904209,
    "min": 1,
    "max": 36
   },
-  "tip_boundaries": 1,
+  "tip_boundaries": 3,
+  "reference_curve_unchecked_boundaries": 0,
+  "reference_curve_unchecked_rows": 0,
   "tip_rows_healthy": 0,
   "degenerate_criteria": {
    "d_CP below 0.05": 873,
@@ -550,7 +654,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 2766,
-    "kept_boundaries": 408
+    "kept_boundaries": 408,
+    "coil_not_encircling_rows": 4,
+    "coil_not_encircling_kept_rows": 4,
+    "kept_rows_without_non_encircling": 2762
    },
    "medium": {
     "rows": 2685,
@@ -560,7 +667,10 @@
     "coils_inside_plasma_healthy": 1,
     "tip_rows": 0,
     "kept_rows": 2684,
-    "kept_boundaries": 517
+    "kept_boundaries": 517,
+    "coil_not_encircling_rows": 46,
+    "coil_not_encircling_kept_rows": 46,
+    "kept_rows_without_non_encircling": 2638
    },
    "loose": {
     "rows": 2657,
@@ -568,9 +678,12 @@
     "degenerate": 1121,
     "coils_inside_plasma": 1041,
     "coils_inside_plasma_healthy": 15,
-    "tip_rows": 5,
+    "tip_rows": 17,
     "kept_rows": 1521,
-    "kept_boundaries": 459
+    "kept_boundaries": 459,
+    "coil_not_encircling_rows": 717,
+    "coil_not_encircling_kept_rows": 40,
+    "kept_rows_without_non_encircling": 1481
    }
   },
   "by_cell": {
@@ -580,9 +693,12 @@
     "degenerate": 29,
     "coils_inside_plasma": 24,
     "coils_inside_plasma_healthy": 0,
-    "tip_rows": 0,
+    "tip_rows": 1,
     "kept_rows": 265,
-    "kept_boundaries": 65
+    "kept_boundaries": 65,
+    "coil_not_encircling_rows": 22,
+    "coil_not_encircling_kept_rows": 12,
+    "kept_rows_without_non_encircling": 253
    },
    "2,5": {
     "rows": 322,
@@ -590,9 +706,12 @@
     "degenerate": 40,
     "coils_inside_plasma": 33,
     "coils_inside_plasma_healthy": 0,
-    "tip_rows": 0,
+    "tip_rows": 5,
     "kept_rows": 282,
-    "kept_boundaries": 63
+    "kept_boundaries": 63,
+    "coil_not_encircling_rows": 28,
+    "coil_not_encircling_kept_rows": 4,
+    "kept_rows_without_non_encircling": 278
    },
    "2,6": {
     "rows": 253,
@@ -600,9 +719,12 @@
     "degenerate": 30,
     "coils_inside_plasma": 28,
     "coils_inside_plasma_healthy": 1,
-    "tip_rows": 0,
+    "tip_rows": 1,
     "kept_rows": 222,
-    "kept_boundaries": 64
+    "kept_boundaries": 64,
+    "coil_not_encircling_rows": 19,
+    "coil_not_encircling_kept_rows": 2,
+    "kept_rows_without_non_encircling": 220
    },
    "2,7": {
     "rows": 300,
@@ -610,9 +732,12 @@
     "degenerate": 34,
     "coils_inside_plasma": 33,
     "coils_inside_plasma_healthy": 3,
-    "tip_rows": 0,
+    "tip_rows": 2,
     "kept_rows": 263,
-    "kept_boundaries": 63
+    "kept_boundaries": 63,
+    "coil_not_encircling_rows": 23,
+    "coil_not_encircling_kept_rows": 1,
+    "kept_rows_without_non_encircling": 262
    },
    "2,8": {
     "rows": 315,
@@ -622,7 +747,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 272,
-    "kept_boundaries": 64
+    "kept_boundaries": 64,
+    "coil_not_encircling_rows": 34,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 272
    },
    "3,4": {
     "rows": 611,
@@ -630,9 +758,12 @@
     "degenerate": 111,
     "coils_inside_plasma": 105,
     "coils_inside_plasma_healthy": 3,
-    "tip_rows": 0,
+    "tip_rows": 2,
     "kept_rows": 497,
-    "kept_boundaries": 126
+    "kept_boundaries": 126,
+    "coil_not_encircling_rows": 80,
+    "coil_not_encircling_kept_rows": 11,
+    "kept_rows_without_non_encircling": 486
    },
    "3,5": {
     "rows": 2755,
@@ -642,7 +773,10 @@
     "coils_inside_plasma_healthy": 6,
     "tip_rows": 5,
     "kept_rows": 2293,
-    "kept_boundaries": 257
+    "kept_boundaries": 257,
+    "coil_not_encircling_rows": 298,
+    "coil_not_encircling_kept_rows": 26,
+    "kept_rows_without_non_encircling": 2267
    },
    "3,6": {
     "rows": 604,
@@ -650,9 +784,12 @@
     "degenerate": 101,
     "coils_inside_plasma": 97,
     "coils_inside_plasma_healthy": 0,
-    "tip_rows": 0,
+    "tip_rows": 1,
     "kept_rows": 503,
-    "kept_boundaries": 129
+    "kept_boundaries": 129,
+    "coil_not_encircling_rows": 70,
+    "coil_not_encircling_kept_rows": 2,
+    "kept_rows_without_non_encircling": 501
    },
    "4,4": {
     "rows": 641,
@@ -662,7 +799,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 573,
-    "kept_boundaries": 134
+    "kept_boundaries": 134,
+    "coil_not_encircling_rows": 55,
+    "coil_not_encircling_kept_rows": 18,
+    "kept_rows_without_non_encircling": 555
    },
    "4,5": {
     "rows": 559,
@@ -672,7 +812,10 @@
     "coils_inside_plasma_healthy": 2,
     "tip_rows": 0,
     "kept_rows": 505,
-    "kept_boundaries": 131
+    "kept_boundaries": 131,
+    "coil_not_encircling_rows": 33,
+    "coil_not_encircling_kept_rows": 5,
+    "kept_rows_without_non_encircling": 500
    },
    "4,6": {
     "rows": 141,
@@ -682,7 +825,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 124,
-    "kept_boundaries": 31
+    "kept_boundaries": 31,
+    "coil_not_encircling_rows": 9,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 124
    },
    "4,7": {
     "rows": 131,
@@ -692,7 +838,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 114,
-    "kept_boundaries": 31
+    "kept_boundaries": 31,
+    "coil_not_encircling_rows": 10,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 114
    },
    "4,8": {
     "rows": 146,
@@ -702,7 +851,10 @@
     "coils_inside_plasma_healthy": 1,
     "tip_rows": 0,
     "kept_rows": 124,
-    "kept_boundaries": 29
+    "kept_boundaries": 29,
+    "coil_not_encircling_rows": 13,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 124
    },
    "5,4": {
     "rows": 630,
@@ -712,7 +864,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 566,
-    "kept_boundaries": 145
+    "kept_boundaries": 145,
+    "coil_not_encircling_rows": 46,
+    "coil_not_encircling_kept_rows": 5,
+    "kept_rows_without_non_encircling": 561
    },
    "5,5": {
     "rows": 126,
@@ -722,7 +877,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 116,
-    "kept_boundaries": 32
+    "kept_boundaries": 32,
+    "coil_not_encircling_rows": 8,
+    "coil_not_encircling_kept_rows": 0,
+    "kept_rows_without_non_encircling": 116
    },
    "5,6": {
     "rows": 148,
@@ -732,7 +890,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 137,
-    "kept_boundaries": 31
+    "kept_boundaries": 31,
+    "coil_not_encircling_rows": 8,
+    "coil_not_encircling_kept_rows": 1,
+    "kept_rows_without_non_encircling": 136
    },
    "5,7": {
     "rows": 132,
@@ -742,7 +903,10 @@
     "coils_inside_plasma_healthy": 0,
     "tip_rows": 0,
     "kept_rows": 115,
-    "kept_boundaries": 31
+    "kept_boundaries": 31,
+    "coil_not_encircling_rows": 11,
+    "coil_not_encircling_kept_rows": 3,
+    "kept_rows_without_non_encircling": 112
    }
   },
   "kept_targets": {

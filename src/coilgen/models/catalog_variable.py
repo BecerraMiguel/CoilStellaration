@@ -92,6 +92,17 @@ def per_coil(y: jax.Array) -> jax.Array:
     return jnp.concatenate([y[:, : SLOTS * 45].reshape(-1, SLOTS, 45), y[:, -SLOTS:, None]], -1)
 
 
+def raw_noise(net: catalog.Net, shape: tuple) -> jax.Array:
+    """Standard normal noise for the generative skeletons (a separate function so tests can check
+    that the noise of empty slots never reaches the real ones)."""
+    return jnp.asarray(net.rng.normal(size=shape), jnp.float32)
+
+
+def real_numbers(b: Batch) -> jax.Array:
+    """``[B, 368]`` mask, in the flat layout, of the numbers that belong to the N_C real coils."""
+    return flat_output(jnp.broadcast_to(slot_mask(b)[..., None], (len(b.target), SLOTS, N_COIL)))
+
+
 def masked(y: jax.Array, b: Batch) -> jax.Array:
     """Zero the slots beyond N_C (the last operation of every network)."""
     return flat_output(per_coil(y) * slot_mask(b)[..., None])
@@ -292,8 +303,7 @@ def multi_hypothesis(net: Net, b: Batch, k=4, width=740):
 
 def flow_matching(net: Net, b: Batch, steps=4, width=740):
     x = net.stage("input", vector_input(b))
-    noise = jnp.asarray(net.rng.normal(size=(len(x), N_OUT)), jnp.float32)
-    y = net.stage("noise", masked(noise, b))
+    y = net.stage("noise", masked(raw_noise(net, (len(x), N_OUT)), b))
     for s in range(steps):
         w = (s / steps) * 2.0 ** jnp.arange(16) * jnp.pi
         time = jnp.broadcast_to(jnp.concatenate([jnp.sin(w), jnp.cos(w)]), (len(x), 32))
@@ -304,7 +314,7 @@ def flow_matching(net: Net, b: Batch, steps=4, width=740):
 
 def one_step(net: Net, b: Batch, width=740):
     x = net.stage("input", vector_input(b))
-    z = masked(jnp.asarray(net.rng.normal(size=(len(x), N_OUT)), jnp.float32), b)
+    z = masked(raw_noise(net, (len(x), N_OUT)), b)
     joined = net.stage("joined", jnp.concatenate([net.stage("noise", z), x], 1))
     return masked(net.res_mlp("generator", joined, width, 6, N_OUT), b)
 
@@ -381,17 +391,23 @@ def cgan(net: Net, b: Batch, latent=32):
 
 
 def coupling_flow(net: Net, b: Batch, layers=12, hidden=520):
+    """Empty slots get zero noise and zero scale and shift in every layer, so the flow is an
+    invertible map of the 46 N_C real numbers alone (exact likelihood on those)."""
     x = net.stage("input", vector_input(b))
-    y = net.stage("noise", jnp.asarray(net.rng.normal(size=(len(x), N_OUT)), jnp.float32))
+    real = real_numbers(b)
+    y = net.stage("noise", masked(raw_noise(net, (len(x), N_OUT)), b))
     half = N_OUT // 2
     for i in range(layers):
         kept, moved = y[:, :half], y[:, half:]
         joined = jnp.concatenate([kept, x], 1)
         s, t = jnp.split(net.mlp(f"layer{i}", joined, (hidden, hidden), N_OUT), 2, 1)
+        s, t = s * real[:, half:], t * real[:, half:]
         if i == 0:
             net.stage("half", kept)
             net.stage("scale_shift", jnp.stack([s, t], 1))
         y = jnp.concatenate([moved * jnp.exp(jnp.tanh(s)) + t, kept], 1)
+        real = jnp.concatenate([real[:, half:], real[:, :half]], 1)  # the halves swap too
+    assert layers % 2 == 0, "an even number of layers returns the numbers to their places"
     return masked(y, b)
 
 

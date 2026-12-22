@@ -22,9 +22,9 @@ dónde falla nuestra propia red.
 2. **La Fase 5 será una comparación de arquitecturas** con `variable_shape` (2 a 5 periodos, 4 a 8 bobinas), solo con los datos oficiales y sin plasmas inventados. Todas las redes tendrán el mismo tamaño, los mismos datos y la misma pérdida. El catálogo, con diagramas,
    está en `03b_catalogo_arquitecturas_v2.pdf`: 17 redes, de las que comparamos 8.
 3. **Encontramos un defecto en los datos de entrada que se arregla gratis.** El 35 % de los plasmas está descrito con el ángulo θ en sentido contrario. Nuestra receta mezcla plasmas para inventar otros, y por eso el 24 % de los
-   inventados tiene formas imposibles. Los inventados se eliminan; el sentido se unificará cuando apruebes cómo.
+   inventados tiene formas imposibles. Los inventados se eliminan; el sentido se unificará al empezar la Fase 5 (aprobado el 2026-12-20).
 4. **Hay que reentrenar la referencia.** Nuestra mejor red pura (32.3 % en test) se entrenó con la mitad de cada batch inventada y nunca comprobé que esos plasmas fueran válidos. Fue un error mío. La comparación empieza por repetirla solo con plasmas reales.
-5. **Uno de cada siete ejemplos oficiales de entrenamiento es físicamente incorrecto.** En `variable_shape`, 21,050 vienen de optimizaciones fracasadas, 19,553 tienen bobinas dentro del plasma y 278 son de plasmas con punta. Decidiste entrenar solo con los correctos: 126,446 (§3.4).
+5. **Uno de cada siete ejemplos oficiales de entrenamiento es físicamente incorrecto.** En `variable_shape`, 21,050 vienen de optimizaciones fracasadas, 19,553 tienen bobinas dentro del plasma y 490 son de plasmas con punta. Decidiste entrenar solo con los correctos: 126,434 (§3.4). Queda por decidir qué hacer con 1,257 de ellos, que tienen alguna bobina que no rodea el plasma.
 6. **Tu idea de la FNO: se prueba, como lector de la forma del plasma.** Encaja mejor calculando campos, pero eso metería física en el modelo y dejaría de ser puro. Se compararán las dos versiones: la pura, como lectora del plasma, y
    la que calcula Biot–Savart, en una tabla aparte.
 7. **Tu idea de los módulos especializados: se prueba.** Encontramos un conflicto real entre el campo y la distancia al plasma, que le da motivo. La evidencia publicada es mixta: gana en unos problemas y empata en otros con una red
@@ -158,13 +158,13 @@ Tras tu comentario lo comprobé antes de planear ningún entrenamiento (2026-12-
 | Plasmas cuya sección se cruza a sí misma | 21 de 5,808 (97 ejemplos, solo 3 sanos) |
 | Cambio de la superficie al unificar θ | 10⁻¹⁵ m: ninguno |
 
-**Qué significa.** Los ejemplos *sanos* pasan la comprobación. Los *degenerados* vienen de optimizaciones de DESC que fracasaron: son oficiales, pero casi todas sus bobinas son imposibles. Los 21 plasmas tienen una punta tan afilada que forma un bucle
+**Qué significa.** Casi todos los ejemplos *sanos* pasan la comprobación; el conteo completo de abajo encuentra unos pocos que no. Los *degenerados* vienen de optimizaciones de DESC que fracasaron: son oficiales, pero casi todas sus bobinas son imposibles. Los 21 plasmas tienen una punta tan afilada que forma un bucle
 minúsculo; en los siete que amplié, de menos del 1 % del tamaño de la sección.
 
-**Conteo completo (2026-12-21).** Revisé después todos los ejemplos, no una muestra. En nuestro train de `variable_shape` hay 147,742: 21,050 degenerados, 19,553 con bobinas dentro del plasma (233 de ellos sanos) y 278 de plasmas con punta. Detalle en
+**Conteo completo (2026-12-21).** Revisé después todos los ejemplos, no una muestra. En nuestro train de `variable_shape` hay 147,742: 21,050 degenerados, 19,553 con bobinas dentro del plasma (233 de ellos sanos) y 490 de 70 plasmas con punta (búsqueda afinada tras la revisión independiente). Detalle en
 `03c_datos_entrenamiento.pdf`.
 
-**Decisión (D-039):** se entrena solo con los ejemplos que pasan las tres comprobaciones: **126,446 de 11,712 plasmas** en `variable_shape` (41,829 de 4,902 en `fixed_shape`). En la Fase 2, filtrar no cambió el resultado en objetivos sanos (−0.001 en S, con la ResMLP del
+**Decisión (D-039):** se entrena solo con los ejemplos que pasan las tres comprobaciones: **126,434 de 11,704 plasmas** en `variable_shape` (41,825 de 4,900 en `fixed_shape`). **Pendiente:** 1,257 de ellos (345 en `fixed_shape`) tienen alguna bobina que forma un lazo al lado del plasma en vez de rodearlo (§4.4 del documento de datos). Es física válida, pero otra forma de solución; tú decides si se quitan. En la Fase 2, filtrar no cambió el resultado en objetivos sanos (−0.001 en S, con la ResMLP del
 paper). El motivo es no enseñar mala física a la red, no esperar más nota.
 
 ### 3.5 Plasmas reales sin usar (aparcado)
@@ -325,13 +325,13 @@ Mismas reglas para todas: ejemplos oficiales físicamente correctos de `variable
 | Etapa | Qué | Unidades de ~75 min de T4 |
 |---|---|---|
 | 0 | Filtro de datos, θ, batches por máquina, pruebas de cada red y tiempos | 3–4 |
-| 1 | El control de dos maneras: ¿ayudan los otros tipos de máquina? | 6.5–7 |
+| 1 | El control de dos maneras: ¿ayudan los otros tipos de máquina, a igual cómputo? | 6.5–7 |
 | 2 | Dos velocidades de aprendizaje por red | 4–5 |
-| 3 | Primera ronda, 1 seed por red | 17–26 |
-| 4 | Las tres mejores puras, con 3 seeds | 7–14 |
+| 3 | Primera ronda, 1 seed por red | 20–27 |
+| 4 | Las tres mejores puras, con 3 seeds nuevas | 11–18 |
 | 5 | Confirmación: un único uso de `test` y DESC | – |
 
-Suman 47–70 horas de T4 (estimadas), entre dos y tres semanas de la cuota gratuita de Kaggle. Gana la que supere al control en 3 puntos de strict con 3 seeds. Con una sola seed solo se descarta.
+Suman 55–76 horas de T4 (estimadas), entre dos y dos semanas y media de la cuota gratuita de Kaggle. Gana la que supere al control en 3 puntos de strict con 3 seeds. Con una sola seed solo se descarta.
 
 ### 8.3 Qué cambia en las apuestas
 
@@ -362,6 +362,20 @@ Un subagente sin contexto previo abrió los papers originales, recalculó nuestr
 | Curva de datos con la mitad de los plasmas: efecto en el límite de lo detectable | Con un cuarto |
 | Aplazar las varias soluciones como si estuvieran refutadas | Ahora se dice que no lo están, y entran en la comparación |
 
+**Segunda revisión independiente (2026-12-22).** A petición tuya, otro agente Opus revisó con esfuerzo alto el catálogo v2, el documento de datos y el plan de la Fase 5. No encontró nada crítico. Comprobó todas las cifras de datos, demostró a mano
+la corrección de θ y verificó que 18 de las 19 redes no dejan pasar nada de las ranuras vacías. Encontró seis fallos importantes, ya corregidos:
+
+| Problema | Corrección |
+|---|---|
+| El flujo normalizante (ficha 14) dejaba pasar ruido de las ranuras vacías a las bobinas reales | Ruido, escala y desplazamiento a cero en las ranuras vacías; test nuevo en las 19 redes |
+| El coste de la ficha 6 ignoraba que calcula la física de cuatro propuestas | 4–5 unidades; total 55–76 h de T4 |
+| La seed con la que se elige una finalista contaba en la comparación final | La final usa 3 seeds nuevas |
+| El control de dos maneras no medía exactamente lo que decía | Se presenta como aportación a igual cómputo; el de `fixed_shape` solo se evalúa en su celda |
+| La búsqueda de plasmas con punta usaba pocos cortes | 97 cortes y una segunda prueba: 70 plasmas en vez de 39 |
+| Algunas bobinas de referencia no rodean el plasma | Cuarta comprobación; quitarlas o no es decisión tuya |
+
+Corregí también 16 detalles menores: cifras redondeadas, textos desfasados y riesgos del ONNX con máquinas variables.
+
 **Errores propios corregidos por el camino:**
 
 - El primer corrector de E5 daba pasos demasiado grandes y medía en una malla gruesa. Lo detecté en la prueba con 4 casos y se corrigió antes de la ejecución real.
@@ -376,7 +390,7 @@ Un subagente sin contexto previo abrió los papers originales, recalculó nuestr
 - **E3 mide el final del entrenamiento**, en pocos ejemplos activos por batch: los gradientes son ruidosos.
 - **La evidencia de los papers es de otros dominios**: imágenes, ecuaciones en derivadas parciales, redes eléctricas o datos tabulares.
 - **Lectura parcial** en varias fichas, y cada una lo indica. No se pudo leer NESCOIL (1987) ni Stellaris, que son de pago.
-- **El catálogo y el plan del 2026-12-19 no han pasado por el revisor en frío.** Los tamaños de las redes sí salen de código ejecutado.
+- **El catálogo v2, el documento de datos y el plan pasaron una revisión independiente el 2026-12-22.** Encontró seis fallos importantes, ya corregidos (§9), y ninguno crítico.
 - **Los diagnósticos se hicieron en `fixed_shape`.** La Fase 5 usará `variable_shape`; con número de bobinas variable las conclusiones pueden cambiar.
 
 ## 11. Qué te toca a ti

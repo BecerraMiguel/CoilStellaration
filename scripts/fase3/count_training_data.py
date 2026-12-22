@@ -16,7 +16,8 @@ from functools import partial
 
 import jax
 import numpy as np
-from diagnostics_summary import FIG, self_crossing
+from diagnostics_summary import FIG
+from diagnostics_summary import _crosses as segments_cross
 
 from coilgen.data import STRATA, benchmark_mask, load_results
 from coilgen.data.config import REPO_ROOT
@@ -63,6 +64,113 @@ def crosses(rows, track: str, split: str) -> np.ndarray:
     return out
 
 
+_M, _N = np.arange(5)[:, None, None], (np.arange(9) - 4)[None, :, None]
+
+
+def _sections(x: np.ndarray, zeta: float, n_theta: int):
+    """R, Z and their theta-derivatives of the section at ``zeta = N_FP phi``, ``[B, n_theta]``."""
+    theta = 2 * np.pi * np.arange(n_theta) / n_theta
+    phase = _M * theta - _N * zeta
+    r_cos, z_sin = x[:, :45].reshape(-1, 5, 9), x[:, 45:].reshape(-1, 5, 9)
+    cos, sin = np.cos(phase), np.sin(phase)
+    r = np.einsum("bmn,mnt->bt", r_cos, cos)
+    z = np.einsum("bmn,mnt->bt", z_sin, sin)
+    r_t = np.einsum("bmn,mnt->bt", r_cos, -_M * sin)
+    z_t = np.einsum("bmn,mnt->bt", z_sin, _M * cos)
+    return r, z, r_t, z_t
+
+
+def tip_boundaries(
+    x: np.ndarray, cuts: int = 97, points: int = 256, fine: int = 2048
+) -> np.ndarray:
+    """Boundaries with a self-crossing section over half a field period (enough by stellarator
+    symmetry): two segments of the section cross (``points`` per cut), or the tangent of the section
+    does not turn exactly once (``fine`` points, analytic derivative; a simple closed curve turns
+    once by Hopf's theorem, so any other turning number means a crossing)."""
+    bad = np.zeros(len(x), bool)
+    for start in range(0, len(x), 50):
+        y = x[start : start + 50]
+        for zeta in np.pi * np.arange(cuts) / (cuts - 1):
+            r, z, _, _ = _sections(y, zeta, points)
+            crossing = segments_cross(np.stack([r, z], -1))
+            _, _, r_t, z_t = _sections(y, zeta, fine)
+            angle = np.arctan2(z_t, r_t)
+            step = (np.diff(angle, axis=1, append=angle[:, :1]) + np.pi) % (2 * np.pi) - np.pi
+            turns = np.rint(step.sum(1) / (2 * np.pi))
+            bad[start : start + 50] |= crossing | (np.abs(turns) != 1)
+    return bad
+
+
+def _winds_once(r, z, ra, za) -> np.ndarray:
+    """Whether the closed polygons (r, z) ``[B, T]`` go exactly once around the points (ra, za)."""
+    angle = np.arctan2(z - za[:, None], r - ra[:, None])
+    step = (np.diff(angle, axis=1, append=angle[:, :1]) + np.pi) % (2 * np.pi) - np.pi
+    return np.abs(np.rint(step.sum(1) / (2 * np.pi))) == 1
+
+
+def reference_curve(x: np.ndarray, samples: int = 96) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """A curve inside the plasma, one point per toroidal angle: ``(R, Z)`` at ``samples`` values of
+    zeta = N_FP phi over a period, and whether it was validated. It is the m = 0 part of the
+    boundary when that lies inside every section, else the area centroid of each section."""
+    zetas = 2 * np.pi * np.arange(samples) / samples
+    n = np.arange(9) - 4
+    r0, z0 = x[:, :45].reshape(-1, 5, 9)[:, 0], x[:, 45:].reshape(-1, 5, 9)[:, 0]
+    axis_r, axis_z = np.zeros((2, len(x), samples))
+    cent_r, cent_z = np.zeros((2, len(x), samples))
+    axis_ok, cent_ok = np.ones((2, len(x)), bool)
+    for k, zeta in enumerate(zetas):
+        r, z, _, _ = _sections(x, zeta, 256)
+        axis_r[:, k] = (r0 * np.cos(-zeta * n)).sum(1)
+        axis_z[:, k] = (z0 * np.sin(-zeta * n)).sum(1)
+        cross = r * np.roll(z, -1, 1) - np.roll(r, -1, 1) * z
+        area = cross.sum(1) / 2
+        cent_r[:, k] = ((r + np.roll(r, -1, 1)) * cross).sum(1) / (6 * area)
+        cent_z[:, k] = ((z + np.roll(z, -1, 1)) * cross).sum(1) / (6 * area)
+        axis_ok &= _winds_once(r, z, axis_r[:, k], axis_z[:, k])
+        cent_ok &= _winds_once(r, z, cent_r[:, k], cent_z[:, k])
+    use_axis = axis_ok[:, None]
+    curve_r = np.where(use_axis, axis_r, cent_r)
+    curve_z = np.where(use_axis, axis_z, cent_z)
+    return curve_r, curve_z, axis_ok | cent_ok
+
+
+def coils_not_encircling(rows) -> tuple[np.ndarray, np.ndarray]:
+    """Rows with a real reference coil that does not go exactly once around the plasma, and the
+    boundaries where no reference curve inside the plasma was found (their rows are not flagged).
+
+    Each coil point is compared with the reference curve (``reference_curve``) at the point's own
+    toroidal angle; following the angle of (R - R_ref, Z - Z_ref) along the coil, a modular coil
+    turns once. Equivalent to a linking number of 1 with the reference curve."""
+    t = 2 * np.pi * np.arange(401) / 401
+    k = np.arange(1, 8)[:, None] * t
+    basis = np.concatenate([np.sin(k)[::-1], np.ones((1, 401)), np.cos(k)])  # [15, 401]
+    x = np.concatenate([rows.r_cos.reshape(-1, 45), rows.z_sin.reshape(-1, 45)], 1).astype(float)
+    curve_r, curve_z, valid = reference_curve(x)
+    samples = curve_r.shape[1]
+    flagged = np.zeros(len(rows), bool)
+    real = np.arange(rows.coeffs.shape[1])[None] < rows.n_coils[:, None]
+    for start in range(0, len(rows), 4096):
+        i = np.arange(start, min(start + 4096, len(rows)))
+        b = rows.boundary[i]
+        pts = np.einsum("bkcm,mt->bktc", rows.coeffs[i].astype(float), basis)
+        phi = np.arctan2(pts[..., 1], pts[..., 0])
+        zeta = (rows.nfp[i][:, None, None] * phi) % (2 * np.pi) / (2 * np.pi) * samples
+        low = np.floor(zeta).astype(int)
+        frac = zeta - low
+        rr, zz = (c[b][:, None, None, :] for c in (curve_r, curve_z))
+
+        def at(c, j):
+            return np.take_along_axis(c, (j % samples)[..., None], -1)[..., 0]
+
+        ref_r = (1 - frac) * at(rr, low) + frac * at(rr, low + 1)
+        ref_z = (1 - frac) * at(zz, low) + frac * at(zz, low + 1)
+        angle = np.arctan2(pts[..., 2] - ref_z, np.hypot(pts[..., 0], pts[..., 1]) - ref_r)
+        step = (np.diff(angle, axis=-1, append=angle[..., :1]) + np.pi) % (2 * np.pi) - np.pi
+        winds = np.abs(np.rint(step.sum(-1) / (2 * np.pi)))
+        flagged[i] = ((winds != 1) & real[i]).any(1) & valid[b]
+    return flagged, ~valid
+
+
 def signed_area(x: np.ndarray) -> np.ndarray:
     """Mean signed area of the plasma section in the (R, Z) plane over 16 toroidal angles (> 0: the
     section runs anticlockwise, the minority sense of theta)."""
@@ -82,9 +190,10 @@ def count(track: str, split: str) -> dict:
     bad = is_degenerate(rows.target)
     inside = crosses(rows, track, split)
     x = np.concatenate([rows.r_cos.reshape(-1, 45), rows.z_sin.reshape(-1, 45)], 1).astype(float)
-    tip = np.concatenate([self_crossing(x[s : s + 500], 128, 24) for s in range(0, len(x), 500)])
+    tip = tip_boundaries(x)
     tip_row = tip[rows.boundary]
     keep = ~bad & ~inside & ~tip_row
+    loop, unchecked = coils_not_encircling(rows)
     reversed_ = signed_area(x) > 0
     boundary_nfp = np.zeros(len(x), int)
     boundary_nfp[rows.boundary] = rows.nfp
@@ -104,6 +213,9 @@ def count(track: str, split: str) -> dict:
             "tip_rows": n(mask & tip_row),
             "kept_rows": n(mask & keep),
             "kept_boundaries": len(np.unique(rows.boundary[mask & keep])),
+            "coil_not_encircling_rows": n(mask & loop),
+            "coil_not_encircling_kept_rows": n(mask & loop & keep),
+            "kept_rows_without_non_encircling": n(mask & keep & ~loop),
         }
 
     per_boundary = np.bincount(rows.boundary, minlength=len(x))
@@ -116,6 +228,8 @@ def count(track: str, split: str) -> dict:
             "max": int(per_boundary.max()),
         },
         "tip_boundaries": n(tip),
+        "reference_curve_unchecked_boundaries": n(unchecked),
+        "reference_curve_unchecked_rows": n(unchecked[rows.boundary]),
         "tip_rows_healthy": n(tip_row & ~bad),
         "degenerate_criteria": {
             "d_CP below 0.05": n(cp < 0.05),

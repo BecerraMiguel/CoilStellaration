@@ -1347,3 +1347,45 @@ D-036 sigue en pie (comparación de arquitecturas), ahora con D-038 y D-039. θ:
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 22 — 2026-12-22 — Revisión independiente del catálogo v2, los datos y el plan; correcciones
+
+**Sesión / Fase:** sesión 9 (PC Ryzen); Fase 3, rama `feat/fase3`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | fix: findings of the independent review (coupling-flow leak, finer tip check, encircling check, phase 5 costs and controls) |
+
+### Qué se hizo
+- A petición de Miguel, un subagente Opus con esfuerzo alto revisó en frío, sin modificar el repositorio, el catálogo v2, el documento de datos, el plan de la Fase 5 y la coherencia de D-038 y D-039. Su veredicto: se puede cerrar con correcciones; **ningún fallo crítico**, seis importantes y 16 menores. Todos corregidos.
+- **I1.** Ficha 14 (flujo normalizante): el ruido de las ranuras vacías influía en las reales y la máscara final rompía la reversibilidad. Corregido en `catalog_variable.py`: ruido enmascarado y escala y desplazamiento a cero en las ranuras vacías. Test nuevo en las 19 redes (`test_empty_slots_never_reach_the_real_coils`); comprobado que falla con la versión antigua.
+- **I2.** Ficha 6: la física se calcula para las 4 propuestas, así que cuesta 4–5 unidades.
+- **I3.** La final usa 3 seeds nuevas por finalista; la seed de la criba no cuenta.
+- **I4.** El control de dos maneras mide la aportación de las otras celdas a igual cómputo; la red de `fixed_shape` no se evalúa fuera de su celda.
+- **I5.** Puntas: 97 cortes de medio periodo, cruce de segmentos con 256 puntos y número de vueltas de la tangente (2,048 puntos). Nuevas cifras en `03c`.
+- **I6.** Cuarta comprobación: una bobina modular gira una vez alrededor de una curva interior del plasma (la parte m = 0, o el centro de cada sección si aquella se sale). Algunas bobinas de referencia son lazos al lado del plasma («de silla»).
+- Plan de la Fase 5 revisado: 44–61 unidades, 55–76 h de T4.
+
+### Hallazgos (conteo completo, nuestro train)
+| | `variable_shape` | `fixed_shape` |
+|---|---|---|
+| Plasmas con punta (antes) | 70 (39) | 38 (21) |
+| Filas de esos plasmas (sanas) | 490 (25) | 173 (7) |
+| Filas correctas con D-039 | 126,434 de 11,704 plasmas | 41,825 de 4,900 |
+| … con alguna bobina que no rodea el plasma | 1,257 (1.0 %; `tight` 68, `medium` 546, `loose` 643) | 345 |
+| Correctas si también se quitan | 125,177 | 41,480 |
+| Plasmas sin curva interior válida (filas sin comprobar) | 8 (87) | 8 (37) |
+
+En validación de `variable_shape`, 90 de las 6,971 filas correctas tienen una de esas bobinas.
+
+### Decisiones
+Ninguna nueva. **Pendiente de Miguel:** si se quitan también las filas con alguna bobina que no rodea el plasma.
+
+### Notas de traspaso
+- Tras esa decisión: fusión de `feat/fase3` en `main`, CI y cierre de M3. Miguel lo autorizó si la revisión salía correcta.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal); Opus (subagente revisor, esfuerzo alto).

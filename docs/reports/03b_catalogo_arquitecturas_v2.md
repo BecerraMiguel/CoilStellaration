@@ -30,7 +30,7 @@ la información, con su diagrama y tamaños, qué tiene a favor y en contra, y c
 | Mapa del plasma (fichas 2, 3, 9 y 15) | 14 canales | 23: se añaden N_FP y N_C. La normal ya depende de N_FP |
 | Atención entre bobinas | Las 5 | Solo entre las N_C reales |
 | Ficha 1 | ResMLP actual y profunda | Además, una variante **por bobina** que comparte la red entre ranuras |
-| Datos | 50,451 ejemplos (sin filtrar) | **126,446** ejemplos físicamente correctos, de 11,712 plasmas (D-039) |
+| Datos | 50,451 ejemplos (sin filtrar) | **126,434** ejemplos físicamente correctos, de 11,704 plasmas (D-039) |
 | Batch | Todos iguales | Un solo tipo de máquina por batch, para calcular la física de una vez |
 
 ### Las 17 fichas de un vistazo
@@ -54,7 +54,7 @@ Todas tienen casi los mismos pesos a propósito (±2.5 % sobre la actual). Así,
 | 11 | Red recurrente | Máscara | 7.28 M | 29 M | Sí | Reserva |
 | 12 | cVAE | Máscara | 7.48 M | 7 M | Sí | No |
 | 13 | cGAN | Máscara | 7.48 M | 7 M | Sí | No |
-| 14 | Flujo normalizante | Máscara | 7.29 M | 7 M | Sí | No |
+| 14 | Flujo normalizante | Ruido, escala y desplazamiento a cero en las ranuras vacías | 7.29 M | 7 M | Sí | No |
 | 15 | Red de grafos | Un grafo por máquina | 7.25 M | 496 M | Sí | No, de momento |
 | 16 | KAN | Máscara | 7.33 M | 7 M | Sí | No |
 | 17 | Mamba | Las ranuras van al final de la fila | 7.48 M | 373 M | Sí | No |
@@ -108,6 +108,7 @@ pero hace ocho veces más cálculo, porque pasa una vez por cada ranura.
 | La más barata y la más fácil de exportar | Trata el plasma como una lista de números; no sabe que es una superficie |
 | Sirve de referencia limpia | Más profundidad no ayudó con datos fijos en el trabajo que la estudia |
 | La variante por bobina aprende algo común a todas las bobinas | Con máscara, cada ranura tiene sus propios pesos de salida y algunas casi no se usan (solo 2 de las 17 máquinas tienen 8 bobinas) |
+| | En la variante por bobina, cada bobina se predice sin ver las demás: la separación entre bobinas (d_CC, un fallo frecuente) solo se coordina a través de la entrada común |
 
 - **Evidencia.** Es la arquitectura de `phanerozoic/direct`, reproducida en la Fase 2. Profundidad: Wang 2025.
 - **Ojo:** el 32.3 % es de la versión de `fixed_shape` entrenada con mezclas y con ejemplos degenerados. La referencia nueva sale de reentrenarla con los datos correctos, de dos maneras (§7.3).
@@ -130,7 +131,7 @@ La primera de las dos versiones que pediste. La FNO **lee la forma** y no calcul
 
 | A favor | En contra |
 |---|---|
-| Sabe que el plasma es una superficie cerrada y usa los mismos pesos en toda ella. Con 11,712 plasmas de cuatro familias de N_FP, eso puede ayudar a generalizar | No recibe información nueva: el mapa sale de los mismos 81 números |
+| Sabe que el plasma es una superficie cerrada y usa los mismos pesos en toda ella. Con 11,704 plasmas de cuatro familias de N_FP, eso puede ayudar a generalizar | No recibe información nueva: el mapa sale de los mismos 81 números |
 | Recibe ya calculadas la normal y el área | Eso también se le puede dar a la ResMLP sin FNO |
 | En un estudio con salida vectorial y pocos datos, 2–3 veces menos error que una red densa | Ese estudio no igualó tamaños ni usó pérdida física |
 
@@ -241,6 +242,7 @@ Al entrenar se mide con física cuál de los cuatro va mejor y esa cabeza recibe
 
 - **Evidencia.** Rupprecht 2017, Letzelter 2023, Li 2026. Pariente cercana: la red de mezcla de gaussianas que Curvo 2024 usa para plasmas de stellarator.
 - **Cómo se lee.** Se informan por separado el mejor de los cuatro (oráculo) y el elegido. Solo el segundo cuenta como resultado.
+- **Coste.** Unas 4 veces el de la ResMLP: para saber qué cabeza gana y para entrenar el selector hay que calcular la física de las cuatro propuestas en cada paso. Se podría abaratar usando una malla más gruesa solo para elegir la ganadora.
 - **Con bobinas variables.** Cada propuesta tiene 8 ranuras con máscara; el selector lee también la máquina.
 - **Veredicto: se compara con una seed.** Sigue solo si el oráculo supera al control en 10 puntos.
 
@@ -304,7 +306,7 @@ Tienen sentido, pero hay una candidata principal que prueba casi lo mismo.
 plasma y producen las bobinas.
 
 - **A favor:** 2–4 veces menos error que la FNO en geometrías irregulares (Wu 2024). Serviría si el dominio dejase de ser una malla regular.
-- **En contra:** nuestro plasma **sí** es una malla regular. Y hace 6,155 millones de multiplicaciones por diseño, 840 veces más que la ResMLP: a este tamaño, cada entrenamiento tardaría decenas de veces más (estimado).
+- **En contra:** nuestro plasma **sí** es una malla regular. Y hace 6,165 millones de multiplicaciones por diseño, unas 830 veces más que la ResMLP: a este tamaño, cada entrenamiento tardaría decenas de veces más (estimado).
 - **Con bobinas variables.** Como la ficha 5.
 - **Veredicto: reserva.** Solo si gana la ficha 2, y con una versión más pequeña.
 
@@ -360,6 +362,8 @@ Son las que faltaban por estudiar. Las he leído con menos profundidad (resumen 
 
 **Cómo viaja la información.** Los 368 números de ruido se parten en dos mitades de 184. Con una se decide cómo estirar y desplazar la otra, y se intercambian. Tras 12 capas, el ruido se ha deformado hasta ser unas bobinas. Todo es reversible.
 
+**Con bobinas variables, cuidado.** Una máscara al final no basta: el ruido de las ranuras vacías se colaría en las reales al decidir cómo estirarlas, y anular la salida rompería la reversibilidad. Por eso el ruido de las ranuras vacías vale cero desde el principio, y su escala y desplazamiento valen cero en cada capa. Así la red es reversible solo sobre los 46 · N_C números reales, y la probabilidad exacta se refiere a ellos. Lo detectó la revisión independiente; el esqueleto ya está corregido y un test lo comprueba en las 19 redes.
+
 - **A favor:** es la única que da la **probabilidad exacta** de cada diseño.
 - **En contra:** la reversibilidad limita cada capa. Con 100,000 ejemplos, unas siete veces más error que *flow matching* en la misma tarea (Krüger 2026).
 - **Veredicto: no.** Se reabriría si hiciera falta medir incertidumbre.
@@ -372,7 +376,7 @@ Son las que faltaban por estudiar. Las he leído con menos profundidad (resumen 
 
 - **A favor:** la cercanía física está en el propio dibujo del grafo. Muy buena simulando mallas de miles de nodos (Pfaff 2020).
 - **En contra:** con 4 a 8 bobinas, es un transformer al que le prohibimos mirar lejos. Y el campo de Biot–Savart **sí** llega lejos: una bobina afecta a todo el plasma.
-- **Con bobinas variables.** Las conexiones dependen de N_C: cada máquina tiene su grafo.
+- **Con bobinas variables.** Las conexiones dependen de N_C: cada máquina tiene su grafo. La síntesis L9 decía que los grafos merecían otra mirada en `variable_shape`. Sigo sin incluirlos: el transformer (ficha 5) ya cubre la idea de bobinas como objetos, y las tablas de vecinos por N_C complican el ONNX.
 - **Veredicto: no, de momento.** Interesante si algún día hay bobinas con grosor o mallas irregulares.
 
 ### Ficha 16. KAN
@@ -424,7 +428,7 @@ Decisiones tuyas: **comparar arquitecturas con `variable_shape`** (D-038), **sol
 
 ### 7.1 Reglas iguales para todas
 
-- **Datos:** 126,446 ejemplos correctos de 11,712 plasmas: nuestro train de `variable_shape` sin degenerados, sin bobinas dentro del plasma y sin plasmas con punta.
+- **Datos:** 126,434 ejemplos correctos de 11,704 plasmas: nuestro train de `variable_shape` sin degenerados, sin bobinas dentro del plasma y sin plasmas con punta.
 - **Entrada:** sentido de θ unificado (aprobado el 2026-12-20). En `variable_shape` se decide con el área de la sección.
 - **Mismo tamaño** (±5 %), mismos pasos, misma pérdida física y mismo presupuesto para ajustar cada red: dos velocidades de aprendizaje.
 - **Batches de un solo tipo de máquina**, elegidos al azar en proporción a sus ejemplos.
@@ -433,24 +437,27 @@ Decisiones tuyas: **comparar arquitecturas con `variable_shape`** (D-038), **sol
 
 ### 7.2 Coste por entrenamiento
 El cálculo físico de cada paso crece con N_FP · N_C². Con la mezcla real de máquinas, cuesta de media **1.19 veces** lo de `fixed_shape` (`03c_datos_entrenamiento.md` §7). Una unidad pasa de ~75 a **~90 minutos de T4** (estimado). Si en un batch se mezclaran máquinas, habría
-que rellenar hasta la mayor (5 periodos y 8 bobinas) y el coste se multiplicaría por más de cuatro. Por eso se agrupan.
+que rellenar hasta N_FP = 5 y N_C = 8: 4.3 veces el coste de `fixed_shape`, 3.6 veces el agrupado. Por eso se agrupan. El factor es aproximado (1.17–1.19 según cómo se cuente la distancia al plasma), y no incluye compilar la física para las 17 máquinas, en el entrenamiento y en la evaluación. Eso lo medirá la etapa 0.
 
 ### 7.3 Etapas
 
 | Etapa | Qué se hace | Coste (unidades de ~75 min de T4) |
 |---|---|---|
 | **0. Preparación** | Filtro de datos, θ y batches por máquina en el entrenamiento, la evaluación y el ONNX. Comprobar que cada red ajusta 64 ejemplos y medir su tiempo | 3–4 |
-| **1. El control, de dos maneras** | ResMLP con máscara, 3 seeds solo con `fixed_shape` (41,829) y 3 con `variable_shape` (126,446). Las dos se evalúan en la celda de `fixed_shape` y en todo `variable_shape`. Dice cuánto aportan los otros tipos de máquina | 6.5–7 |
+| **1. El control, de dos maneras** | ResMLP con máscara, 3 seeds solo con `fixed_shape` y 3 con `variable_shape`, con los mismos pasos. Las dos se comparan en la celda de `fixed_shape`; la de `variable_shape`, además, en todas las máquinas | 6.5–7 |
 | **2. Ajuste corto** | Dos velocidades de aprendizaje por red, con pocos pasos | 4–5 |
-| **3. Primera ronda** | Con 1 seed y `variable_shape`: ResMLP profunda y por bobina, FNO pura y su control, módulos, transformer, varias respuestas, difusión y generador de un paso. Aparte, FNO con Biot–Savart y su control | 17–26 |
-| **4. Final** | Las tres mejores puras, hasta 3 seeds | 7–14 |
+| **3. Primera ronda** | Con 1 seed y `variable_shape`: ResMLP profunda y por bobina, FNO pura y su control, módulos, transformer, varias respuestas, difusión y generador de un paso. Aparte, FNO con Biot–Savart y su control | 20–27 |
+| **4. Final** | Las tres mejores puras, con 3 seeds **nuevas** cada una | 11–18 |
 | **5. Confirmación** | La lista se fija antes y se usa `test` una sola vez | – |
 
-En total, **38–56 unidades: 47–70 horas de T4**, entre dos y tres semanas de la cuota gratuita de Kaggle. Son estimaciones; la etapa 0 medirá el tiempo real de cada red.
+En total, **44–61 unidades: 55–76 horas de T4**, entre dos y dos semanas y media de la cuota gratuita de Kaggle (30 h por semana). Son estimaciones; la etapa 0 medirá el tiempo real de cada red.
+
+**Qué mide exactamente el control de dos maneras.** Con los mismos pasos, la red de `variable_shape` dedica solo un tercio de su entrenamiento a la celda de `fixed_shape`: ve cada ejemplo de esa celda unas 76 veces, frente a unas 230 de la otra. El resultado dice cuánto aportan los demás tipos de máquina **a igual cómputo**, no con cómputo ilimitado. Si hiciera falta separar las dos cosas, se añadiría una seed de `variable_shape` con el triple de pasos (~3.6 unidades). La red entrenada solo con `fixed_shape` no se evalúa en las otras máquinas: nunca las vio.
 
 ### 7.4 Cómo se decide
 
 - **Con una seed solo se descarta.** Pasan las tres con mejor S y menor error de campo, que son medidas menos ruidosas que strict.
+- **La seed con la que se elige no cuenta en la comparación final.** Si contara, una red elegida por haber tenido suerte en esa seed saldría favorecida justo en el umbral de 3 puntos. Por eso la final usa 3 seeds nuevas. Las velocidades de aprendizaje también se eligen con la validación; la confirmación única en `test` corrige ese optimismo.
 - **Gana** la que supere al control en al menos 3 puntos de strict, con 3 seeds y un intervalo que no incluya el cero. Es lo mínimo que distinguimos.
 - **Los controles mandan.** Si la FNO empata con su versión sin ondas, el mérito no es de la FNO.
 - **La híbrida va en otra tabla.**
@@ -465,6 +472,8 @@ Plasmas externos, mezclas, optimizadores nuevos y regularización. Se retomaría
 - **Nada está entrenado.** Las redes funcionan, pero con pesos al azar.
 - **Igualar pesos no es igualar cálculo.** La FNO hace 24 veces más operaciones que la ResMLP, y la variante por bobina, 8 veces. Por eso se informará también del tiempo.
 - **Las ranuras vacías también se calculan** dentro de la red, aunque salgan a cero. No afecta a la física, que solo usa las reales.
+- **La posición de cada ranura es nominal.** En los ejemplos sanos de validación, el centro de cada bobina se aparta de (i + 0.5)/N_C una mediana de 0.047 del medio periodo, y hasta 0.15 en el 5 % de los casos (medido por el revisor). Como dato de entrada sirve. Si la Fase 5 predice correcciones sobre círculos colocados en esa posición, la corrección no será pequeña. El orden de las bobinas por ángulo sí es consistente (99.4 % de las filas).
+- **El ONNX con máquinas variables tiene trabajo.** La híbrida necesita 2·N_FP copias de las bobinas y quedarse con N_C dentro del grafo; la red de grafos, tablas de vecinos por N_C; la difusión y el generador de un paso, ruido dentro del ONNX (fijo o aleatorio, con su efecto en la reproducibilidad). Se resuelve en la etapa 0.
 - **Los costes de entrenamiento son estimaciones**, hechas a partir del número de multiplicaciones y del tiempo de la receta actual.
 - **La evidencia viene casi toda de otros problemas.** De bobinas de stellarator hay muy poco publicado. Existe un póster de 2025 (Pavone, congreso APS) que menciona autoencoders y modelos generativos de bobinas; solo he podido leer su
   resumen en un buscador, así que no sé qué resultados obtuvo.

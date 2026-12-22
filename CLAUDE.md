@@ -226,9 +226,11 @@ dataset is used for now (no unused ConStellaration boundaries, no blends). The P
 above were obtained WITH 50 % blended boundaries, never checked: the Phase 5 control retrains without.
 Full count of the official training rows (`scripts/fase3/count_training_data.py`,
 `numbers_training_data.json`): fixed train 50,451 rows, 8,520 degenerate, 7,977 with reference coils inside
-the plasma (7,878 of them degenerate, 99 healthy), 21 boundaries / 97 rows with a self-crossing tip;
-dropping all three leaves 41,829 rows / 4,902 boundaries. Variable train: 147,742 rows, 21,050 degenerate,
-19,553 inside (233 healthy), 278 tip rows; 126,446 kept. Targets reproduce to 4e-5. **D-039: train only
+the plasma (7,878 of them degenerate, 99 healthy), 38 boundaries / 173 rows with a self-crossing tip (97 cuts);
+dropping all three leaves 41,825 rows / 4,900 boundaries. Variable train: 147,742 rows, 21,050 degenerate,
+19,553 inside (233 healthy), 490 tip rows (70 boundaries); 126,434 kept. A 4th check (independent review,
+2026-12-22): 1,257 kept variable rows (345 fixed) have a coil that does not encircle the plasma (saddle-like
+loop); dropping them is Miguel's pending decision. Targets reproduce to 4e-5. **D-039: train only
 on the rows that pass all three checks.** **D-038: Phase 5 trains every architecture on `variable_shape`**
 (fixed_shape rows are a subset of it); only the ResMLP control is also trained on fixed_shape alone.
 Data reference: `docs/reports/03c_datos_entrenamiento.md`.
