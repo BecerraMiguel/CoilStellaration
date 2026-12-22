@@ -1,0 +1,789 @@
+{
+ "res_mlp": {
+  "parameters": 7453808,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 7432704,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "hidden",
+    [
+     768
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "res_mlp_deep": {
+  "parameters": 7293680,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 7255296,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "hidden",
+    [
+     384
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "res_mlp_per_coil": {
+  "parameters": 7213102,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 57538560,
+  "stages": [
+   [
+    "per_slot_input",
+    [
+     8,
+     103
+    ]
+   ],
+   [
+    "hidden",
+    [
+     8,
+     768
+    ]
+   ],
+   [
+    "per_coil",
+    [
+     8,
+     46
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "fno": {
+  "parameters": 7417968,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 176024064,
+  "stages": [
+   [
+    "maps",
+    [
+     32,
+     32,
+     23
+    ]
+   ],
+   [
+    "f_fno",
+    [
+     32,
+     32,
+     64
+    ]
+   ],
+   [
+    "low_modes",
+    [
+     5760
+    ]
+   ],
+   [
+    "summary",
+    [
+     256
+    ]
+   ],
+   [
+    "joined",
+    [
+     350
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "fno_biot_savart": {
+  "parameters": 7308598,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 334895232,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "first_coils",
+    [
+     368
+    ]
+   ],
+   [
+    "maps",
+    [
+     32,
+     32,
+     24
+    ]
+   ],
+   [
+    "f_fno",
+    [
+     32,
+     32,
+     56
+    ]
+   ],
+   [
+    "tokens",
+    [
+     256,
+     56
+    ]
+   ],
+   [
+    "queries",
+    [
+     8,
+     320
+    ]
+   ],
+   [
+    "maps",
+    [
+     32,
+     32,
+     24
+    ]
+   ],
+   [
+    "f_fno",
+    [
+     32,
+     32,
+     56
+    ]
+   ],
+   [
+    "tokens",
+    [
+     256,
+     56
+    ]
+   ],
+   [
+    "queries",
+    [
+     8,
+     320
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "modules": {
+  "parameters": 7252396,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 7228200,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "trunk",
+    [
+     700
+    ]
+   ],
+   [
+    "c0",
+    [
+     368
+    ]
+   ],
+   [
+    "c1",
+    [
+     368
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "transformer": {
+  "parameters": 7437166,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 163413440,
+  "stages": [
+   [
+    "modes",
+    [
+     41,
+     2
+    ]
+   ],
+   [
+    "memory",
+    [
+     41,
+     320
+    ]
+   ],
+   [
+    "queries",
+    [
+     8,
+     320
+    ]
+   ],
+   [
+    "read",
+    [
+     8,
+     320
+    ]
+   ],
+   [
+    "per_coil",
+    [
+     8,
+     46
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "multi_hypothesis": {
+  "parameters": 7155096,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 8637784,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "trunk",
+    [
+     740
+    ]
+   ],
+   [
+    "candidates",
+    [
+     4,
+     368
+    ]
+   ],
+   [
+    "predicted_metrics",
+    [
+     4,
+     4
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "flow_matching": {
+  "parameters": 7229428,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 28836320,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "noise",
+    [
+     368
+    ]
+   ],
+   [
+    "joined",
+    [
+     494
+    ]
+   ],
+   [
+    "joined",
+    [
+     494
+    ]
+   ],
+   [
+    "joined",
+    [
+     494
+    ]
+   ],
+   [
+    "joined",
+    [
+     494
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "one_step": {
+  "parameters": 7205748,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 7185400,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "noise",
+    [
+     368
+    ]
+   ],
+   [
+    "joined",
+    [
+     462
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "transolver": {
+  "parameters": 7357646,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 6164727360,
+  "stages": [
+   [
+    "maps",
+    [
+     32,
+     32,
+     23
+    ]
+   ],
+   [
+    "points",
+    [
+     1024,
+     320
+    ]
+   ],
+   [
+    "slices",
+    [
+     8,
+     32,
+     40
+    ]
+   ],
+   [
+    "read",
+    [
+     8,
+     320
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "deeponet": {
+  "parameters": 7331600,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 8665968,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "weights",
+    [
+     8,
+     3,
+     32
+    ]
+   ],
+   [
+    "functions",
+    [
+     64,
+     32
+    ]
+   ],
+   [
+    "curves",
+    [
+     8,
+     3,
+     64
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "recurrent": {
+  "parameters": 7281152,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 28830000,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "state",
+    [
+     744
+    ]
+   ],
+   [
+    "answer",
+    [
+     368
+    ]
+   ],
+   [
+    "state",
+    [
+     744
+    ]
+   ],
+   [
+    "answer",
+    [
+     368
+    ]
+   ],
+   [
+    "state",
+    [
+     744
+    ]
+   ],
+   [
+    "answer",
+    [
+     368
+    ]
+   ],
+   [
+    "state",
+    [
+     744
+    ]
+   ],
+   [
+    "answer",
+    [
+     368
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "cvae": {
+  "parameters": 7478384,
+  "training_only_parameters": 1323584,
+  "multiplications_per_instance": 7457280,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "latent",
+    [
+     32
+    ]
+   ],
+   [
+    "joined",
+    [
+     126
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "cgan": {
+  "parameters": 7478384,
+  "training_only_parameters": 1291265,
+  "multiplications_per_instance": 7457280,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "latent",
+    [
+     32
+    ]
+   ],
+   [
+    "joined",
+    [
+     126
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "coupling_flow": {
+  "parameters": 7292736,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 7275840,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "noise",
+    [
+     368
+    ]
+   ],
+   [
+    "half",
+    [
+     184
+    ]
+   ],
+   [
+    "scale_shift",
+    [
+     2,
+     184
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "graph": {
+  "parameters": 7250446,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 496104400,
+  "stages": [
+   [
+    "plasma_nodes",
+    [
+     64,
+     23
+    ]
+   ],
+   [
+    "coil_nodes",
+    [
+     8,
+     400
+    ]
+   ],
+   [
+    "messages",
+    [
+     8,
+     16,
+     400
+    ]
+   ],
+   [
+    "messages",
+    [
+     8,
+     16,
+     400
+    ]
+   ],
+   [
+    "messages",
+    [
+     8,
+     16,
+     400
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "kan": {
+  "parameters": 7334080,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 7334080,
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "layer0",
+    [
+     656
+    ]
+   ],
+   [
+    "layer1",
+    [
+     656
+    ]
+   ],
+   [
+    "layer2",
+    [
+     368
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ },
+ "mamba": {
+  "parameters": 7481966,
+  "training_only_parameters": 0,
+  "multiplications_per_instance": 372707520,
+  "stages": [
+   [
+    "sequence",
+    [
+     49,
+     320
+    ]
+   ],
+   [
+    "read",
+    [
+     8,
+     320
+    ]
+   ],
+   [
+    "output",
+    [
+     368
+    ]
+   ]
+  ]
+ }
+}

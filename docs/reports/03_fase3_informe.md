@@ -9,7 +9,7 @@ date: "2026-12-19"
 
 **Proyecto `coilgen` · benchmark CoilStellaration (Proxima Fusion, arXiv:2611.12689)**
 Informe para Miguel Becerra · 2026-12-18 · Claude (Opus 5.5), sesión principal y ocho subagentes.
-**Revisado el 2026-12-19** tras tus comentarios: catálogo de arquitecturas aparte, Fase 5 rehecha y propuesta D-035 retirada (§8).
+**Revisado el 2026-12-19** tras tus comentarios: catálogo de arquitecturas aparte, Fase 5 rehecha y propuesta D-035 retirada (§8). **Y el 2026-12-21:** la comparación se entrena con `variable_shape` y solo con datos físicamente correctos (D-038, D-039). Catálogo adaptado en `03b_catalogo_arquitecturas_v2.pdf`; datos en `03c_datos_entrenamiento.pdf`.
 Fuente versionada de este PDF: `docs/reports/03_fase3_informe.md`. Detalle técnico: `docs/reports/03_literature_review.md` y las fichas de `docs/literature/`.
 
 ## Resumen ejecutivo
@@ -19,12 +19,12 @@ dónde falla nuestra propia red.
 
 1. **El límite de nuestra red es la generalización.** En los ejemplos con los que se entrenó cumple el 66 % de los objetivos sanos. Con plasmas nuevos, el 32 %. En el estrato `tight` la caída es de 49 a 8 %.
    Tampoco resuelve los plasmas inventados con los que practica (30 %).
-2. **La Fase 5 será una comparación de arquitecturas**, solo con los datos oficiales y sin plasmas inventados. Todas las redes tendrán el mismo tamaño, los mismos datos y la misma pérdida. El catálogo completo, con diagramas, está en
-   `03b_catalogo_arquitecturas.pdf`: 17 redes, de las que comparamos 8.
+2. **La Fase 5 será una comparación de arquitecturas** con `variable_shape` (2 a 5 periodos, 4 a 8 bobinas), solo con los datos oficiales y sin plasmas inventados. Todas las redes tendrán el mismo tamaño, los mismos datos y la misma pérdida. El catálogo, con diagramas,
+   está en `03b_catalogo_arquitecturas_v2.pdf`: 17 redes, de las que comparamos 8.
 3. **Encontramos un defecto en los datos de entrada que se arregla gratis.** El 35 % de los plasmas está descrito con el ángulo θ en sentido contrario. Nuestra receta mezcla plasmas para inventar otros, y por eso el 24 % de los
    inventados tiene formas imposibles. Los inventados se eliminan; el sentido se unificará cuando apruebes cómo.
 4. **Hay que reentrenar la referencia.** Nuestra mejor red pura (32.3 % en test) se entrenó con la mitad de cada batch inventada y nunca comprobé que esos plasmas fueran válidos. Fue un error mío. La comparación empieza por repetirla solo con plasmas reales.
-5. **El 17 % de los ejemplos oficiales de entrenamiento es dudoso.** Vienen de optimizaciones fracasadas, y en 27 de los 31 que revisé las bobinas atraviesan el plasma. En los sanos, ninguno de 169. Propongo entrenar solo con los sanos; tú decides (§3.4).
+5. **Uno de cada siete ejemplos oficiales de entrenamiento es físicamente incorrecto.** En `variable_shape`, 21,050 vienen de optimizaciones fracasadas, 19,553 tienen bobinas dentro del plasma y 278 son de plasmas con punta. Decidiste entrenar solo con los correctos: 126,446 (§3.4).
 6. **Tu idea de la FNO: se prueba, como lector de la forma del plasma.** Encaja mejor calculando campos, pero eso metería física en el modelo y dejaría de ser puro. Se compararán las dos versiones: la pura, como lectora del plasma, y
    la que calcula Biot–Savart, en una tabla aparte.
 7. **Tu idea de los módulos especializados: se prueba.** Encontramos un conflicto real entre el campo y la distancia al plasma, que le da motivo. La evidencia publicada es mixta: gana en unos problemas y empata en otros con una red
@@ -161,9 +161,11 @@ Tras tu comentario lo comprobé antes de planear ningún entrenamiento (2026-12-
 **Qué significa.** Los ejemplos *sanos* pasan la comprobación. Los *degenerados* vienen de optimizaciones de DESC que fracasaron: son oficiales, pero casi todas sus bobinas son imposibles. Los 21 plasmas tienen una punta tan afilada que forma un bucle
 minúsculo; en los siete que amplié, de menos del 1 % del tamaño de la sección.
 
-**Mi propuesta:** entrenar solo con los ejemplos sanos y sin esos 21 plasmas. Quedan 41,928 ejemplos y 4,903 plasmas. Se pierden 903 plasmas que solo tienen ejemplos degenerados. La alternativa es conservarlos sin imitar sus bobinas, solo con la pérdida física.
-**Es una decisión tuya.** En la Fase 2 la receta fuerte se entrenó con todos, y las ResMLP del paper, ya filtradas (D-032). Allí el filtro no cambió el resultado en objetivos sanos (−0.001 en S, con la ResMLP del paper), así que el motivo es
-la limpieza física, no esperar más nota.
+**Conteo completo (2026-12-21).** Revisé después todos los ejemplos, no una muestra. En nuestro train de `variable_shape` hay 147,742: 21,050 degenerados, 19,553 con bobinas dentro del plasma (233 de ellos sanos) y 278 de plasmas con punta. Detalle en
+`03c_datos_entrenamiento.pdf`.
+
+**Decisión (D-039):** se entrena solo con los ejemplos que pasan las tres comprobaciones: **126,446 de 11,712 plasmas** en `variable_shape` (41,829 de 4,902 en `fixed_shape`). En la Fase 2, filtrar no cambió el resultado en objetivos sanos (−0.001 en S, con la ResMLP del
+paper). El motivo es no enseñar mala física a la red, no esperar más nota.
 
 ### 3.5 Plasmas reales sin usar (aparcado)
 ConStellaration tiene **75,514** plasmas con tres periodos que CoilStellaration no usa. No tienen bobinas, pero la pérdida física no las necesita. **No los usaremos por ahora**: has decidido concentrarnos en los datos oficiales. Queda anotado para cuando
@@ -305,13 +307,13 @@ Proponía empezar por los datos: medir si las mezclas tenían solución y añadi
 - **Lo primero es que la física sea correcta.** Ningún dato inventado entra en un entrenamiento sin comprobarlo antes.
 - **La prioridad son los datos oficiales de Proxima.**
 
-### 8.2 La Fase 5: comparar arquitecturas (D-036)
-Mismas reglas para todas: plasmas oficiales, θ unificado, mismo tamaño (~7.3 millones de pesos), mismos pasos y misma pérdida física, salvo la difusión, que aprende imitando.
+### 8.2 La Fase 5: comparar arquitecturas (D-036, D-038, D-039)
+Mismas reglas para todas: ejemplos oficiales físicamente correctos de `variable_shape`, θ unificado, mismo tamaño (~7.3 millones de pesos), mismos pasos y misma pérdida física, salvo la difusión, que aprende imitando.
 
-| Red (ficha) | Papel |
+| Red (ficha del catálogo v2) | Papel |
 |---|---|
-| ResMLP actual (1) | Control, 3 seeds, reentrenada sin mezclas |
-| ResMLP más profunda (1) | Se compara |
+| ResMLP con máscara (1) | Control: 3 seeds con `variable_shape` y 3 solo con `fixed_shape` |
+| ResMLP más profunda y por bobina (1) | Se comparan |
 | **FNO pura** (2) | Se compara, con su control sin ondas |
 | **Módulos especializados** (4) | Se compara |
 | Transformer por bobina (5) | Se compara |
@@ -322,13 +324,14 @@ Mismas reglas para todas: plasmas oficiales, θ unificado, mismo tamaño (~7.3 m
 
 | Etapa | Qué | Unidades de ~75 min de T4 |
 |---|---|---|
-| 0 | Física de los datos, θ, pruebas de cada red y tiempos | 3 |
-| 1 | Dos velocidades de aprendizaje por red | 4 |
-| 2 | Primera ronda: control con 3 seeds, el resto con 1 | 16–21 |
-| 3 | Las tres mejores puras, con 3 seeds | 6–12 |
-| 4 | Confirmación: un único uso de `test` y DESC | – |
+| 0 | Filtro de datos, θ, batches por máquina, pruebas de cada red y tiempos | 3–4 |
+| 1 | El control de dos maneras: ¿ayudan los otros tipos de máquina? | 6.5–7 |
+| 2 | Dos velocidades de aprendizaje por red | 4–5 |
+| 3 | Primera ronda, 1 seed por red | 17–26 |
+| 4 | Las tres mejores puras, con 3 seeds | 7–14 |
+| 5 | Confirmación: un único uso de `test` y DESC | – |
 
-Suman 36–50 horas de T4 (estimadas), unas dos semanas de la cuota gratuita de Kaggle. Gana la que supere al control en 3 puntos de strict con 3 seeds. Con una sola seed solo se descarta.
+Suman 47–70 horas de T4 (estimadas), entre dos y tres semanas de la cuota gratuita de Kaggle. Gana la que supere al control en 3 puntos de strict con 3 seeds. Con una sola seed solo se descarta.
 
 ### 8.3 Qué cambia en las apuestas
 
@@ -374,7 +377,7 @@ Un subagente sin contexto previo abrió los papers originales, recalculó nuestr
 - **La evidencia de los papers es de otros dominios**: imágenes, ecuaciones en derivadas parciales, redes eléctricas o datos tabulares.
 - **Lectura parcial** en varias fichas, y cada una lo indica. No se pudo leer NESCOIL (1987) ni Stellaris, que son de pago.
 - **El catálogo y el plan del 2026-12-19 no han pasado por el revisor en frío.** Los tamaños de las redes sí salen de código ejecutado.
-- **Solo `fixed_shape`.** Con número de bobinas variable las conclusiones pueden cambiar.
+- **Los diagnósticos se hicieron en `fixed_shape`.** La Fase 5 usará `variable_shape`; con número de bobinas variable las conclusiones pueden cambiar.
 
 ## 11. Qué te toca a ti
 

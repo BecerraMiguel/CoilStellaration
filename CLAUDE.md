@@ -160,8 +160,10 @@ The board moved fast; the 2026-11-12 numbers above are history. Regenerate with
 - `docs/literature/`: Phase 3 notes (58 papers in 8 blocks plus L9, `_sintesis.md` per block, verified
   `references.bib`). `docs/reports/03_literature_review.md` holds the decision matrix and the Phase 5
   protocol (comparison of architectures, D-036); `03_fase3_informe.pdf` is the version for Miguel.
-  `docs/reports/03b_catalogo_arquitecturas.pdf`: 17 candidate networks with diagrams; their runnable
-  skeletons (sizes only, untrained) are in `coilgen.models.catalog`.
+  `docs/reports/03b_catalogo_arquitecturas.pdf`: 17 candidate networks with diagrams (v1, fixed_shape;
+  skeletons in `coilgen.models.catalog`). **v2 for a variable number of coils, the one Phase 5 follows:**
+  `03b_catalogo_arquitecturas_v2.pdf`, skeletons in `coilgen.models.catalog_variable` (94 inputs, 8 slots
+  x 46 outputs with a mask). Training data reference: `03c_datos_entrenamiento.md`.
 - `scripts/fase3/`: citation checker and diagnostics E1-E7 (`coilgen.analysis.diagnostics`).
 - `scripts/fase1/`: Phase 1 analysis scripts (every report number/figure); `configs/fase1/`:
   approach classification of public submissions. Reports in `docs/reports/` (figures in
@@ -226,14 +228,17 @@ Full count of the official training rows (`scripts/fase3/count_training_data.py`
 `numbers_training_data.json`): fixed train 50,451 rows, 8,520 degenerate, 7,977 with reference coils inside
 the plasma (7,878 of them degenerate, 99 healthy), 21 boundaries / 97 rows with a self-crossing tip;
 dropping all three leaves 41,829 rows / 4,902 boundaries. Variable train: 147,742 rows, 21,050 degenerate,
-19,553 inside (233 healthy), 278 tip rows; 126,446 kept. Targets reproduce to 4e-5. Whether to drop
-them is Miguel's pending decision.
+19,553 inside (233 healthy), 278 tip rows; 126,446 kept. Targets reproduce to 4e-5. **D-039: train only
+on the rows that pass all three checks.** **D-038: Phase 5 trains every architecture on `variable_shape`**
+(fixed_shape rows are a subset of it); only the ResMLP control is also trained on fixed_shape alone.
+Data reference: `docs/reports/03c_datos_entrenamiento.md`.
 **What limits the pure recipe (Phase 3):** generalisation. Same checkpoint, healthy targets: strict 66 %
 on training rows vs. 32 % on validation (tight 49 vs. 8 %). Always report both, plus fresh boundaries.
 The recipe has no weight decay (the original's AdamW uses 0). 35 % of the fixed training boundaries run
 theta the other way round (signed area > 0, in fixed shape the same as `z_sin[1,0] > 0`; same surface under
-`r_cos[m,n] -> r_cos[m,-n]`, `z_sin[m,n] -> -z_sin[m,-n]` for m >= 1): unifying it is planned for Phase 5
-(stage 0), NOT implemented; wait for Miguel's approval. 24 % of the old blends had self-crossing sections.
+`r_cos[m,n] -> r_cos[m,-n]`, `z_sin[m,n] -> -z_sin[m,-n]` for m >= 1): unifying it was approved by Miguel
+(2026-12-20) for Phase 5 stage 0, not implemented yet; in variable_shape decide by the signed area
+(the `z_sin[1,0]` sign disagrees on 118 boundaries). 24 % of the old blends had self-crossing sections.
 75,514 N_FP = 3 ConStellaration boundaries have no coils and are unused; no rule allows or forbids
 training on them (parked, D-037).
 The evaluator samples each coil at 401 fixed points of t (`LinearGrid(N=200)` = 2N+1 nodes; surface 161x161): shifting a curve's parameter origin

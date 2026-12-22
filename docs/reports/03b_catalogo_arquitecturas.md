@@ -10,6 +10,7 @@ date: "2026-12-19"
 **Proyecto `coilgen` · benchmark CoilStellaration · Fase 3**
 Para Miguel Becerra · 2026-12-19 · Claude (Opus 5.5).
 Fuente versionada de este PDF: `docs/reports/03b_catalogo_arquitecturas.md`. Código de las redes: `src/coilgen/models/catalog.py`.
+**Versión 1, para `fixed_shape` (5 bobinas).** El 2026-12-21 Miguel decidió entrenar la comparación con `variable_shape` (D-038): para la Fase 5 manda la versión 2, `03b_catalogo_arquitecturas_v2.pdf`. El §7 de este documento queda superado.
 
 ## 1. Qué es este documento
 

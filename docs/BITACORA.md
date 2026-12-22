@@ -1309,3 +1309,41 @@ Ninguna nueva. Miguel está de acuerdo en no enseñar a la red con las filas deg
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 21 — 2026-12-22 — `variable_shape` y datos físicamente correctos para la Fase 5; documento de datos y catálogo v2
+
+**Sesión / Fase:** sesión 9 (PC Ryzen); Fase 3, rama `feat/fase3`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | feat: phase 5 on variable_shape with physically sound rows only; training-data reference and variable-coil catalogue |
+
+### Qué se hizo
+- Miguel preguntó cuándo se había decidido trabajar solo con `fixed_shape`. **Nunca lo decidió.** Fue una propuesta de Claude en la Fase 3, presentada en los documentos como si estuviera decidida. Los ejemplos de `fixed_shape` están todos dentro de `variable_shape` (53,206 de 155,850 oficiales).
+- **Decisiones de Miguel:** D-038 y D-039 (abajo).
+- `scripts/fase3/count_training_data.py` ampliado: desglose por celda (N_FP, N_C), estrato, criterio de degeneración, sentido de θ por N_FP, rangos de requisitos y coste relativo. Números en `numbers_training_data.json`.
+- **Documento de datos:** `docs/reports/03c_datos_entrenamiento.{md,pdf}`.
+- **Catálogo versión 2:** `docs/reports/03b_catalogo_arquitecturas_v2.{md,pdf}`, con esqueletos en `src/coilgen/models/catalog_variable.py` (tests en `tests/test_catalog_variable.py`) y diagramas `v*.png` (`scripts/fase3/architecture_diagrams_variable.py`). Entrada de 94 números (se añaden N_FP y N_C), salida de 8 ranuras × 46 con máscara, posición de cada ranura y atención solo entre bobinas reales. La ficha 1 añade la variante por bobina. La versión 1 se conserva, marcada como superada para la Fase 5.
+- Actualizados ROADMAP (v2.4), `03_literature_review.md` §3 y §5, el informe de la Fase 3 (§3.4, §8.2) y `CLAUDE.md`.
+
+### Hallazgos
+- Con la mezcla real de máquinas y batches de una sola celda, el cálculo físico por paso cuesta 1.19 veces el de `fixed_shape`. Mezclar celdas en un batch obligaría a rellenar hasta la mayor, más de 4 veces el coste.
+- Los 19 esqueletos v2 quedan a ±2.5 % de los 7.34 M de la red actual. Con tres máquinas distintas (3,5; 2,8; 5,4), las ranuras sobrantes salen exactamente a cero.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-038 | La comparación de arquitecturas de la Fase 5 se entrena con **`variable_shape`** desde el principio. Solo la red de control (ResMLP) se entrena además únicamente con `fixed_shape`, para medir cuánto aportan las demás celdas | No gastar el doble de cómputo; usar todos los datos oficiales; el límite medido es la generalización | `fixed_shape` primero y `variable_shape` después (propuesta de Claude, nunca aprobada) |
+| D-039 | Solo se entrena con ejemplos **físicamente correctos**: sin degenerados, sin bobinas de referencia dentro del plasma y sin plasmas con punta (126,446 de 147,742 en `variable_shape`) | No enseñar mala física a la red (D-037) | Conservarlos solo con pérdida física (opción C) |
+
+D-036 sigue en pie (comparación de arquitecturas), ahora con D-038 y D-039. θ: aprobado por Miguel el 2026-12-20 para la etapa 0.
+
+### Notas de traspaso
+- Siguiente: etapa 0 de la Fase 5. Implementar filtro, θ, batches por celda y salida con máscara en entrenamiento, evaluación y ONNX, con tests. Después, el control de dos maneras en Kaggle (~6.5–7 unidades).
+- Miguel aún no ha cerrado la Fase 3 ni autorizado el merge a `main`.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).

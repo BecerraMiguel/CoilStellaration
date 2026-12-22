@@ -3,6 +3,7 @@
 Documento técnico. La versión explicada, para leer primero, es `03_fase3_informe.pdf`. Fichas y síntesis por bloque: `docs/literature/`.
 Diagnósticos: `figures/fase3/numbers_diagnostics.json`, con criterios fijados antes en `03_diagnosticos_criterios.md`.
 **Revisión del 2026-12-19 (D-036).** Miguel retira la propuesta D-035. La Fase 5 pasa a ser una **comparación de arquitecturas, solo con datos oficiales y sin mezclas** (§3–§6). Las redes, con diagramas y tamaños, están en `03b_catalogo_arquitecturas.pdf`.
+**Revisión del 2026-12-21 (D-038, D-039).** La comparación se entrena con `variable_shape` (catálogo adaptado: `03b_catalogo_arquitecturas_v2.pdf`) y solo con ejemplos físicamente correctos (`03c_datos_entrenamiento.md`). Las fichas citadas abajo son las de la versión 2.
 Convenciones: las claves como `zhang2022generalization` están en `docs/literature/references.bib`; «sanos» = objetivos no degenerados; salvo que se diga otra cosa, todo se mide en `val-full`.
 
 ## 1. Respuestas a las cinco preguntas
@@ -105,7 +106,8 @@ Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestr
 
 | Arquitectura | Ficha | Efecto | Evidencia | Coste | Decisión |
 |---|---|---|---|---|---|
-| ResMLP 768 × 6 | 1 | – | 5, propia | 5 | **Control**, 3 seeds |
+| ResMLP 768 × 6 con máscara | 1 | – | 5, propia | 5 | **Control**, 3 seeds en `variable_shape` y 3 solo en `fixed_shape` |
+| ResMLP por bobina (PerCoil) | 1 | 2 | 2 | 4 | **Primera ronda** |
 | ResMLP 384 × 24 | 1 | 2 | 2 | 4 | **Primera ronda** |
 | Rama F-FNO pura (Miguel, L5) | 2 | 2–3 | 2 | 3 | **Primera ronda**, con su control sin ondas |
 | F-FNO + Biot–Savart (Miguel, L5, L6) | 3 | 4–5 | 4 | 2 | **Primera ronda, tabla aparte** (Track B), con su control sin F-FNO |
@@ -147,62 +149,53 @@ Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestr
 ## 5. Plan de la Fase 5: comparación de arquitecturas
 
 ### 5.1 Protocolo común
-- **Datos:** `fixed_shape`, filas oficiales de nuestro train (filtro pendiente, §5.2). `fresh: 0`. Sin datos externos ni inventados.
-- **Entrada** (pendiente de que Miguel apruebe el cómo): si la sección se recorre en sentido antihorario (en `fixed_shape` equivale siempre a `z_sin[1,0] > 0`; en `variable_shape` ese signo falla en el 0.9 % de las fronteras y hay que usar el área con signo), se aplica `r_cos[m,n] → r_cos[m,−n]`, `z_sin[m,n] → −z_sin[m,−n]` (m ≥ 1). Las bobinas no cambian.
-- **Presupuesto:** parámetros de la ficha (7.1–7.5 M), 3,000 pasos de MSE y 100,000 de física, batch 96, misma pérdida (D-026, D-027) y misma selección de checkpoint (mejor strict en la muestra fija de validación). Excepción: la ficha 7 no usa pérdida física.
+- **Datos (D-038, D-039):** nuestro train de `variable_shape` sin filas degeneradas, sin bobinas de referencia dentro del plasma y sin fronteras con punta: **126,446 filas de 11,712 fronteras**. `fresh: 0`. Sin datos externos ni inventados. Detalle y desglose por celda en `03c_datos_entrenamiento.md`.
+- **Excepción:** el control (ResMLP con máscara) se entrena también solo con la celda 3,5 (`fixed_shape`; 41,829 filas, 4,902 fronteras), para medir cuánto aportan las demás celdas.
+- **Entrada** (aprobado el 2026-12-20): si la sección se recorre en sentido antihorario, se aplica `r_cos[m,n] → r_cos[m,−n]`, `z_sin[m,n] → −z_sin[m,−n]` (m ≥ 1). En `variable_shape` se decide con el área con signo; el signo de `z_sin[1,0]` falla en 118 fronteras. Las bobinas no cambian.
+- **Salida:** 8 ranuras × 46 con máscara para N_C < 8; la pérdida física solo usa las N_C reales; cada ranura recibe su posición (i + 0.5)/N_C.
+- **Batches de una sola celda (N_FP, N_C)**, elegidas en proporción a sus filas. Coste físico medio por paso: 1.19 veces el de `fixed_shape` (∝ N_FP · N_C²).
+- **Presupuesto:** parámetros de la ficha (7.2–7.5 M), 3,000 pasos de MSE y 100,000 de física, batch 96, misma pérdida (D-026, D-027) y misma selección de checkpoint. Excepción: la ficha 7 no usa pérdida física.
 - **Ajuste igual para todas:** dos tasas de aprendizaje a 20,000 pasos, 1 seed.
-- **Medidas:** en sanos de `val-full`, strict, S, % que cumple ε y mediana de ε/objetivo, con bootstrap de fronteras; lo mismo en 600 filas fijas de entrenamiento (brecha); tiempo de entrenamiento y de inferencia; bobinas que cruzan el plasma u otra bobina.
+- **Medidas:** en las filas correctas de nuestra validación de `variable_shape` (6,971), en total, por N_FP y en la celda 3,5 (2,293): strict, S, % que cumple ε y mediana de ε/objetivo, con bootstrap de fronteras. También en todas las filas (como puntúa el benchmark), en 600 filas fijas de entrenamiento (brecha), tiempo y bobinas que cruzan el plasma u otra bobina.
 
 ### 5.2 Etapas
-1 unidad = 1 seed × ~75 min de T4 (medido con la receta). Los factores de tiempo son estimaciones a partir de las multiplicaciones de `numbers_architectures.json`.
+1 unidad = 1 seed × ~75 min de T4 en `fixed_shape` (medido); en `variable_shape`, ~1.19 unidades (estimado).
 
-**Auditoría física de los datos** (`scripts/fase3/official_data_audit.py`, `figures/fase3/numbers_official_data.json`; hecha el 2026-12-19):
+**Auditoría física de los datos.** Conteo completo en `03c_datos_entrenamiento.md` (`scripts/fase3/count_training_data.py`). En nuestro train de `variable_shape`: 21,050 filas degeneradas, 19,553 con bobinas de referencia dentro del plasma (233 de ellas sanas) y 278 filas de 39 fronteras con punta. Los objetivos recalculados coinciden con el dataset (4 × 10⁻⁵, 200 filas de `fixed_shape`).
+**Decisión de Miguel (D-039, 2026-12-21):** se entrena solo con las filas que pasan las tres comprobaciones.
 
-| Comprobación | Resultado |
-|---|---|
-| Los 4 objetivos, recalculados con nuestra física (200 ejemplos al azar) | Coinciden: error máximo de 4 × 10⁻⁵ |
-| Bobinas de referencia que **atraviesan el plasma**, en ejemplos sanos | 0 de 169 |
-| Ídem, en ejemplos degenerados | **27 de 31** |
-| Ejemplos degenerados en el entrenamiento | 8,520 de 50,451 (17 %) |
-| Plasmas cuya sección se cruza a sí misma | 21 de 5,808 (97 ejemplos, solo 3 sanos) |
-| Cambio de la superficie al unificar θ | 10⁻¹⁵ m: ninguno |
+**Etapa 0. Preparación (~3–4 unidades).** Filtro de datos, θ, batches por celda y salida con máscara en el entrenamiento, la evaluación y el ONNX, con sus tests. Interfaz común para las redes. Prueba de cordura: cada red ajusta 64 filas; tiempo y memoria por paso.
 
-Los cruces se midieron en 24 secciones con 128 puntos; la medida anterior de las mezclas usó una malla más gruesa (6 secciones, 64 puntos), así que no son comparables entre sí.
-**Propuesta, pendiente de Miguel:** quitar las filas degeneradas y los 21 plasmas con punta: 41,928 filas y 4,903 fronteras. Alternativa: conservar esas filas solo con pérdida física (opción C de la Entrada 10 de la BITACORA). En la Fase 2, filtrar no cambió los sanos (−0.001 en S, ResMLP del paper, `02_fase2_informe.md` §4.5): el motivo es la limpieza física. En las dos, los objetivos degenerados dejan de
-guiar la etapa de imitación. El profesor de la ficha 7 usa solo filas sanas en cualquier caso.
+**Etapa 1. El control de dos maneras (~6.5–7 unidades).** ResMLP con máscara, 3 seeds con `variable_shape` y 3 solo con `fixed_shape`. Las dos se evalúan en la celda 3,5 y en todo `variable_shape`.
 
-**Etapa 0. Preparación (~3 unidades).**
-- Filtrar los datos según lo que decida Miguel y añadir tests de θ: misma superficie y mismas métricas.
-- Implementar las redes sobre una interfaz común, con su export a ONNX verificado.
-- Prueba de cordura: cada red debe ajustar 64 filas. Medir tiempo y memoria por paso.
+**Etapa 2. Ajuste (~4–5 unidades).** Dos tasas por red.
 
-**Etapa 1. Ajuste (~4 unidades).** Dos tasas por red.
-
-**Etapa 2. Primera ronda (16–21 unidades).**
+**Etapa 3. Primera ronda (17–26 unidades), en `variable_shape`.**
 
 | Brazo | Seeds | Unidades |
 |---|---|---|
-| Ficha 1, 768 × 6 (control) | 3 | 3 |
-| Ficha 1, 384 × 24 | 1 | 1 |
-| Ficha 2, y su control sin ondas | 1 + 1 | 2.5–3.5 |
-| Ficha 4 | 1 | 1.3–2 |
-| Ficha 5 | 1 | 1.5–2 |
-| Ficha 6 | 1 | 1.2–1.5 |
-| Ficha 7 | 1 | 0.3–0.5 |
-| Ficha 8 | 1 | 1.2–1.5 |
-| Ficha 3 y su control sin F-FNO (tabla aparte) | 1 + 1 | 4–6 |
+| Ficha 1, 384 × 24 | 1 | 1.2 |
+| Ficha 1, por bobina | 1 | 1.4–2.4 |
+| Ficha 2, y su control sin ondas | 1 + 1 | 3–4 |
+| Ficha 4 | 1 | 1.5–2.4 |
+| Ficha 5 | 1 | 1.8–2.4 |
+| Ficha 6 | 1 | 1.4–1.8 |
+| Ficha 7 | 1 | 0.4–0.6 |
+| Ficha 8 | 1 | 1.4–1.8 |
+| Ficha 3 y su control sin F-FNO (tabla aparte) | 1 + 1 | 5–7 |
 
-**Etapa 3. Final (6–12 unidades).** Dos seeds más para las tres mejores puras, ordenadas por S y mediana de ε/objetivo. Si están los módulos, se añade su control.
+**Etapa 4. Final (7–14 unidades).** Dos seeds más para las tres mejores puras, ordenadas por S y mediana de ε/objetivo. Si están los módulos, se añade su control.
 
-**Etapa 4. Confirmación.** Lista fijada antes, un único uso contado de `test`, finalistas con DESC. Tabla pura e híbrida por separado.
+**Etapa 5. Confirmación.** Lista fijada antes, un único uso contado de `test`, finalistas con DESC. Tabla pura e híbrida por separado.
 
-**Total: 29–40 unidades, 36–50 h de T4.**
+**Total: 38–56 unidades, 47–70 h de T4.**
 
 ### 5.3 Criterios
 - Con 1 seed solo se descarta; no se declara ninguna mejora.
 - Éxito: ≥ 3 puntos de strict sobre el control, con 3 seeds e intervalo que excluya el cero, **y** sobre el control propio de la red.
 - Si ninguna lo logra, se informa así: con estos datos y esta pérdida, la arquitectura no es el límite.
 - La ficha 1 sin mezclas se compara además con la receta de la Fase 2. Mide el coste de quitarlas; no decide si se quitan.
+- Se informa también por N_FP: una red puede ganar en conjunto y perder en las celdas con pocas filas.
 
 ### 5.4 Qué ha sido de los experimentos X0–X9
 

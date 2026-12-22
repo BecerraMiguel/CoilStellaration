@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 2.3 — 2026-12-19.
+> Documento vivo compartido entre Miguel y Claude. Versión 2.4 — 2026-12-21.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -106,7 +106,9 @@ Ordenadas por relación valor/riesgo. Cada una tiene un experimento barato que l
 
 **Actualización tras la Fase 3 (v2.3, D-036; sustituye a la propuesta D-035, que Miguel no aprobó):** la Fase 5 es una **comparación de arquitecturas**, solo con datos oficiales y sin fronteras mezcladas. A4 se aparca en lo que añade plasmas; A5 entra en la comparación con
 tres redes (varias cabezas, *flow matching* y un paso con física). A3 sigue descartada para las bobinas, pero se propone unificar el sentido de θ de la entrada. Se añaden las dos ideas de Miguel: **FNO** (una versión pura y otra con Biot–Savart, en tabla aparte) y **módulos por
-requisito, todos activos**. Catálogo: `docs/reports/03b_catalogo_arquitecturas.pdf`. Detalle: `docs/reports/03_literature_review.md` §3–5.
+requisito, todos activos**. Catálogo: `docs/reports/03b_catalogo_arquitecturas_v2.pdf`. Detalle: `docs/reports/03_literature_review.md` §3–5.
+
+**Datos de la Fase 5 (Miguel, 2026-12-21):** la comparación se entrena con **`variable_shape`** (D-038), no con `fixed_shape` primero, para no gastar el doble de cómputo. Solo el control se entrena también con `fixed_shape`. Y solo con ejemplos **físicamente correctos** (D-039): sin degenerados, sin bobinas dentro del plasma y sin plasmas con punta, es decir, 126,446 de 147,742. Detalle: `docs/reports/03c_datos_entrenamiento.md`.
 
 **Normas de datos (Miguel, 2026-12-19, D-037):** lo primero es que la física sea correcta, así que ningún dato inventado o transformado entra en un entrenamiento sin comprobar antes su validez física; y se trabaja solo con el dataset oficial de Proxima hasta nuevo aviso.
 
@@ -303,6 +305,8 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - [x] Síntesis final, matriz de decisión y plan de la Fase 5 (`docs/reports/03_literature_review.md`), con revisión en frío (la revisión es anterior a los cambios del 2026-12-19).
 - [x] *(añadido el 2026-12-19, a petición de Miguel)* Catálogo de arquitecturas con diagramas y tamaños comprobados (`docs/reports/03b_catalogo_arquitecturas.{md,pdf}`, `src/coilgen/models/catalog.py`) y bloque L9 (VAE, GAN, flujos, grafos, KAN, Mamba).
 - [x] *(añadido el 2026-12-19)* Auditoría física de los datos oficiales de `fixed_shape` (`scripts/fase3/official_data_audit.py`).
+- [x] *(añadido el 2026-12-21)* Conteo completo de los datos de entrenamiento de las dos pistas y documento de datos (`scripts/fase3/count_training_data.py`, `docs/reports/03c_datos_entrenamiento.md`).
+- [x] *(añadido el 2026-12-21)* Catálogo versión 2, para número variable de bobinas (`docs/reports/03b_catalogo_arquitecturas_v2.{md,pdf}`, `src/coilgen/models/catalog_variable.py`).
 
 **Entregables.** `docs/literature/<bloque>/<paper>.md`, `docs/literature/references.bib`, `docs/reports/03_literature_review.md`, informe para Miguel `docs/reports/03_fase3_informe.{md,pdf}`, catálogo `docs/reports/03b_catalogo_arquitecturas.{md,pdf}`.
 
@@ -371,16 +375,17 @@ quedan para él; guía de lectura en `docs/literature/L1_bobinas/_sintesis.md` �
 
 **Por qué importa.** Es el resultado central del proyecto y el que responde a la pregunta del paper tal como está formulada.
 
-**Plan de ejecución (v2.3, D-036).** Protocolo, brazos, controles y criterios en `docs/reports/03_literature_review.md` §5, que **manda sobre la lista de tareas de abajo**; esta se conserva como inventario. Los números de ficha son los del catálogo.
+**Plan de ejecución (v2.4, D-036, D-038, D-039).** Protocolo, brazos, controles y criterios en `docs/reports/03_literature_review.md` §5, que **manda sobre la lista de tareas de abajo**; esta se conserva como inventario. Los números de ficha son los del catálogo versión 2.
 
-- [ ] **Etapa 0. Preparación** (~3 unidades de ~75 min de T4): filtrar las filas que no pasen la auditoría física (**decisión de Miguel**: el 17 % son degeneradas y en 27 de 31 revisadas las bobinas atraviesan el plasma), quitar las mezclas (`fresh: 0`), unificar θ con sus tests (**pendiente de que Miguel apruebe el cómo**), interfaz común, export a ONNX, prueba de 64 filas y tiempos.
-- [ ] **Etapa 1. Ajuste** (~4): dos tasas de aprendizaje por red, 20,000 pasos.
-- [ ] **Etapa 2. Primera ronda** (16–21): control ResMLP (ficha 1) con 3 seeds; con 1 seed, ResMLP profunda (1), **FNO pura** (2) y su control sin ondas, **módulos** (4), transformer (5), varias respuestas (6), *flow matching* (7) y un paso con física (8). En tabla aparte, **FNO con
+- [ ] **Etapa 0. Preparación** (~3–4 unidades de ~75 min de T4): filtro de datos físicamente correctos (D-039), sin mezclas (`fresh: 0`), θ unificado (aprobado el 2026-12-20), batches de una sola celda (N_FP, N_C) y salida de 8 ranuras con máscara en el entrenamiento, la evaluación y el ONNX, con sus tests; interfaz común; prueba de 64 filas y tiempos.
+- [ ] **Etapa 1. El control de dos maneras** (~6.5–7): ResMLP con máscara, 3 seeds con `variable_shape` (126,446 filas) y 3 solo con `fixed_shape` (41,829). Las dos se evalúan en la celda 3,5 y en todo `variable_shape`.
+- [ ] **Etapa 2. Ajuste** (~4–5): dos tasas de aprendizaje por red, 20,000 pasos.
+- [ ] **Etapa 3. Primera ronda** (17–26), en `variable_shape`: con 1 seed, ResMLP profunda y por bobina (1), **FNO pura** (2) y su control sin ondas, **módulos** (4), transformer (5), varias respuestas (6), *flow matching* (7) y un paso con física (8). En tabla aparte, **FNO con
   Biot–Savart** (3) y su control sin F-FNO.
-- [ ] **Etapa 3. Final** (6–12): las tres mejores puras, hasta 3 seeds; más el control de los módulos si llegan.
-- [ ] **Etapa 4. Confirmación:** lista fijada antes, un único uso contado de `test`, DESC y control físico de las salidas.
-- [ ] Medir siempre también en 600 filas fijas de entrenamiento, para separar ajuste y generalización.
-- [ ] Después, sobre la red ganadora: regularización, optimizador, forma de la pérdida, curva de datos y `variable_shape`.
+- [ ] **Etapa 4. Final** (7–14): las tres mejores puras, hasta 3 seeds; más el control de los módulos si llegan.
+- [ ] **Etapa 5. Confirmación:** lista fijada antes, un único uso contado de `test`, DESC y control físico de las salidas.
+- [ ] Medir siempre por N_FP, en la celda 3,5 y en 600 filas fijas de entrenamiento, para separar ajuste y generalización.
+- [ ] Después, sobre la red ganadora: regularización, optimizador, forma de la pérdida y curva de datos.
 
 **Tareas**
 
@@ -798,3 +803,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-18 | 2.1 | Fase 2 cerrada (M2 cumplido, `v0.2.0`) con los tests de Feynman diferidos; informe técnico de `coilgen.physics`; siguiente: Fase 3 | Claude (Opus) + Miguel |
 | 2026-12-18 | 2.2 | Fase 3 ejecutada: 58 fichas, diagnósticos y cartera de experimentos; el límite es de generalización, A4 pasa a primera y A5 se aplaza (D-035); FNO y módulos de Miguel entran en la Fase 5; sin Fable (D-034) | Claude (Opus) + Miguel |
 | 2026-12-19 | 2.3 | Tras leer el informe, Miguel no aprueba D-035. Fase 5 rehecha como comparación de arquitecturas, solo con datos oficiales y sin mezclas (D-036); normas de datos (D-037); catálogo de 17 redes con diagramas; FNO en dos versiones; auditoría física de los datos oficiales | Claude (Opus) + Miguel |
+| 2026-12-21 | 2.4 | La Fase 5 se entrena con `variable_shape` desde el principio (D-038; el control, también solo con `fixed_shape`) y solo con ejemplos físicamente correctos (D-039); catálogo versión 2 para número variable de bobinas; documento de datos de entrenamiento | Claude (Opus) + Miguel |
