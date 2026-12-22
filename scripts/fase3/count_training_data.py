@@ -2,8 +2,10 @@
 
 For each row of our own train and validation splits: is the target degenerate (failed reference
 optimisation, ``is_degenerate``), does any point of the reference coils lie inside the plasma, and
-does some section of the plasma cross itself. Resumable: each block of rows is saved under
-``outputs/fase3/count/`` and skipped when the script runs again.
+does some section of the plasma cross itself, and does every reference coil go once around the
+plasma. Training (D-039, D-040) uses the rows that pass all four checks. Resumable: each block of
+rows, and the self-crossing check of each split, is saved under ``outputs/fase3/count/`` and
+skipped when the script runs again.
 
     JAX_PLATFORMS=cpu uv run python scripts/fase3/count_training_data.py fixed_shape variable_shape
 """
@@ -134,9 +136,9 @@ def reference_curve(x: np.ndarray, samples: int = 96) -> tuple[np.ndarray, np.nd
     return curve_r, curve_z, axis_ok | cent_ok
 
 
-def coils_not_encircling(rows) -> tuple[np.ndarray, np.ndarray]:
-    """Rows with a real reference coil that does not go exactly once around the plasma, and the
-    boundaries where no reference curve inside the plasma was found (their rows are not flagged).
+def coil_windings(rows) -> tuple[np.ndarray, np.ndarray]:
+    """How many times each reference coil ``[N, K]`` turns around the plasma (empty slots: -1), and
+    whether a reference curve inside the plasma was found for each boundary.
 
     Each coil point is compared with the reference curve (``reference_curve``) at the point's own
     toroidal angle; following the angle of (R - R_ref, Z - Z_ref) along the coil, a modular coil
@@ -147,7 +149,7 @@ def coils_not_encircling(rows) -> tuple[np.ndarray, np.ndarray]:
     x = np.concatenate([rows.r_cos.reshape(-1, 45), rows.z_sin.reshape(-1, 45)], 1).astype(float)
     curve_r, curve_z, valid = reference_curve(x)
     samples = curve_r.shape[1]
-    flagged = np.zeros(len(rows), bool)
+    windings = np.full(rows.coeffs.shape[:2], -1)
     real = np.arange(rows.coeffs.shape[1])[None] < rows.n_coils[:, None]
     for start in range(0, len(rows), 4096):
         i = np.arange(start, min(start + 4096, len(rows)))
@@ -166,8 +168,17 @@ def coils_not_encircling(rows) -> tuple[np.ndarray, np.ndarray]:
         ref_z = (1 - frac) * at(zz, low) + frac * at(zz, low + 1)
         angle = np.arctan2(pts[..., 2] - ref_z, np.hypot(pts[..., 0], pts[..., 1]) - ref_r)
         step = (np.diff(angle, axis=-1, append=angle[..., :1]) + np.pi) % (2 * np.pi) - np.pi
-        winds = np.abs(np.rint(step.sum(-1) / (2 * np.pi)))
-        flagged[i] = ((winds != 1) & real[i]).any(1) & valid[b]
+        winds = np.abs(np.rint(step.sum(-1) / (2 * np.pi))).astype(int)
+        windings[i] = np.where(real[i], winds, -1)
+    return windings, valid
+
+
+def coils_not_encircling(rows) -> tuple[np.ndarray, np.ndarray]:
+    """Rows with a real reference coil that does not go exactly once around the plasma (a
+    saddle-like loop beside it), and the boundaries where no reference curve inside the plasma was
+    found (their rows cannot be checked and are not flagged)."""
+    windings, valid = coil_windings(rows)
+    flagged = ((windings != 1) & (windings >= 0)).any(1) & valid[rows.boundary]
     return flagged, ~valid
 
 
@@ -185,15 +196,31 @@ def signed_area(x: np.ndarray) -> np.ndarray:
     return total / 16
 
 
+def cached_tips(x: np.ndarray, track: str, split: str) -> np.ndarray:
+    """``tip_boundaries`` saved under ``outputs/fase3/count/`` (slow: ~1 h per 10,000 boundaries on
+    one CPU core). The boundaries of a split never change; delete the file to recompute."""
+    path = OUT / f"tips_{track}_{split}_97x256x2048.npy"
+    if path.exists():
+        tip = np.load(path)
+        if len(tip) == len(x):
+            return tip
+    tip = tip_boundaries(x)
+    OUT.mkdir(parents=True, exist_ok=True)
+    np.save(path, tip)
+    return tip
+
+
 def count(track: str, split: str) -> dict:
     rows = load_rows(DataConfig(track=track, rows="benchmark"), split, SLOTS[track])
     bad = is_degenerate(rows.target)
     inside = crosses(rows, track, split)
     x = np.concatenate([rows.r_cos.reshape(-1, 45), rows.z_sin.reshape(-1, 45)], 1).astype(float)
-    tip = tip_boundaries(x)
+    tip = cached_tips(x, track, split)
     tip_row = tip[rows.boundary]
     keep = ~bad & ~inside & ~tip_row
     loop, unchecked = coils_not_encircling(rows)
+    # D-040: training uses the rows that pass all four checks (unchecked boundaries are dropped too)
+    use = keep & ~loop & ~unchecked[rows.boundary]
     reversed_ = signed_area(x) > 0
     boundary_nfp = np.zeros(len(x), int)
     boundary_nfp[rows.boundary] = rows.nfp
@@ -216,6 +243,8 @@ def count(track: str, split: str) -> dict:
             "coil_not_encircling_rows": n(mask & loop),
             "coil_not_encircling_kept_rows": n(mask & loop & keep),
             "kept_rows_without_non_encircling": n(mask & keep & ~loop),
+            "training_rows": n(mask & use),
+            "training_boundaries": len(np.unique(rows.boundary[mask & use])),
         }
 
     per_boundary = np.bincount(rows.boundary, minlength=len(x))
@@ -248,10 +277,10 @@ def count(track: str, split: str) -> dict:
             for f, c in sorted(set(zip(rows.nfp.tolist(), rows.n_coils.tolist(), strict=True)))
         },
         "kept_targets": {
-            name: [float(v) for v in np.quantile(t[keep], quantiles)]
+            name: [float(v) for v in np.quantile(t[use], quantiles)]
             for name, t in zip(TARGET_NAMES, rows.target.T, strict=True)
         },
-        "kept_cost_vs_fixed": float(np.mean(rows.nfp[keep] * rows.n_coils[keep] ** 2) / 75),
+        "kept_cost_vs_fixed": float(np.mean(rows.nfp[use] * rows.n_coils[use] ** 2) / 75),
     }
     return out
 

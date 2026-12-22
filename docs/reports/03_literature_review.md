@@ -149,11 +149,11 @@ Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestr
 ## 5. Plan de la Fase 5: comparación de arquitecturas
 
 ### 5.1 Protocolo común
-- **Datos (D-038, D-039):** nuestro train de `variable_shape` sin filas degeneradas, sin bobinas de referencia dentro del plasma y sin fronteras con punta: **126,434 filas de 11,704 fronteras**. `fresh: 0`. Sin datos externos ni inventados. Detalle y desglose por celda en `03c_datos_entrenamiento.md`.
-- **Excepción:** el control (ResMLP con máscara) se entrena también solo con la celda 3,5 (`fixed_shape`; 41,825 filas, 4,900 fronteras), para medir cuánto aportan las demás celdas.
+- **Datos (D-038, D-039, D-040):** nuestro train de `variable_shape` sin filas degeneradas, sin bobinas de referencia dentro del plasma, sin fronteras con punta y sin bobinas de referencia que no rodean el plasma: **125,125 filas de 11,620 fronteras**. `fresh: 0`. Sin datos externos ni inventados. Detalle y desglose por celda en `03c_datos_entrenamiento.md`.
+- **Excepción:** el control (ResMLP con máscara) se entrena también solo con la celda 3,5 (`fixed_shape`; 41,464 filas, 4,859 fronteras), para medir cuánto aportan las demás celdas.
 - **Entrada** (aprobado el 2026-12-20): si la sección se recorre en sentido antihorario, se aplica `r_cos[m,n] → r_cos[m,−n]`, `z_sin[m,n] → −z_sin[m,−n]` (m ≥ 1). En `variable_shape` se decide con el área con signo; el signo de `z_sin[1,0]` falla en 118 fronteras. Las bobinas no cambian.
 - **Salida:** 8 ranuras × 46 con máscara para N_C < 8; la pérdida física solo usa las N_C reales; cada ranura recibe su posición (i + 0.5)/N_C.
-- **Batches de una sola celda (N_FP, N_C)**, elegidas en proporción a sus filas. Coste físico medio por paso: 1.19 veces el de `fixed_shape` (∝ N_FP · N_C²).
+- **Batches de una sola celda (N_FP, N_C)**, elegidas en proporción a sus filas. Coste físico medio por paso: 1.20 veces el de `fixed_shape` (∝ N_FP · N_C²).
 - **Presupuesto:** parámetros de la ficha (7.2–7.5 M), 3,000 pasos de MSE y 100,000 de física, batch 96, misma pérdida (D-026, D-027) y misma selección de checkpoint. Excepción: la ficha 7 no usa pérdida física.
 - **Ajuste igual para todas:** dos tasas de aprendizaje a 20,000 pasos, 1 seed.
 - **Medidas:** en las filas correctas de nuestra validación de `variable_shape` (6,971), en total, por N_FP y en la celda 3,5 (2,293): strict, S, % que cumple ε y mediana de ε/objetivo, con bootstrap de fronteras. También en todas las filas (como puntúa el benchmark), en 600 filas fijas de entrenamiento (brecha), tiempo y bobinas que cruzan el plasma u otra bobina.

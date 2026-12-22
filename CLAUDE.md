@@ -7,9 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `coilgen`: learning-based generation of stellarator coilsets for the **CoilStellaration** benchmark
 (Proxima Fusion; paper arXiv:2611.12689, NeurIPS 2026 Evaluations & Datasets; released 2026-11-11).
 Owner: Miguel Becerra (Spanish-speaking; goal: professional fusion+AI portfolio, learn along the way).
-Phases 0-2 are done (data, EDA, JAX metrics, evaluation harness, baselines, pure recipe); Phase 3
-(literature + diagnostics + architecture catalogue) is executed on `feat/fase3`, waiting for Miguel's
-review: do not merge or close it before Miguel says so.
+Phases 0-3 are done (data, EDA, JAX metrics, evaluation harness, baselines, pure recipe; literature,
+diagnostics, architecture catalogue, training-data audit; M3 closed 2026-12-22). Active: Phase 5
+(comparison of architectures on `variable_shape`), starting with stage 0.
 Status and plan live in `docs/ROADMAP.md`; the running journal in `docs/BITACORA.md` (both Spanish).
 
 **Strategy since 2026-12-01 (D-018):** the leaderboard is saturated by hybrids (in-graph optimizers reach
@@ -204,6 +204,7 @@ python3 scripts/fase3/check_references.py                  # arXiv/Crossref chec
 uv run python scripts/fase3/diagnostics.py e6 summary      # e1a e1b e2 e3 e4 e5 e6 e7; hours on CPU
 uv run python scripts/fase3/architecture_diagrams.py       # catalogue: sizes and diagrams (JAX on CPU)
 uv run python scripts/fase3/official_data_audit.py --n 200 # physics of the official training data
+JAX_PLATFORMS=cpu uv run python scripts/fase3/count_training_data.py fixed_shape variable_shape  # D-039/D-040 counts
 ```
 Phase 2 training/evaluation (`make test`, `make reproduce-baseline`, `make report`):
 ```bash
@@ -228,10 +229,12 @@ Full count of the official training rows (`scripts/fase3/count_training_data.py`
 `numbers_training_data.json`): fixed train 50,451 rows, 8,520 degenerate, 7,977 with reference coils inside
 the plasma (7,878 of them degenerate, 99 healthy), 38 boundaries / 173 rows with a self-crossing tip (97 cuts);
 dropping all three leaves 41,825 rows / 4,900 boundaries. Variable train: 147,742 rows, 21,050 degenerate,
-19,553 inside (233 healthy), 490 tip rows (70 boundaries); 126,434 kept. A 4th check (independent review,
-2026-12-22): 1,257 kept variable rows (345 fixed) have a coil that does not encircle the plasma (saddle-like
-loop); dropping them is Miguel's pending decision. Targets reproduce to 4e-5. **D-039: train only
-on the rows that pass all three checks.** **D-038: Phase 5 trains every architecture on `variable_shape`**
+19,553 inside (233 healthy), 490 tip rows (70 boundaries); 126,434 pass. A 4th check (independent review,
+2026-12-22): 1,257 of those variable rows (345 fixed) have a coil that does not encircle the plasma
+(winding 0 about an inner curve: saddle-like loop, short or a long detour; their field error is ~3x the
+rest), plus 52 (16) rows of 8 boundaries that cannot be checked. Targets reproduce to 4e-5. **D-039 +
+D-040: train only on the rows that pass all four checks: variable 125,125 rows / 11,620 boundaries, fixed
+41,464 / 4,859; validation 6,881 / 2,267.** **D-038: Phase 5 trains every architecture on `variable_shape`**
 (fixed_shape rows are a subset of it); only the ResMLP control is also trained on fixed_shape alone.
 Data reference: `docs/reports/03c_datos_entrenamiento.md`.
 **What limits the pure recipe (Phase 3):** generalisation. Same checkpoint, healthy targets: strict 66 %

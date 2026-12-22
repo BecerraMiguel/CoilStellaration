@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 2.4 — 2026-12-21.
+> Documento vivo compartido entre Miguel y Claude. Versión 2.5 — 2026-12-22.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -108,7 +108,7 @@ Ordenadas por relación valor/riesgo. Cada una tiene un experimento barato que l
 tres redes (varias cabezas, *flow matching* y un paso con física). A3 sigue descartada para las bobinas, pero se propone unificar el sentido de θ de la entrada. Se añaden las dos ideas de Miguel: **FNO** (una versión pura y otra con Biot–Savart, en tabla aparte) y **módulos por
 requisito, todos activos**. Catálogo: `docs/reports/03b_catalogo_arquitecturas_v2.pdf`. Detalle: `docs/reports/03_literature_review.md` §3–5.
 
-**Datos de la Fase 5 (Miguel, 2026-12-21):** la comparación se entrena con **`variable_shape`** (D-038), no con `fixed_shape` primero, para no gastar el doble de cómputo. Solo el control se entrena también con `fixed_shape`. Y solo con ejemplos **físicamente correctos** (D-039): sin degenerados, sin bobinas dentro del plasma y sin plasmas con punta, es decir, 126,434 de 147,742. **Pendiente de Miguel:** quitar también las 1,257 filas con alguna bobina que no rodea el plasma (`03c` §4.4). Detalle: `docs/reports/03c_datos_entrenamiento.md`.
+**Datos de la Fase 5 (Miguel, 2026-12-21):** la comparación se entrena con **`variable_shape`** (D-038), no con `fixed_shape` primero, para no gastar el doble de cómputo. Solo el control se entrena también con `fixed_shape`. Y solo con ejemplos **físicamente correctos** (D-039): sin degenerados, sin bobinas dentro del plasma y sin plasmas con punta, y (D-040, 2026-12-22) sin bobinas de referencia que no rodean el plasma («de silla»): **125,125 de 147,742**. Detalle: `docs/reports/03c_datos_entrenamiento.md`.
 
 **Normas de datos (Miguel, 2026-12-19, D-037):** lo primero es que la física sea correcta, así que ningún dato inventado o transformado entra en un entrenamiento sin comprobar antes su validez física; y se trabaja solo con el dataset oficial de Proxima hasta nuevo aviso.
 
@@ -313,7 +313,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 
 **Definition of Done.** ≥ 30 fichas; cada apuesta A1–A8 tiene al menos dos referencias de apoyo o de advertencia; la síntesis propone como mínimo dos ideas nuevas o descarta con argumentos alguna de las existentes; todas las citas verificadas (título, autores, año, identificador).
 
-**Estado de la Definition of Done (2026-12-18):** fichas, apuestas con ≥ 2 referencias, ideas nuevas y citas verificadas ✔. Ejecutada con Opus y Sonnet, sin Fable, por decisión de Miguel (D-034). Cierre (M3) pendiente de que Miguel revise el informe y el catálogo. Los papers ancla
+**Estado de la Definition of Done (2026-12-18):** fichas, apuestas con ≥ 2 referencias, ideas nuevas y citas verificadas ✔. Ejecutada con Opus y Sonnet, sin Fable, por decisión de Miguel (D-034). **Cerrada el 2026-12-22 (M3 cumplido)**, tras la revisión de Miguel y la revisión independiente (BITACORA, Entradas 22 y 23). Los papers ancla y el test de Feynman
 quedan para él; guía de lectura en `docs/literature/L1_bobinas/_sintesis.md` §6.
 
 **Aprendizaje para Miguel.** Leer en profundidad, él mismo, cinco papers ancla: REGCOIL, FOCUS, Wechsung et al. 2022, Kappel–Landreman, y el tutorial de Amos. Para el resto bastan las fichas.
@@ -681,7 +681,7 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 | M0 | 2026-12-06 (2026-11-23) | Entorno, repo, CI, paper leído, pregunta de reglas publicada | — |
 | M1 | 2026-12-21 (2026-12-07) — **cumplido el 2026-12-15** | EDA completo, escalera trivial, split de validación | `v0.1.0` |
 | M2 | 2027-01-11 (2026-12-28) — **cumplido el 2026-12-18** | Baselines reproducidos, harness, receta pura; envío aplazado (D-030) | `v0.2.0` |
-| M3 | 2027-01-24 (2027-01-10) — ejecutada el 2026-12-18, pendiente de cierre | Revisión de literatura, diagnósticos, catálogo de arquitecturas y plan de la Fase 5 | — |
+| M3 | 2027-01-24 (2027-01-10) — **cumplido el 2026-12-22** | Revisión de literatura, diagnósticos, catálogo de arquitecturas y plan de la Fase 5 | — |
 | M4 | 2027-02-14 (2027-01-31) | `coilgen.physics` validado contra DESC | `v0.3.0` |
 | M5 | 2027-03-21 (2027-03-07) | Track A v1 con mejora medida frente a la línea base pública pura | `v0.4.0` |
 | M6 | 2027-05-02 (2027-04-18) | Track A v2 (o informe negativo) | `v0.5.0` |
@@ -782,7 +782,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - **Al cerrar una fase:** se comprueba la Definition of Done punto por punto, se escribe el informe de fase, Miguel hace su test de Feynman, y se revisan las fases siguientes a la luz de lo aprendido.
 - **Cambios de plan:** cualquier cambio de alcance, orden u objetivos se anota en el registro de cambios de abajo con fecha y motivo, y la decisión razonada va a la BITACORA. No se borran tareas: se marcan como `~~descartada~~` con el motivo.
 - **Hipótesis:** cuando un "(a verificar)" se confirma o se refuta, se actualiza el texto y se enlaza la evidencia.
-- **Fase activa actual:** **Fase 3** ejecutada en la rama `feat/fase3`, pendiente de que Miguel revise el informe y el catálogo para cerrarla (M3) y fusionarla. Siguiente: **Fase 5**, comparación de arquitecturas, empezando por la etapa 0; lo que queda de la Fase 4 (recortada, D-028) puede ir en paralelo. Fase 2 cerrada el 2026-12-18 (BITACORA, Entrada 17; `v0.2.0`), con el envío al leaderboard aplazado (D-030) y los tests de Feynman de Miguel diferidos. Para arrancar la Fase 5: `docs/reports/03_fase3_informe.pdf`, `docs/reports/03b_catalogo_arquitecturas.pdf`, `docs/reports/03_literature_review.md` §5 y BITACORA Entradas 18 y 19.
+- **Fase activa actual:** **Fase 5**, comparación de arquitecturas, empezando por la etapa 0 (filtro de datos D-039/D-040, unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX); después, el control de dos maneras en Kaggle. Lo que queda de la Fase 4 (recortada, D-028) puede ir en paralelo. Fase 3 cerrada el 2026-12-22 (BITACORA, Entrada 23; M3), con los papers ancla y el test de Feynman de Miguel diferidos; Fase 2 cerrada el 2026-12-18 (`v0.2.0`). Para arrancar la Fase 5: `docs/reports/03_fase3_informe.pdf`, `docs/reports/03b_catalogo_arquitecturas_v2.pdf`, `docs/reports/03c_datos_entrenamiento.pdf`, `docs/reports/03_literature_review.md` §5 y BITACORA Entradas 21–23.
 
 ---
 
@@ -805,3 +805,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-18 | 2.2 | Fase 3 ejecutada: 58 fichas, diagnósticos y cartera de experimentos; el límite es de generalización, A4 pasa a primera y A5 se aplaza (D-035); FNO y módulos de Miguel entran en la Fase 5; sin Fable (D-034) | Claude (Opus) + Miguel |
 | 2026-12-19 | 2.3 | Tras leer el informe, Miguel no aprueba D-035. Fase 5 rehecha como comparación de arquitecturas, solo con datos oficiales y sin mezclas (D-036); normas de datos (D-037); catálogo de 17 redes con diagramas; FNO en dos versiones; auditoría física de los datos oficiales | Claude (Opus) + Miguel |
 | 2026-12-21 | 2.4 | La Fase 5 se entrena con `variable_shape` desde el principio (D-038; el control, también solo con `fixed_shape`) y solo con ejemplos físicamente correctos (D-039); catálogo versión 2 para número variable de bobinas; documento de datos de entrenamiento | Claude (Opus) + Miguel |
+| 2026-12-22 | 2.5 | Revisión independiente corregida; también se quitan los ejemplos con bobinas que no rodean el plasma (D-040); **Fase 3 cerrada (M3 cumplido)**; fase activa: Fase 5 | Claude (Opus) + Miguel |

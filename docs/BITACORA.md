@@ -1382,10 +1382,55 @@ D-036 sigue en pie (comparación de arquitecturas), ahora con D-038 y D-039. θ:
 En validación de `variable_shape`, 90 de las 6,971 filas correctas tienen una de esas bobinas.
 
 ### Decisiones
-Ninguna nueva. **Pendiente de Miguel:** si se quitan también las filas con alguna bobina que no rodea el plasma.
+Ninguna nueva en esta entrada. Miguel decidió después quitar también esas filas (D-040, Entrada 23).
 
 ### Notas de traspaso
 - Tras esa decisión: fusión de `feat/fase3` en `main`, CI y cierre de M3. Miguel lo autorizó si la revisión salía correcta.
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal); Opus (subagente revisor, esfuerzo alto).
+
+## Entrada 23 — 2026-12-22 — D-040 (bobinas «de silla») y cierre de la Fase 3 (M3)
+
+**Sesión / Fase:** sesión 9 (PC Ryzen); Fase 3, rama `feat/fase3`, fusionada en `main`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| (este) | feat: drop reference coils that do not encircle the plasma (D-040) and close phase 3 |
+| (fusión) | Merge branch 'feat/fase3': phase 3 (literature, diagnostics, architecture catalogue, training data) |
+
+### Qué se hizo
+- **Decisión de Miguel (D-040):** también se quitan las filas con alguna bobina de referencia que no rodea el plasma, y las de los 8 plasmas donde no se pudo comprobar. Pidió una explicación más detallada de qué es una bobina «de silla» y que quede en el documento de datos.
+- `count_training_data.py`: `coil_windings` (vueltas de cada bobina alrededor de una curva interior del plasma) y la máscara final de entrenamiento (`training_rows`), que pasa las cuatro comprobaciones. Conteo completo repetido.
+- `saddle_coil_figure.py` (nuevo): mide estas bobinas y dibuja dos ejemplos reales (`figures/fase3/datos_bobina_silla.png`, `numbers_saddle_coils.json`). La búsqueda de puntas, lenta, se hace solo en los plasmas candidatos.
+- `03c` §4.4 reescrita: qué es una bobina modular y una de silla, cómo se mide, los dos tipos, por qué no es física incorrecta y por qué se quitan. Cifras actualizadas en `03c`, el informe, el catálogo v2, la revisión de literatura, el ROADMAP (v2.5) y `CLAUDE.md`.
+- **Cierre de la Fase 3 (M3)**, con la autorización de Miguel: fusión de `feat/fase3` en `main` (`--no-ff`) y CI. Sin etiqueta de versión: el ROADMAP no prevé una para M3.
+
+### Hallazgos
+| Entre las filas que pasan las otras tres comprobaciones (`variable_shape`) | Filas | Longitud frente a las otras bobinas | Error de campo (mediana) |
+|---|---|---|---|
+| Lazo corto, al lado del plasma | 694 | ~0.5–0.9 | 4.1 % |
+| Lazo largo, un rodeo lejos del plasma | 563 | ~3–4 | 27.5 % |
+| Resto (las que se usan) | 125,125 | | 3.3 % |
+
+- Casi todas dan cero vueltas alrededor del plasma; llevan una corriente normal.
+- Pasar de una bobina que rodea el plasma a una que no lo rodea obliga a cortarlo: una red que aprenda las dos formas producirá bobinas que cruzan el plasma entre medias.
+
+| Datos de entrenamiento finales (D-039 + D-040) | `variable_shape` | `fixed_shape` |
+|---|---|---|
+| Nuestro train | **125,125** filas de 11,620 plasmas | **41,464** de 4,859 |
+| Nuestra validación | 6,881 de 621 | 2,267 de 254 |
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-040 | No se entrena con filas en las que alguna bobina de referencia no rodea el plasma (bobinas «de silla»), ni con las de los 8 plasmas donde no se puede comprobar | Es otra forma de solución, un 1 % de los datos, con un error de campo tres veces mayor; mezclarla con los aros enseña a la red bobinas que cruzan el plasma | Conservarlas: son filamentos válidos que cumplen sus requisitos |
+
+### Notas de traspaso
+- **Fase activa: Fase 5**, etapa 0: filtro de datos (D-039, D-040), unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX, con sus tests. Después, el control de dos maneras en Kaggle (unas 8 h de T4), cuando Miguel lo confirme.
+- Diferido para Miguel, sin bloquear: los 5 papers ancla y el test de Feynman de la Fase 3.
+- `count_training_data.py` tardó ~2.5 h en CPU por la búsqueda fina de puntas (compara cada tramo de cada sección con todos los demás, en un solo núcleo). Desde ahora esa búsqueda también se guarda en `outputs/fase3/count/`, como la de bobinas dentro del plasma; el archivo se crea en la próxima ejecución.
+
+### Modelo(s) de Claude usados
+- Opus 5.5 (sesión principal).

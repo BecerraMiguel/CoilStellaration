@@ -30,7 +30,7 @@ la información, con su diagrama y tamaños, qué tiene a favor y en contra, y c
 | Mapa del plasma (fichas 2, 3, 9 y 15) | 14 canales | 23: se añaden N_FP y N_C. La normal ya depende de N_FP |
 | Atención entre bobinas | Las 5 | Solo entre las N_C reales |
 | Ficha 1 | ResMLP actual y profunda | Además, una variante **por bobina** que comparte la red entre ranuras |
-| Datos | 50,451 ejemplos (sin filtrar) | **126,434** ejemplos físicamente correctos, de 11,704 plasmas (D-039) |
+| Datos | 50,451 ejemplos (sin filtrar) | **125,125** ejemplos físicamente correctos, de 11,620 plasmas (D-039, D-040) |
 | Batch | Todos iguales | Un solo tipo de máquina por batch, para calcular la física de una vez |
 
 ### Las 17 fichas de un vistazo
@@ -428,7 +428,7 @@ Decisiones tuyas: **comparar arquitecturas con `variable_shape`** (D-038), **sol
 
 ### 7.1 Reglas iguales para todas
 
-- **Datos:** 126,434 ejemplos correctos de 11,704 plasmas: nuestro train de `variable_shape` sin degenerados, sin bobinas dentro del plasma y sin plasmas con punta.
+- **Datos:** 125,125 ejemplos correctos de 11,620 plasmas: nuestro train de `variable_shape` sin degenerados, sin bobinas dentro del plasma, sin plasmas con punta y sin bobinas que no rodean el plasma.
 - **Entrada:** sentido de θ unificado (aprobado el 2026-12-20). En `variable_shape` se decide con el área de la sección.
 - **Mismo tamaño** (±5 %), mismos pasos, misma pérdida física y mismo presupuesto para ajustar cada red: dos velocidades de aprendizaje.
 - **Batches de un solo tipo de máquina**, elegidos al azar en proporción a sus ejemplos.
@@ -436,8 +436,8 @@ Decisiones tuyas: **comparar arquitecturas con `variable_shape`** (D-038), **sol
 - **Control físico de las salidas:** ninguna bobina atraviesa el plasma ni a otra bobina, y las finalistas se confirman con DESC.
 
 ### 7.2 Coste por entrenamiento
-El cálculo físico de cada paso crece con N_FP · N_C². Con la mezcla real de máquinas, cuesta de media **1.19 veces** lo de `fixed_shape` (`03c_datos_entrenamiento.md` §7). Una unidad pasa de ~75 a **~90 minutos de T4** (estimado). Si en un batch se mezclaran máquinas, habría
-que rellenar hasta N_FP = 5 y N_C = 8: 4.3 veces el coste de `fixed_shape`, 3.6 veces el agrupado. Por eso se agrupan. El factor es aproximado (1.17–1.19 según cómo se cuente la distancia al plasma), y no incluye compilar la física para las 17 máquinas, en el entrenamiento y en la evaluación. Eso lo medirá la etapa 0.
+El cálculo físico de cada paso crece con N_FP · N_C². Con la mezcla real de máquinas, cuesta de media **1.20 veces** lo de `fixed_shape` (`03c_datos_entrenamiento.md` §7). Una unidad pasa de ~75 a **~90 minutos de T4** (estimado). Si en un batch se mezclaran máquinas, habría
+que rellenar hasta N_FP = 5 y N_C = 8: 4.3 veces el coste de `fixed_shape`, 3.6 veces el agrupado. Por eso se agrupan. El factor es aproximado (1.17–1.20 según cómo se cuente la distancia al plasma), y no incluye compilar la física para las 17 máquinas, en el entrenamiento y en la evaluación. Eso lo medirá la etapa 0.
 
 ### 7.3 Etapas
 

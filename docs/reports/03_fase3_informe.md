@@ -24,7 +24,7 @@ dónde falla nuestra propia red.
 3. **Encontramos un defecto en los datos de entrada que se arregla gratis.** El 35 % de los plasmas está descrito con el ángulo θ en sentido contrario. Nuestra receta mezcla plasmas para inventar otros, y por eso el 24 % de los
    inventados tiene formas imposibles. Los inventados se eliminan; el sentido se unificará al empezar la Fase 5 (aprobado el 2026-12-20).
 4. **Hay que reentrenar la referencia.** Nuestra mejor red pura (32.3 % en test) se entrenó con la mitad de cada batch inventada y nunca comprobé que esos plasmas fueran válidos. Fue un error mío. La comparación empieza por repetirla solo con plasmas reales.
-5. **Uno de cada siete ejemplos oficiales de entrenamiento es físicamente incorrecto.** En `variable_shape`, 21,050 vienen de optimizaciones fracasadas, 19,553 tienen bobinas dentro del plasma y 490 son de plasmas con punta. Decidiste entrenar solo con los correctos: 126,434 (§3.4). Queda por decidir qué hacer con 1,257 de ellos, que tienen alguna bobina que no rodea el plasma.
+5. **Uno de cada siete ejemplos oficiales de entrenamiento es físicamente incorrecto.** En `variable_shape`, 21,050 vienen de optimizaciones fracasadas, 19,553 tienen bobinas dentro del plasma y 490 son de plasmas con punta. Decidiste entrenar solo con los correctos y quitar también los que tienen alguna bobina que no rodea el plasma: quedan 125,125 (§3.4).
 6. **Tu idea de la FNO: se prueba, como lector de la forma del plasma.** Encaja mejor calculando campos, pero eso metería física en el modelo y dejaría de ser puro. Se compararán las dos versiones: la pura, como lectora del plasma, y
    la que calcula Biot–Savart, en una tabla aparte.
 7. **Tu idea de los módulos especializados: se prueba.** Encontramos un conflicto real entre el campo y la distancia al plasma, que le da motivo. La evidencia publicada es mixta: gana en unos problemas y empata en otros con una red
@@ -164,7 +164,7 @@ minúsculo; en los siete que amplié, de menos del 1 % del tamaño de la secció
 **Conteo completo (2026-12-21).** Revisé después todos los ejemplos, no una muestra. En nuestro train de `variable_shape` hay 147,742: 21,050 degenerados, 19,553 con bobinas dentro del plasma (233 de ellos sanos) y 490 de 70 plasmas con punta (búsqueda afinada tras la revisión independiente). Detalle en
 `03c_datos_entrenamiento.pdf`.
 
-**Decisión (D-039):** se entrena solo con los ejemplos que pasan las tres comprobaciones: **126,434 de 11,704 plasmas** en `variable_shape` (41,825 de 4,900 en `fixed_shape`). **Pendiente:** 1,257 de ellos (345 en `fixed_shape`) tienen alguna bobina que forma un lazo al lado del plasma en vez de rodearlo (§4.4 del documento de datos). Es física válida, pero otra forma de solución; tú decides si se quitan. En la Fase 2, filtrar no cambió el resultado en objetivos sanos (−0.001 en S, con la ResMLP del
+**Decisiones (D-039, D-040):** se entrena solo con los ejemplos que pasan las tres comprobaciones (126,434 en `variable_shape`) y que además no tienen ninguna bobina que forme un lazo al lado del plasma en vez de rodearlo (bobinas «de silla», §4.4 del documento de datos): **125,125 de 11,620 plasmas** en `variable_shape` (41,464 de 4,859 en `fixed_shape`). Esas bobinas son física válida, pero otra forma de solución, y sus ejemplos tienen un error de campo tres veces mayor que el resto. En la Fase 2, filtrar no cambió el resultado en objetivos sanos (−0.001 en S, con la ResMLP del
 paper). El motivo es no enseñar mala física a la red, no esperar más nota.
 
 ### 3.5 Plasmas reales sin usar (aparcado)
