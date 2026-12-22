@@ -15,10 +15,10 @@ navegador abierto**. No es lo mismo que:
   navegador): no se usa, exige navegador.
 - `google-colab-cli` (CLI oficial, mismo servicio): alternativa si el endpoint dejara de servir.
 
-Papel en el proyecto: prototipos y entrenamientos cortos en la T4 gratuita. El cluster de la
-universidad sigue siendo el recurso principal (ver `CLAUDE.md`, sección Compute resources).
+Papel en el proyecto: prototipos y entrenamientos cortos en la T4 gratuita. El resto de recursos
+(este PC, Kaggle y las GPUs de la universidad) está en `docs/COMPUTE.md`.
 
-## 2. Qué está instalado (por PC, nada de esto viaja por git)
+## 2. Qué está instalado (solo en este PC, nada de esto viaja por git)
 
 | Pieza | Dónde | Notas |
 |---|---|---|
@@ -301,15 +301,14 @@ solo operaciones que no borran ni imprimen secretos):
 
 `delete`, `login`, `register`, `call` y `headers` deben seguir pidiendo confirmación.
 
-## 9. Configurar otro PC (p. ej. el Celeron)
+## 9. Configurarlo de nuevo (PC nuevo o reinstalado)
 
-Las credenciales y el registro son por máquina. En el otro PC: `git pull`; instalar gcloud (tarball
+Las credenciales y el registro son por máquina. Pasos: clonar el repo; instalar gcloud (tarball
 oficial de `dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-linux-x86_64.tar.gz`
 en `~/google-cloud-sdk`, `./install.sh --quiet --usage-reporting=false --path-update=false
 --command-completion=false`); luego `python3 scripts/colab/colab_mcp.py login --project
-coilgen-colab` y `python3 scripts/colab/colab_mcp.py register`. El helper no usa JAX, así que
-funciona en el Celeron (solo Python 3 estándar; no necesita AVX). Reiniciar Claude Code para cargar
-las herramientas.
+coilgen-colab` y `python3 scripts/colab/colab_mcp.py register`. El helper solo usa
+Python 3 estándar. Reiniciar Claude Code para cargar las herramientas.
 
 ## 10. Problemas conocidos y abiertos
 

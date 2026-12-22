@@ -1435,3 +1435,38 @@ Ninguna nueva en esta entrada. Miguel decidió después quitar también esas fil
 
 ### Modelo(s) de Claude usados
 - Opus 5.5 (sesión principal).
+
+---
+
+## Entrada 24 — 2026-12-22 — `CLAUDE.md` nuevo y más corto; documentos de benchmark y de cómputo
+
+**Sesión / Fase:** sesión 10 (PC Ryzen); mantenimiento, antes de empezar la Fase 5.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| `0a41599` | docs: journal entry 23 with the final hashes and the CI result (commit de la bitácora de la Entrada 23) |
+| (este) | docs: shorter CLAUDE.md; benchmark and compute references; single PC |
+
+### Qué se hizo
+- **`CLAUDE.md` reescrito** a petición de Miguel, con la estructura que aprobó: proyecto, reglas, reto, datos, hallazgos, comandos, trampas, convenciones y dónde buscar. Baja de 27 a 12 KB.
+- **`docs/BENCHMARK.md`** (nuevo): contrato ONNX, baselines, warm-start, leaderboard, módulos de upstream y limitaciones.
+- **`docs/COMPUTE.md`** (nuevo, previsto desde la Fase 0): este PC, Kaggle, Colab y universidad. Lo del cluster sigue pendiente de tener acceso.
+- ROADMAP (v2.6) y `COLAB.md` sin el PC Celeron; `COLAB.md` y `src/coilgen/export/onnx.py` ya no remiten a secciones del `CLAUDE.md` antiguo.
+- Las cifras se comprobaron con el paper, el código de upstream y nuestros `numbers_*.json`.
+
+### Hallazgos
+- El `CLAUDE.md` antiguo decía que la superficie se evalúa en 161 × 161 puntos. Eso vale solo para d_CP; el error de campo usa 81 × 161.
+- `03_literature_review.md` §5 conserva cifras anteriores a D-040 (6,971 filas de validación y la cuarta comprobación «pendiente»). Miguel decidió dejarlo así: para los datos manda `03c_datos_entrenamiento.md` (6,881).
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-041 | Se trabaja en un solo PC, el Ryzen. Sustituye a D-013 en lo de los dos PCs y su sincronización | Miguel ya no usa el Celeron | Mantener la información de los dos |
+| D-042 | `CLAUDE.md` lleva solo lo que importa en cada sesión; el detalle va en documentos por tema, el estado en el ROADMAP y la historia aquí. Máximo 10 hallazgos | Se carga entero en cada sesión y las reglas quedaban escondidas entre cifras | Pasarlo todo a la bitácora: es cronológica y cuesta buscar en ella |
+
+### Notas de traspaso
+- La fase activa sigue siendo la 5, etapa 0 (Entrada 23).
+
+### Modelo(s) de Claude usados
+- Opus 5.6 (sesión principal).

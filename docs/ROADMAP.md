@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 2.5 — 2026-12-22.
+> Documento vivo compartido entre Miguel y Claude. Versión 2.6 — 2026-12-22.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -167,7 +167,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 **Tareas**
 
 - [x] Entorno `uv` con Python 3.12; `uv.lock` commiteado; upstream como submódulo fijado en `external/coilstellaration` e instalado como dependencia editable. (`9cf503a`, `b397ce7`)
-- [x] Verificar que `import desc`, `import coilstellaration` y un cálculo de métricas sobre una fila funcionan en local: hecho en el **PC Ryzen** con `scripts/check_env.py` (el coilset de referencia reproduce sus objetivos con error relativo ~1e−15; S = 1). Tiempos y pico de memoria en BITACORA, Entrada 5. En el PC Celeron no es posible (sin AVX, D-008).
+- [x] Verificar que `import desc`, `import coilstellaration` y un cálculo de métricas sobre una fila funcionan en local: hecho en el **PC Ryzen** con `scripts/check_env.py` (el coilset de referencia reproduce sus objetivos con error relativo ~1e−15; S = 1). Tiempos y pico de memoria en BITACORA, Entrada 5.
 - ~~Repetir `scripts/check_env.py` en Colab y en el cluster (GPU) y anotar tiempos.~~ Pospuesta a la Fase 2 (D-017): en Fase 0 solo repetiría S = 1; su valor real es medir DESC en GPU y dejar listo Colab para entrenar.
 - [ ] **Acceso al cómputo del grupo de la universidad:** averiguar y documentar en `docs/COMPUTE.md` el modo de acceso (SLURM o SSH directo), GPUs disponibles, cuotas y normas de uso, almacenamiento (home/scratch), salida a internet desde los nodos y si se admiten contenedores (Apptainer/Docker). Confirmar con el responsable del grupo que este proyecto puede usar el recurso.
 - [ ] Replicar el entorno en el cluster (`uv sync` desde el lock, o imagen de contenedor a partir del Dockerfile de upstream si `uv` no es viable) y ejecutar allí `scripts/check_env.py` en GPU. (Requisitos de sistema ya conocidos: `cmake ninja-build libnetcdf-dev` y compilador C/C++ para `booz-xform`.)
@@ -194,7 +194,7 @@ Una "sesión" = 2–3 h de trabajo conjunto. Las fases 6 y 7 pueden intercambiar
 - Ejercicio a mano: campo en el eje de una espira circular por Biot–Savart, y comprobarlo numéricamente en un notebook propio.
 - Herramientas: `uv`, `git` con ramas, Conventional Commits.
 
-**Riesgos y mitigación.** JAX/DESC no corren en el PC Celeron (sin AVX, D-008) → ahí solo código, docs y EDA con pandas/pyarrow; JAX/DESC en el PC Ryzen (D-013) para pruebas pequeñas y en Colab/cluster para lo serio. La evaluación DESC en el PC Ryzen pide ~3.7 GB de RAM por instancia (de 5.7 GB): una instancia a la vez y nada más pesado abierto en paralelo. El acceso al cluster se retrasa o tiene restricciones (sin internet en nodos, sin `uv`) → Colab cubre las fases 0–2; preparar caché de HF y wheels en el nodo de login, o contenedor. Instalación de `constellaration`/`vmecpp` falla → no es necesaria para el benchmark si solo se usan fronteras ya calculadas; aislarla como extra opcional.
+**Riesgos y mitigación.** JAX/DESC en el PC Ryzen solo para pruebas pequeñas; lo serio, en Colab/cluster. La evaluación DESC en el PC Ryzen pide ~3.7 GB de RAM por instancia (de 5.7 GB): una instancia a la vez y nada más pesado abierto en paralelo. El acceso al cluster se retrasa o tiene restricciones (sin internet en nodos, sin `uv`) → Colab cubre las fases 0–2; preparar caché de HF y wheels en el nodo de login, o contenedor. Instalación de `constellaration`/`vmecpp` falla → no es necesaria para el benchmark si solo se usan fronteras ya calculadas; aislarla como extra opcional.
 
 **Modelos.** Sonnet para scaffolding, CI y docs. Haiku para búsquedas en el repo upstream. Miguel lee el paper él mismo; Claude (Opus) responde dudas, no resume en su lugar.
 
@@ -595,8 +595,7 @@ El hardware local **no** es el límite del proyecto. Hay tres niveles, cada uno 
 
 | Nivel | Recurso | Papel | No usar para |
 |---|---|---|---|
-| 1a | **PC Celeron** (2 CPU sin AVX, 3 GB RAM, sin GPU) | Desarrollo, docs, tests unitarios sin JAX, EDA ligero sobre `results` con pandas/pyarrow, sesiones con Claude Code | Cualquier cosa con JAX/DESC (jaxlib exige AVX), entrenamiento, evaluación |
-| 1b | **PC Ryzen** (4 núcleos/8 hilos con AVX2, 5.7 GB RAM, sin GPU) | Todo lo de 1a, más JAX/DESC a pequeña escala: tests de upstream, `check_env.py`, scoring de unas pocas instancias, smoke tests de entrenamiento, prototipos de `coilgen.physics` | Entrenamiento real, evaluación DESC de splits (≈10 s/instancia en caliente y ~3.7 GB de RAM: 1 instancia a la vez) |
+| 1 | **PC Ryzen** (4 núcleos/8 hilos con AVX2, 5.7 GB RAM, sin GPU) | Desarrollo, docs, EDA, sesiones con Claude Code y JAX/DESC a pequeña escala: tests de upstream, `check_env.py`, scoring de unas pocas instancias, smoke tests de entrenamiento, prototipos de `coilgen.physics` | Entrenamiento real, evaluación DESC de splits (≈10 s/instancia en caliente y ~3.7 GB de RAM: 1 instancia a la vez) |
 | 2 | **Google Colab** (GPU) | Experimentos interactivos y prototipos: probar una pérdida, depurar en GPU, notebooks de paridad, primeras curvas | Barridos, trabajos largos o que deban sobrevivir a una desconexión |
 | 3 | **GPUs del grupo de investigación de la universidad** | **Recurso principal:** entrenamientos serios, barridos de hiperparámetros, multi-seed, evaluaciones DESC de splits completos, refinamiento a gran escala | — |
 | Opcional | Cloud de pago (vast.ai, RunPod, Lambda, Modal) | Solo como respaldo si el cluster no está disponible o hay un pico puntual | Uso por defecto |
@@ -752,7 +751,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 4. Los objetivos numéricos de L3/L4 se basan en el leaderboard del 2026-11-11/12.
 5. JAX + Flax NNX como framework (coherencia con upstream y DESC).
 6. Miguel dispone de GPUs en Colab y en el cluster de su grupo de investigación; el modo de acceso al cluster (SLURM/SSH, contenedores, red) está por documentar en la Fase 0.
-7. Miguel trabaja desde dos PCs sincronizados por GitHub (D-013): Celeron sin AVX y Ryzen con AVX (JAX/DESC a pequeña escala).
+7. Miguel trabaja desde un solo PC, el Ryzen (D-041): JAX/DESC a pequeña escala. Detalles en `docs/COMPUTE.md`.
 
 **Preguntas para Miguel**
 
@@ -806,3 +805,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-19 | 2.3 | Tras leer el informe, Miguel no aprueba D-035. Fase 5 rehecha como comparación de arquitecturas, solo con datos oficiales y sin mezclas (D-036); normas de datos (D-037); catálogo de 17 redes con diagramas; FNO en dos versiones; auditoría física de los datos oficiales | Claude (Opus) + Miguel |
 | 2026-12-21 | 2.4 | La Fase 5 se entrena con `variable_shape` desde el principio (D-038; el control, también solo con `fixed_shape`) y solo con ejemplos físicamente correctos (D-039); catálogo versión 2 para número variable de bobinas; documento de datos de entrenamiento | Claude (Opus) + Miguel |
 | 2026-12-22 | 2.5 | Revisión independiente corregida; también se quitan los ejemplos con bobinas que no rodean el plasma (D-040); **Fase 3 cerrada (M3 cumplido)**; fase activa: Fase 5 | Claude (Opus) + Miguel |
+| 2026-12-22 | 2.6 | Un solo PC (D-041): se quita el segundo de la Fase 0, §6.1 y §9. Referencias nuevas: `docs/BENCHMARK.md` y `docs/COMPUTE.md` (D-042). El plan no cambia | Claude (Opus) + Miguel |

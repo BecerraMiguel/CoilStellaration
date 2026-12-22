@@ -1,9 +1,9 @@
 """Export a :class:`~coilgen.models.predictor.Predictor` to an ONNX graph for the leaderboard.
 
-The graph covers everything the submission contract asks of a model (see ``CLAUDE.md`` and upstream
-``leaderboard/scripts/export_coilstellaration_onnx.py``, which this module follows): the input
-features and the output decoding are part of the graph, so the unscaled boundary and requirements
-go in and physical coil coefficients and currents come out.
+The graph covers everything the submission contract asks of a model (see ``docs/BENCHMARK.md`` and
+upstream ``leaderboard/scripts/export_coilstellaration_onnx.py``, which this module follows): the
+input features and the output decoding are part of the graph, so the unscaled boundary and
+requirements go in and physical coil coefficients and currents come out.
 
 - inputs: ``boundary_r_cos``, ``boundary_z_sin`` float32 ``[5, 9]``, ``requirement_metrics``
   float32 ``[4]``, ``n_field_periods`` and ``n_coils_per_half_period`` int64 scalars;
