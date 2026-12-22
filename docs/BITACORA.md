@@ -1397,15 +1397,16 @@ Ninguna nueva en esta entrada. Miguel decidió después quitar también esas fil
 ### Commits
 | Hash | Descripción |
 |---|---|
-| (este) | feat: drop reference coils that do not encircle the plasma (D-040) and close phase 3 |
-| (fusión) | Merge branch 'feat/fase3': phase 3 (literature, diagnostics, architecture catalogue, training data) |
+| `c438b06` | feat: drop reference coils that do not encircle the plasma (D-040) and close phase 3 |
+| `91585fc` | Merge branch 'feat/fase3': phase 3 (literature, diagnostics, architecture catalogue, training data) — CI de GitHub en verde |
+| (este) | docs: journal entry 23 with the final hashes and the CI result |
 
 ### Qué se hizo
 - **Decisión de Miguel (D-040):** también se quitan las filas con alguna bobina de referencia que no rodea el plasma, y las de los 8 plasmas donde no se pudo comprobar. Pidió una explicación más detallada de qué es una bobina «de silla» y que quede en el documento de datos.
 - `count_training_data.py`: `coil_windings` (vueltas de cada bobina alrededor de una curva interior del plasma) y la máscara final de entrenamiento (`training_rows`), que pasa las cuatro comprobaciones. Conteo completo repetido.
 - `saddle_coil_figure.py` (nuevo): mide estas bobinas y dibuja dos ejemplos reales (`figures/fase3/datos_bobina_silla.png`, `numbers_saddle_coils.json`). La búsqueda de puntas, lenta, se hace solo en los plasmas candidatos.
 - `03c` §4.4 reescrita: qué es una bobina modular y una de silla, cómo se mide, los dos tipos, por qué no es física incorrecta y por qué se quitan. Cifras actualizadas en `03c`, el informe, el catálogo v2, la revisión de literatura, el ROADMAP (v2.5) y `CLAUDE.md`.
-- **Cierre de la Fase 3 (M3)**, con la autorización de Miguel: fusión de `feat/fase3` en `main` (`--no-ff`) y CI. Sin etiqueta de versión: el ROADMAP no prevé una para M3.
+- **Cierre de la Fase 3 (M3)**, con la autorización de Miguel: fusión de `feat/fase3` en `main` (`--no-ff`, `91585fc`); CI de GitHub en verde. Tests locales: 159 pasan, 1 omitido. Sin etiqueta de versión: el ROADMAP no prevé una para M3.
 
 ### Hallazgos
 | Entre las filas que pasan las otras tres comprobaciones (`variable_shape`) | Filas | Longitud frente a las otras bobinas | Error de campo (mediana) |
