@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 2.6 — 2026-12-22.
+> Documento vivo compartido entre Miguel y Claude. Versión 2.7 — 2026-12-22.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -107,6 +107,8 @@ Ordenadas por relación valor/riesgo. Cada una tiene un experimento barato que l
 **Actualización tras la Fase 3 (v2.3, D-036; sustituye a la propuesta D-035, que Miguel no aprobó):** la Fase 5 es una **comparación de arquitecturas**, solo con datos oficiales y sin fronteras mezcladas. A4 se aparca en lo que añade plasmas; A5 entra en la comparación con
 tres redes (varias cabezas, *flow matching* y un paso con física). A3 sigue descartada para las bobinas, pero se propone unificar el sentido de θ de la entrada. Se añaden las dos ideas de Miguel: **FNO** (una versión pura y otra con Biot–Savart, en tabla aparte) y **módulos por
 requisito, todos activos**. Catálogo: `docs/reports/03b_catalogo_arquitecturas_v2.pdf`. Detalle: `docs/reports/03_literature_review.md` §3–5.
+
+**LÁMINA (v2.7, D-043):** arquitectura propia que junta esas dos ideas. La red predice una lámina de corriente continua, cuatro módulos la corrigen, cada uno con un operador de Fourier distinto, y se corta en N_C bobinas. **LÁMINA-P** (pura) entra en la Fase 5; **LÁMINA-F** (con una evaluación de Biot–Savart) espera a las híbridas. Diseño, argumentos y piloto: `docs/reports/03d_arquitectura_lamina.pdf`.
 
 **Datos de la Fase 5 (Miguel, 2026-12-21):** la comparación se entrena con **`variable_shape`** (D-038), no con `fixed_shape` primero, para no gastar el doble de cómputo. Solo el control se entrena también con `fixed_shape`. Y solo con ejemplos **físicamente correctos** (D-039): sin degenerados, sin bobinas dentro del plasma y sin plasmas con punta, y (D-040, 2026-12-22) sin bobinas de referencia que no rodean el plasma («de silla»): **125,125 de 147,742**. Detalle: `docs/reports/03c_datos_entrenamiento.md`.
 
@@ -381,7 +383,7 @@ quedan para él; guía de lectura en `docs/literature/L1_bobinas/_sintesis.md` �
 - [ ] **Etapa 0. Preparación** (~3–4 unidades de ~75 min de T4): filtro de datos físicamente correctos (D-039), sin mezclas (`fresh: 0`), θ unificado (aprobado el 2026-12-20), batches de una sola celda (N_FP, N_C) y salida de 8 ranuras con máscara en el entrenamiento, la evaluación y el ONNX, con sus tests; interfaz común; prueba de 64 filas y tiempos.
 - [ ] **Etapa 1. El control de dos maneras** (~6.5–7): ResMLP con máscara, 3 seeds con `variable_shape` y 3 solo con `fixed_shape`, mismos pasos. Se comparan en la celda 3,5 (aportación de las otras celdas **a igual cómputo**); la de `fixed_shape` no se evalúa fuera de su celda.
 - [ ] **Etapa 2. Ajuste** (~4–5): dos tasas de aprendizaje por red, 20,000 pasos.
-- [ ] **Etapa 3. Primera ronda** (20–27), en `variable_shape`: con 1 seed, ResMLP profunda y por bobina (1), **FNO pura** (2) y su control sin ondas, **módulos** (4), transformer (5), varias respuestas (6), *flow matching* (7) y un paso con física (8). En tabla aparte, **FNO con
+- [ ] **Etapa 3. Primera ronda** (20–27), en `variable_shape`: con 1 seed, ResMLP profunda y por bobina (1), **FNO pura** (2) y su control sin ondas, **módulos** (4), transformer (5), varias respuestas (6), *flow matching* (7), un paso con física (8) y **LÁMINA-P** (D-043; 5–7 unidades más, sin contar en las 20–27). En tabla aparte, **FNO con
   Biot–Savart** (3) y su control sin F-FNO.
 - [ ] **Etapa 4. Final** (11–18): las tres mejores puras, con 3 seeds nuevas cada una (la de la criba no cuenta); más el control de los módulos si llegan.
 - [ ] **Etapa 5. Confirmación:** lista fijada antes, un único uso contado de `test`, DESC y control físico de las salidas.
@@ -460,6 +462,7 @@ quedan para él; guía de lectura en `docs/literature/L1_bobinas/_sintesis.md` �
 - [ ] Revisar la respuesta de los organizadores sobre reglas y ajustar el alcance (envío vs. estudio offline).
 - [ ] Refinamiento offline en JAX desde la salida del Track A: Gauss–Newton / Levenberg–Marquardt sobre los residuos del score. Curva S̄ y strict vs. nº de pasos, por estrato y por punto de partida (modelo, vecino más próximo, REGCOIL, círculos).
 - [ ] Comparar con el estudio de warm-start del paper usando DESC (`--desc-maxiters`) en un subconjunto del estrato tight.
+- [ ] *(añadido el 2026-12-22, D-043)* **LÁMINA-F:** gemela híbrida de LÁMINA-P, con una sola evaluación de Biot–Savart y sin bucles ni optimizador. Entrenarla con el protocolo de la Fase 5 y compararla con P: la diferencia es lo que vale ver la física una vez.
 - [ ] Retrieval: índice de coilsets de train (fp16), métrica de similitud aprendida o diseñada; ¿ayuda como inicio frente al modelo?
 - [ ] **Refinamiento unrolled aprendido:** K pasos fijos con amortiguamiento y precondicionador aprendidos, entrenado extremo a extremo; objetivo: misma calidad con muchos menos pasos que un LM genérico.
 - [ ] Implementación en ONNX: Biot–Savart, métricas y jacobianos con `onnxscript`/`Loop`; test de equivalencia con la versión JAX; tamaño ≤ 50 MiB; tiempo por instancia en una CPU.
@@ -781,7 +784,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - **Al cerrar una fase:** se comprueba la Definition of Done punto por punto, se escribe el informe de fase, Miguel hace su test de Feynman, y se revisan las fases siguientes a la luz de lo aprendido.
 - **Cambios de plan:** cualquier cambio de alcance, orden u objetivos se anota en el registro de cambios de abajo con fecha y motivo, y la decisión razonada va a la BITACORA. No se borran tareas: se marcan como `~~descartada~~` con el motivo.
 - **Hipótesis:** cuando un "(a verificar)" se confirma o se refuta, se actualiza el texto y se enlaza la evidencia.
-- **Fase activa actual:** **Fase 5**, comparación de arquitecturas, empezando por la etapa 0 (filtro de datos D-039/D-040, unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX); después, el control de dos maneras en Kaggle. Lo que queda de la Fase 4 (recortada, D-028) puede ir en paralelo. Fase 3 cerrada el 2026-12-22 (BITACORA, Entrada 23; M3), con los papers ancla y el test de Feynman de Miguel diferidos; Fase 2 cerrada el 2026-12-18 (`v0.2.0`). Para arrancar la Fase 5: `docs/reports/03_fase3_informe.pdf`, `docs/reports/03b_catalogo_arquitecturas_v2.pdf`, `docs/reports/03c_datos_entrenamiento.pdf`, `docs/reports/03_literature_review.md` §5 y BITACORA Entradas 21–23.
+- **Fase activa actual:** **Fase 5**, comparación de arquitecturas, empezando por la etapa 0 (filtro de datos D-039/D-040, unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX); después, el control de dos maneras en Kaggle. Lo que queda de la Fase 4 (recortada, D-028) puede ir en paralelo. Fase 3 cerrada el 2026-12-22 (BITACORA, Entrada 23; M3), con los papers ancla y el test de Feynman de Miguel diferidos; Fase 2 cerrada el 2026-12-18 (`v0.2.0`). Para arrancar la Fase 5: `docs/reports/03_fase3_informe.pdf`, `docs/reports/03b_catalogo_arquitecturas_v2.pdf`, `docs/reports/03c_datos_entrenamiento.pdf`, `docs/reports/03_literature_review.md` §5, `docs/reports/03d_arquitectura_lamina.pdf` y BITACORA Entradas 21–25.
 
 ---
 
@@ -806,3 +809,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-21 | 2.4 | La Fase 5 se entrena con `variable_shape` desde el principio (D-038; el control, también solo con `fixed_shape`) y solo con ejemplos físicamente correctos (D-039); catálogo versión 2 para número variable de bobinas; documento de datos de entrenamiento | Claude (Opus) + Miguel |
 | 2026-12-22 | 2.5 | Revisión independiente corregida; también se quitan los ejemplos con bobinas que no rodean el plasma (D-040); **Fase 3 cerrada (M3 cumplido)**; fase activa: Fase 5 | Claude (Opus) + Miguel |
 | 2026-12-22 | 2.6 | Un solo PC (D-041): se quita el segundo de la Fase 0, §6.1 y §9. Referencias nuevas: `docs/BENCHMARK.md` y `docs/COMPUTE.md` (D-042). El plan no cambia | Claude (Opus) + Miguel |
+| 2026-12-22 | 2.7 | Arquitectura nueva que junta FNO y módulos especializados (LÁMINA). La versión pura, LÁMINA-P, entra en la primera ronda de la Fase 5; la híbrida, LÁMINA-F, pasa a la Fase 7 (D-043) | Claude (Opus) + Miguel |

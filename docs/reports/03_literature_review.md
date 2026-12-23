@@ -183,6 +183,9 @@ Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestr
 | Ficha 7 | 1 | 0.4–0.6 |
 | Ficha 8 | 1 | 1.4–1.8 |
 | Ficha 3 y su control sin F-FNO (tabla aparte) | 1 + 1 | 5–7 |
+| **LÁMINA-P** (añadida el 2026-12-22, D-043; `03d_arquitectura_lamina.md`) | 1 | 5–7 |
+
+LÁMINA-P no está en los totales de este apartado. Suma unas 7–10 unidades: 5–7 aquí y 2–3 en la etapa 2 (estimado con el coste por paso del piloto). El total pasa a **51–71 unidades, 64–89 h de T4**. Si llega a la final, sus tres seeds cuestan 15–21. Faltan por decidir sus controles (`03d`, §7).
 
 **Etapa 4. Final (11–18 unidades).** Tres seeds **nuevas** para cada una de las tres mejores puras, ordenadas por S y mediana de ε/objetivo; la seed de la criba no entra en la comparación decisiva (evita el sesgo de elegir por suerte justo en el umbral). Si están los módulos, se añade su control.
 

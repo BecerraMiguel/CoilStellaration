@@ -1,0 +1,217 @@
+{
+ "lamina_pure": {
+  "parameters": 7367385,
+  "multiplications_per_instance": 195853725,
+  "parameters_by_block": {
+   "global": 73664,
+   "trunk": 5001715,
+   "skin": 72675,
+   "sheet": 34606,
+   "sense": 1139484,
+   "modules": 2256,
+   "field": 740434,
+   "spacing": 110209,
+   "bend": 110209,
+   "height": 68689,
+   "arbiter": 13444
+  },
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "global",
+    [
+     192
+    ]
+   ],
+   [
+    "maps",
+    [
+     32,
+     32,
+     10
+    ]
+   ],
+   [
+    "trunk",
+    [
+     32,
+     32,
+     90
+    ]
+   ],
+   [
+    "sheet",
+    [
+     128,
+     3
+    ]
+   ],
+   [
+    "errors",
+    [
+     32,
+     32,
+     6
+    ]
+   ],
+   [
+    "proposal_field",
+    [
+     32,
+     32,
+     3
+    ]
+   ],
+   [
+    "proposal_spacing",
+    [
+     32,
+     32,
+     3
+    ]
+   ],
+   [
+    "proposal_bend",
+    [
+     32,
+     32,
+     3
+    ]
+   ],
+   [
+    "proposal_height",
+    [
+     32,
+     32,
+     3
+    ]
+   ],
+   [
+    "arbiter",
+    [
+     128,
+     4
+    ]
+   ],
+   [
+    "change",
+    [
+     128,
+     3
+    ]
+   ]
+  ]
+ },
+ "lamina_physics": {
+  "parameters": 7388236,
+  "multiplications_per_instance": 198303450,
+  "parameters_by_block": {
+   "global": 73664,
+   "trunk": 6147390,
+   "skin": 83250,
+   "sheet": 38451,
+   "modules": 2496,
+   "field": 740434,
+   "spacing": 110209,
+   "bend": 110209,
+   "height": 68689,
+   "arbiter": 13444
+  },
+  "stages": [
+   [
+    "input",
+    [
+     94
+    ]
+   ],
+   [
+    "global",
+    [
+     192
+    ]
+   ],
+   [
+    "maps",
+    [
+     32,
+     32,
+     10
+    ]
+   ],
+   [
+    "trunk",
+    [
+     32,
+     32,
+     100
+    ]
+   ],
+   [
+    "sheet",
+    [
+     128,
+     3
+    ]
+   ],
+   [
+    "errors",
+    [
+     32,
+     32,
+     6
+    ]
+   ],
+   [
+    "proposal_field",
+    [
+     32,
+     32,
+     3
+    ]
+   ],
+   [
+    "proposal_spacing",
+    [
+     32,
+     32,
+     3
+    ]
+   ],
+   [
+    "proposal_bend",
+    [
+     32,
+     32,
+     3
+    ]
+   ],
+   [
+    "proposal_height",
+    [
+     32,
+     32,
+     3
+    ]
+   ],
+   [
+    "arbiter",
+    [
+     128,
+     4
+    ]
+   ],
+   [
+    "change",
+    [
+     128,
+     3
+    ]
+   ]
+  ]
+ }
+}

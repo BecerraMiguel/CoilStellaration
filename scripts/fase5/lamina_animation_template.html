@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LÁMINA en movimiento</title>
+<meta name="claude:search" content="Animación 3D interactiva de dos redes neuronales gemelas que diseñan bobinas de stellarator: una pura y otra que ve la física. El plasma, la lámina de corriente y las bobinas se mueven a la vez en dos vistas mientras la información recorre nueve pasos. Se puede pausar, girar, cambiar de máquina y leer la lámina con 4 a 8 bobinas. Fondo verde cobre, bobinas de cobre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#0c2a2c;--deep:#08201f;--panel:#12383a;--line:#2b5a59;--ink:#eef6f2;--soft:#a9c6bf;--p:#86e3c8;--f:#f0955a;--hot:#ff5f62;--cold:#62b0ff}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 Archivo,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(24px,2.5vw,32px);line-height:1.08;font-weight:750;font-stretch:112%;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:clamp(21px,2.4vw,28px);line-height:1.15;margin:0;font-weight:700}
+p{margin:0}
+.wrap{padding-inline:max(16px,calc(50vw - 640px))}
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:12px 44px;padding-block:18px 14px}
+header p{max-width:62ch;color:var(--soft);margin-top:8px}
+.now{min-height:128px}.now p{color:var(--ink)}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line)}
+.view{background:var(--deep)}.stage{position:relative}
+.view canvas.gl{display:block;width:100%;height:clamp(250px,36vw,440px);touch-action:pan-y;cursor:grab}
+.name{position:absolute;left:14px;top:12px;right:14px;display:flex;justify-content:space-between;gap:10px;align-items:start;pointer-events:none}
+.name b{display:block;font-size:20px;line-height:1.1}
+.name span{font-size:14px;color:var(--soft)}
+.P b{color:var(--p)}.F b{color:var(--f)}
+.read{text-align:right;font-variant-numeric:tabular-nums}
+.read strong{display:block;font-size:22px;line-height:1.1}
+.tag{position:absolute;left:14px;bottom:10px;right:14px;font-size:14px;color:var(--ink);text-shadow:0 1px 3px #000a;pointer-events:none}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 12px 14px;background:var(--ground);min-height:148px}
+.tiles figure{margin:0}
+.tiles canvas{width:100%;aspect-ratio:1.6;display:block;background:var(--deep);border-radius:4px}
+.tiles figcaption{font-size:13px;line-height:1.25;margin-top:5px;color:var(--soft)}
+.tiles figcaption b{color:var(--ink);font-weight:600;display:block}
+.railbox{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) var(--deep);background:var(--deep)}
+.rail{position:relative;display:grid;grid-template-columns:repeat(9,minmax(112px,1fr));gap:10px;padding-block:18px 14px;min-width:1090px}
+.rail i{position:absolute;left:0;right:0;height:3px;border-radius:2px;opacity:.55}
+.rail i.p{top:39px;background:var(--p)}.rail i.f{top:92px;background:var(--f)}
+.rail button{position:relative;z-index:1;height:100px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 14px/1.15 inherit;font-family:inherit;padding:6px;cursor:pointer}
+.rail button.on{border-color:var(--ink);background:#1d5150}
+.rail button.split{padding:0;border:0;background:none;display:grid;grid-template-rows:1fr 1fr;gap:6px}
+.rail .split span{display:grid;place-items:center;border-radius:8px;border:1.5px solid;background:var(--panel)}
+.rail .split span:first-child{border-color:var(--p);color:var(--p)}.rail .split span:last-child{border-color:var(--f);color:var(--f)}
+.rail button.split.on span{background:#1d5150}
+.packet{position:absolute;z-index:2;transform:translate(-50%,-50%);font-size:13px;font-weight:700;color:#08201f;border-radius:99px;padding:2px 9px;white-space:nowrap;pointer-events:none}
+.packet.p{top:40px;background:var(--p)}.packet.f{top:93px;background:var(--f)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding-block:14px}
+.controls label,.controls fieldset{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);border:0;margin:0;padding:0}
+.controls legend{float:left;padding:0 8px 0 0}
+.controls button,.controls select{font:600 16px/1 inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+#play{background:var(--ink);color:var(--deep);border-color:var(--ink);min-width:104px}
+.controls fieldset button{min-width:44px;padding:0 10px}
+.controls button[aria-pressed=true]{background:#1d5150;border-color:var(--ink)}
+input[type=range]{accent-color:var(--ink);width:100%;height:44px;margin:0}
+.scrub{flex:1 1 260px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.why{display:grid;grid-template-columns:150px minmax(0,72ch);gap:6px 20px;border-top:1.5px solid var(--line);padding-block:18px 30px;min-height:112px}
+.why h3{margin:0;font-size:17px}
+.note{background:var(--deep);color:var(--soft);font-size:15px;padding-block:22px 34px}
+.note p{max-width:88ch}.note p+p{margin-top:8px}
+.key{display:inline-block;width:70px;height:11px;border-radius:3px;vertical-align:-1px;background:linear-gradient(90deg,var(--cold),#efe6dc 38%,#efe6dc 62%,var(--hot))}
+@media(max-width:760px){.views{grid-template-columns:minmax(0,1fr)}.view canvas.gl{height:62vw}header,.why{grid-template-columns:minmax(0,1fr)}.now{min-height:190px}.tiles{min-height:0}.tiles{gap:6px;padding-inline:10px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div><h1>Dos redes dibujan una lámina de corriente y la cortan en bobinas</h1>
+  <p>Son idénticas salvo en un punto: una <b style="color:var(--p)">adivina</b> dónde falla su primer diseño y la otra lo <b style="color:var(--f)">calcula</b> con Biot–Savart, una sola vez.</p></div>
+  <div class="now"><h2 id="title"></h2><p id="what"></p></div>
+</header>
+<main>
+<div class="railbox"><div class="rail wrap" id="rail"></div></div>
+<div class="views" id="views"></div>
+<div class="wrap">
+  <div class="controls">
+    <button id="play" type="button">Pausar</button>
+    <label class="scrub"><span hidden>Momento</span><input id="scrub" type="range" min="0" max="9" step="0.001" value="0" aria-label="Momento de la animación"></label>
+    <fieldset id="machines"><legend>Máquina</legend></fieldset>
+    <fieldset id="cuts"><legend>Cortes de la lámina</legend></fieldset>
+    <label>Velocidad <select id="speed"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option></select></label>
+  </div>
+  <section class="why"><h3>Por qué así</h3><p id="why"></p></section>
+</div>
+</main>
+<footer class="note"><div class="wrap">
+  <p id="origin"></p>
+  <p>Color del plasma: <span class="key"></span> campo que atraviesa la superficie (B·n), en unidades del límite pedido. Pálido es que cumple; rojo o azul intenso, que se pasa. Los movimientos de los módulos están exagerados para que se vean. Arrastra para girar las dos vistas; barra espaciadora para pausar y flechas para cambiar de paso.</p>
+</div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id), TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => (x = clamp(x), x * x * (3 - 2 * x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const NETS = ["P", "F"], TINT = {P: [0.525, 0.89, 0.784], F: [0.941, 0.584, 0.353]};
+
+// ---- data ------------------------------------------------------------------------------------
+function unpack(o) { // {s: scale, d: base64 int8|int16, w: bytes}
+  const raw = atob(o.d), n = raw.length / o.w, out = new Float32Array(n);
+  const view = new DataView(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i++) view.setUint8(i, raw.charCodeAt(i));
+  for (let i = 0; i < n; i++) out[i] = (o.w === 2 ? view.getInt16(2 * i, true) : view.getInt8(i)) * o.s;
+  return out;
+}
+const M = DATA.modes.map(x => x[0]), N = DATA.modes.map(x => x[1]), NM = M.length;
+for (const e of DATA.examples) {
+  e.r = unpack(e.r_cos); e.z = unpack(e.z_sin); e.map = unpack(e.maps);
+  for (const k of NETS) { const n = e[k]; for (const q of ["base", "first", "parts", "trunk", "believed", "errors", "before", "after", "waves"]) n[q] = unpack(n[q]);
+    n.last = n.first.slice(); for (let j = 0; j < 4; j++) for (let i = 0; i < NM * 3; i++) n.last[i] += n.parts[j * NM * 3 + i];
+  }
+}
+
+// ---- steps -----------------------------------------------------------------------------------
+const STEPS = [
+  {name: "Entrada", size: ["94 números", "94 números"], title: "Entran 94 números",
+   what: "81 coeficientes de Fourier dibujan el plasma, onda a onda. Otros 4 son los límites pedidos y 9 dicen qué máquina es: cuántos periodos y cuántas bobinas.",
+   why: "El plasma ya viene escrito en ondas de θ y ζ. Una red que también piensa en ondas no tiene que traducirlo."},
+  {name: "Lámina base", size: ["32×32×10", "32×32×10"], title: "El plasma se infla hasta la primera lámina",
+   what: "Sin ningún peso: la superficie del plasma se aleja dos veces la distancia mínima pedida. También se calculan los mapas de su forma (posición, normal, área).",
+   why: "Así las bobinas rodean el plasma desde el principio. Esta base está más cerca de las bobinas de referencia que un círculo o que la bobina media: {base} radios menores, frente a {circle} y {mean}."},
+  {name: "Tronco FNO", size: ["32×32×90", "32×32×100"], title: "El tronco mezcla ondas, no puntos",
+   what: "Cuatro capas espectrales. Cada una separa el mapa en 145 ondas, multiplica cada onda por su matriz y la ajusta según su longitud física. Los colores son canales reales del tronco.",
+   why: "Cada onda de la lámina depende casi solo de la misma onda del plasma y sus vecinas: con el 20 % de las conexiones se conserva el 93–94 % de lo que un modelo lineal puede predecir."},
+  {name: "Primera lámina", size: ["128×3", "128×3"], title: "Sale una lámina, no una lista de bobinas",
+   what: "La red deforma la base: 128 ondas y tres direcciones. Las bobinas son cortes a distancias iguales. Prueba a cambiar los cortes: la lámina es la misma.",
+   why: "Cualquier juego de hasta 8 bobinas se puede escribir así sin perder nada. Y las bobinas de una máquina ya anticipan las de otra con distinto número (R² 0.83, con un techo de 0.86)."},
+  {name: ["Lo adivina", "Lo calcula"], size: ["32×32×6", "32×32×6"], title: "El sensor: ¿dónde falla este primer diseño?",
+   what: "La única diferencia. A la izquierda, dos capas espectrales imaginan los mapas de error sin calcular ningún campo. A la derecha, Biot–Savart suma el campo de cada trozo de bobina en cada punto del plasma. Una vez, sin bucle.",
+   why: "Todo lo demás es igual, así que la distancia entre las dos notas mide cuánto vale ver la física al usar la red."},
+  {name: "4 módulos", size: ["4 × (32×32×3)", "4 × (32×32×3)"], title: "Cuatro especialistas proponen a la vez",
+   what: "", why: ""},
+  {name: "Árbitro", size: ["128×4 pesos", "128×4 pesos"], title: "El árbitro reparte las ondas",
+   what: "Para cada onda decide cuánto escucha a cada módulo y suma las cuatro propuestas. Cada cuadro muestra las ondas de un módulo: a lo largo de la bobina (vertical) y de bobina a bobina (horizontal).",
+   why: "Es la forma de un paso de Gauss–Newton amortiguado. Corregir solo el campo rompe la geometría; pesar los cuatro requisitos a la vez sube la nota de 0.62 a 0.76 en nuestra prueba con física exacta."},
+  {name: "Lámina final", size: ["128×3", "128×3"], title: "La lámina se corrige una sola vez",
+   what: "Se suma la corrección y la lámina se coloca en su sitio. No hay segunda vuelta ni optimizador.",
+   why: "Una sola pasada mantiene el tiempo fijo y deja la comparación limpia. La red debe acertar, no buscar."},
+  {name: "Bobinas", size: ["N_C × 46", "N_C × 46"], title: "Se leen las bobinas y se comprueba el resultado",
+   what: "Cada corte son 45 coeficientes y una corriente, exactos en el formato del benchmark. El color del plasma es ahora la comprobación exacta, que ya no forma parte de la red.",
+   why: "Con 4 bobinas o con 8 se usan los mismos pesos: no hay ranuras vacías ni máscaras."},
+];
+const MODULES = [
+  {name: "Campo", how: "ondas en las dos direcciones", what: "El módulo de campo lee el mapa de B·n. Trabaja con ondas en las dos direcciones y es el único que toca las corrientes.", why: "Cada bobina afecta a todo el plasma y lo fino se atenúa con la distancia: es un filtro global de ondas, justo lo que hace una FNO."},
+  {name: "Separación", how: "ondas de bobina a bobina", what: "El módulo de separación lee la distancia entre bobinas. Sus ondas van de bobina a bobina y solo puede deslizarlas alrededor de la máquina.", why: "En esta distancia mandan las bobinas vecinas: la respuesta medida depende sobre todo de la onda k_s."},
+  {name: "Curvatura", how: "ondas a lo largo de la bobina", what: "El módulo de curvatura lee dónde se dobla demasiado cada bobina. Sus ondas recorren la propia bobina.", why: "La curvatura no sabe nada de las demás bobinas: solo depende de la onda k_t."},
+  {name: "Holgura", how: "punto a punto, según la normal", what: "El módulo de holgura lee la distancia al plasma y solo empuja hacia fuera o hacia dentro, punto a punto.", why: "Acercar un punto al plasma cambia la distancia de ese punto y de ninguno más: aquí no hacen falta ondas. En este piloto acaba haciendo más trabajo del previsto: está pendiente de arreglar."},
+];
+const LENGTH = [5, 5, 6.5, 6, 8, 12, 6, 5, 7];
+for (const s of STEPS) s.why = s.why.replace("{base}", DATA.base.offset).replace("{circle}", DATA.base.circle).replace("{mean}", DATA.base.mean);
+
+// ---- page pieces -----------------------------------------------------------------------------
+$("views").innerHTML = NETS.map(k => `<section class="view ${k}"><div class="stage"><canvas class="gl" id="gl${k}" aria-label="Vista 3D de LÁMINA-${k}"></canvas>
+  <div class="name"><div><b>LÁMINA-${k}</b><span>${k === "P" ? "pura: no calcula física" : "híbrida: ve la física una vez"}</span></div><div class="read" id="read${k}"></div></div>
+  <div class="tag" id="tag${k}"></div></div>
+  <div class="tiles" id="tiles${k}">${[0, 1, 2, 3].map(() => `<figure><canvas width="96" height="72"></canvas><figcaption></figcaption></figure>`).join("")}</div></section>`).join("");
+$("rail").innerHTML = `<i class="p"></i><i class="f"></i>` + STEPS.map((s, i) => Array.isArray(s.name)
+  ? `<button type="button" class="split" data-i="${i}"><span>${s.name[0]}</span><span>${s.name[1]}</span></button>`
+  : `<button type="button" data-i="${i}">${s.name}</button>`).join("") + `<b class="packet p"></b><b class="packet f"></b>`;
+$("machines").insertAdjacentHTML("beforeend", DATA.examples.map((e, i) => `<button type="button" data-i="${i}">${e.nc} bobinas, ${e.nfp} periodos</button>`).join(""));
+$("cuts").insertAdjacentHTML("beforeend", [4, 5, 6, 7, 8].map(n => `<button type="button" data-n="${n}">${n}</button>`).join(""));
+$("origin").textContent = DATA.origin;
+
+// ---- 3D --------------------------------------------------------------------------------------
+const TH = 32, ZE = 48, ST = 40, SS = 32, CT = 72, CR = 6;
+const grid = (nt, ns) => { const c = new Float32Array(nt * ns * NM), s = new Float32Array(nt * ns * NM);
+  for (let i = 0, q = 0; i < nt; i++) for (let j = 0; j < ns; j++) for (let k = 0; k < NM; k++, q++) { const a = M[k] * i / nt * TAU - N[k] * j / ns * TAU; c[q] = Math.cos(a); s[q] = Math.sin(a); }
+  return {c, s}; };
+const SHEET = grid(ST, SS);
+function local(coef, c, s, at) { let u = 0, v = 0, w = 0, q = at * NM; for (let k = 0; k < NM; k++, q++) { u += coef[3 * k] * c[q]; v += coef[3 * k + 1] * s[q]; w += coef[3 * k + 2] * s[q]; } return [u, v, w]; }
+const place = (p, phi) => { const c = Math.cos(phi), s = Math.sin(phi); return [p[0] * c - p[1] * s, p[2], -(p[0] * s + p[1] * c)]; };
+const paint = (v, out, i) => { // v in units of the limit; pale while it is met
+  const t = clamp((Math.abs(v) - 0.35) / 1.65), a = v > 0 ? [1, 0.22, 0.25] : [0.2, 0.55, 1]; for (let k = 0; k < 3; k++) out[i + k] = lerp([0.95, 0.89, 0.83][k], a[k], t); };
+
+class View {
+  constructor(key) {
+    this.key = key; this.canvas = $("gl" + key);
+    this.gl = new THREE.WebGLRenderer({canvas: this.canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!asked}); this.gl.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30); this.root = new THREE.Group(); this.scene.add(this.root);
+    this.scene.add(new THREE.HemisphereLight(0xeafff8, 0x14302e, 0.75)); const sun = new THREE.DirectionalLight(0xfff1e2, 0.75); sun.position.set(2, 4, 3); this.scene.add(sun);
+  }
+  load(e) {
+    this.e = e; this.n = e[this.key]; this.root.clear();
+    const mesh = (nu, nv, material, wrapV) => { const g = new THREE.BufferGeometry(), idx = []; g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nu * nv * 3), 3)); g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(nu * nv * 3).fill(1), 3));
+      for (let i = 0; i < nu; i++) for (let j = 0; j < (wrapV ? nv : nv - 1); j++) { const a = i * nv + j, b = ((i + 1) % nu) * nv + j, c = ((i + 1) % nu) * nv + (j + 1) % nv, d = i * nv + (j + 1) % nv; idx.push(a, b, c, a, c, d); }
+      g.setIndex(idx); const m = new THREE.Mesh(g, material); m.frustumCulled = false; this.root.add(m); return m; };
+    this.plasma = mesh(TH, ZE * e.nfp, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.55, side: THREE.DoubleSide}), true);
+    this.sheet = mesh(ST, SS * e.nfp, new THREE.MeshStandardMaterial({vertexColors: true, transparent: true, opacity: 0.3, roughness: 0.4, side: THREE.DoubleSide, depthWrite: false}), true);
+    const lines = new THREE.BufferGeometry(), idx = [], nv = SS * e.nfp; lines.setAttribute("position", this.sheet.geometry.attributes.position);
+    for (let i = 0; i < ST; i++) for (let j = 0; j < nv; j++) { if (i % 4 === 0) idx.push(i * nv + j, i * nv + (j + 1) % nv); if (j % 4 === 0) idx.push(i * nv + j, ((i + 1) % ST) * nv + j); }
+    lines.setIndex(idx); this.wire = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({color: 0xbfeee0, transparent: true, opacity: 0.25, depthWrite: false})); this.wire.frustumCulled = false; this.root.add(this.wire);
+    // streaks that carry the field of a piece of coil to a point of the plasma: bright head, dark tail
+    const g = new THREE.BufferGeometry(); this.nray = 700; g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(this.nray * 6), 3));
+    const tint = new Float32Array(this.nray * 6); for (let i = 0; i < this.nray; i++) tint.set([0.25, 0.1, 0.02, 1, 0.78, 0.5], 6 * i); g.setAttribute("color", new THREE.BufferAttribute(tint, 3));
+    const dot = document.createElement("canvas"); dot.width = dot.height = 32; const pen = dot.getContext("2d"), glow = pen.createRadialGradient(16, 16, 0, 16, 16, 16); glow.addColorStop(0, "#fff"); glow.addColorStop(0.35, "#ffd9a8"); glow.addColorStop(1, "#ffb27a00"); pen.fillStyle = glow; pen.fillRect(0, 0, 32, 32);
+    const h = new THREE.BufferGeometry(); h.setAttribute("position", new THREE.BufferAttribute(new Float32Array(this.nray * 3), 3));
+    const light = {transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}; this.rays = new THREE.Group(); this.streaks = new THREE.LineSegments(g, new THREE.LineBasicMaterial({vertexColors: true, ...light})); this.heads = new THREE.Points(h, new THREE.PointsMaterial({map: new THREE.CanvasTexture(dot), color: 0xffc48f, size: 0.05, ...light}));
+    this.streaks.frustumCulled = this.heads.frustumCulled = false; this.streaks.renderOrder = this.heads.renderOrder = 5; this.rays.add(this.streaks, this.heads); this.root.add(this.rays);
+    this.seed = Array.from({length: this.nray}, () => [Math.random(), Math.random(), Math.random(), Math.random(), Math.random()]);
+    this.coils = null; this.laid = null; this.makeCoils(state.cuts);
+    this.lastColor = null;
+  }
+  makeCoils(nc) {
+    if (this.coils) for (const c of this.coils) this.root.remove(c.mesh);
+    this.nc = nc; this.coils = []; const e = this.e, idx = [];
+    for (let i = 0; i < CT; i++) for (let j = 0; j < CR; j++) { const a = i * CR + j, b = ((i + 1) % CT) * CR + j, c = ((i + 1) % CT) * CR + (j + 1) % CR, d = i * CR + (j + 1) % CR; idx.push(a, c, b, a, d, c); }
+    const tables = Array.from({length: 2 * nc}, (_, i) => { const s = (i + 0.5) * Math.PI / nc, C = new Float32Array(CT * NM), S = new Float32Array(CT * NM); for (let t = 0, q = 0; t < CT; t++) for (let k = 0; k < NM; k++, q++) { const a = M[k] * t / CT * TAU - N[k] * s; C[q] = Math.cos(a); S[q] = Math.sin(a); } return {s, C, S}; });
+    for (let p = 0; p < e.nfp; p++) tables.forEach((t, i) => { const own = p === 0 && i < nc, g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(CT * CR * 3), 3)); g.setIndex(idx);
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: own ? 0xf59a5c : 0xa8694a, metalness: 0.35, roughness: 0.4, transparent: true, emissive: own ? 0x4a1c06 : 0})); m.frustumCulled = false; this.root.add(m); this.coils.push({mesh: m, table: t, phi: (t.s + p * TAU) / e.nfp, own}); });
+    this.tables = tables; this.shown = null;
+  }
+  shapePlasma(u) { // the modes arrive one after another
+    const e = this.e, pos = this.plasma.geometry.attributes.position, a = pos.array, nv = ZE * e.nfp, order = [];
+    if (this.plasmaU === u && this.plasmaE === e) return; this.plasmaU = u; this.plasmaE = e;
+    for (let m = 0; m < 5; m++) for (let n = -4; n < 5; n++) order.push([m, n, (m * 1.1 + Math.abs(n)) / 9]);
+    for (let i = 0; i < TH; i++) for (let j = 0; j < ZE; j++) { const th = i / TH * TAU, ze = (j) / ZE * TAU; let r = 0, z = 0;
+      for (const [m, n, at] of order) { const k = m * 9 + n + 4, w = m + Math.abs(n) === 0 || (m === 1 && n === 0) ? 1 : ease((u * 1.6 - at) * 2.2); r += w * e.r[k] * Math.cos(m * th - n * ze); z += w * e.z[k] * Math.sin(m * th - n * ze); }
+      for (let p = 0; p < e.nfp; p++) { const q = place([r, 0, z], (ze + p * TAU) / e.nfp); a.set(q, (i * nv + p * ZE + j) * 3); } }
+    pos.needsUpdate = true; this.plasma.geometry.computeVertexNormals();
+  }
+  colorPlasma(f) { const e = this.e, c = this.plasma.geometry.attributes.color, a = c.array, nv = ZE * e.nfp, o = [0, 0, 0];
+    for (let i = 0; i < TH; i++) for (let j = 0; j < ZE; j++) { f(i, j, o); for (let p = 0; p < e.nfp; p++) a.set(o, (i * nv + p * ZE + j) * 3); } c.needsUpdate = true; }
+  shapeSheet(coef, tint, still) { if (still && this.laid === coef) return; this.laid = still ? coef : null; const e = this.e, pos = this.sheet.geometry.attributes.position.array, col = this.sheet.geometry.attributes.color.array, nv = SS * e.nfp, o = [0, 0, 0];
+    for (let i = 0; i < ST; i++) for (let j = 0; j < SS; j++) { const q = local(coef, SHEET.c, SHEET.s, i * SS + j); tint(i / ST * TAU, j / SS * TAU, i * SS + j, o); for (let p = 0; p < e.nfp; p++) { const at = (i * nv + p * SS + j) * 3; pos.set(place(q, (j / SS * TAU + p * TAU) / e.nfp), at); col.set(o, at); } }
+    this.sheet.geometry.attributes.position.needsUpdate = this.sheet.geometry.attributes.color.needsUpdate = true; this.sheet.geometry.computeVertexNormals(); }
+  shapeCoils(coef, grow, radius) { if (this.shown && this.shown[0] === coef && this.shown[1] === grow) return; this.shown = [coef, grow]; const pts = this.tables.map(t => Array.from({length: CT}, (_, i) => local(coef, t.C, t.S, i))); this.points = [];
+    for (const c of this.coils) { const line = pts[this.tables.indexOf(c.table)], pos = c.mesh.geometry.attributes.position, a = pos.array, mid = [0, 0, 0]; for (const p of line) for (let k = 0; k < 3; k++) mid[k] += p[k] / CT;
+      for (let i = 0; i < CT; i++) { const p = line[i], n1 = line[(i + 1) % CT], n0 = line[(i + CT - 1) % CT], t = norm([n1[0] - n0[0], n1[1] - n0[1], n1[2] - n0[2]]); let o = [p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]]; const d = dot(o, t); o = norm([o[0] - d * t[0], o[1] - d * t[1], o[2] - d * t[2]]); const b = cross(t, o), rr = radius * (i / CT < grow ? 1 : 0.02);
+        for (let j = 0; j < CR; j++) { const x = Math.cos(j / CR * TAU) * rr, y = Math.sin(j / CR * TAU) * rr; a.set(place([p[0] + o[0] * x + b[0] * y, p[1] + o[1] * x + b[1] * y, p[2] + o[2] * x + b[2] * y], c.phi), (i * CR + j) * 3); } }
+      pos.needsUpdate = true; c.mesh.geometry.computeVertexNormals(); if (this.points.length < 4000) for (let i = 0; i < CT; i += 3) this.points.push(place(line[i], c.phi)); } }
+  render() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (this.w !== w || this.h !== h) { this.w = w; this.h = h; this.gl.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+    const d = 5.1 * Math.max(1, 1.25 / this.camera.aspect); this.camera.position.set(d * Math.cos(state.el) * Math.sin(state.az), d * Math.sin(state.el), d * Math.cos(state.el) * Math.cos(state.az)); this.camera.lookAt(0, -0.05, 0); this.gl.render(this.scene, this.camera); }
+}
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = a => { const n = Math.hypot(...a) || 1; return a.map(x => x / n); };
+
+// ---- small maps ------------------------------------------------------------------------------
+function tile(key, i, w, h, value, caption, dots) { const fig = $("tiles" + key).children[i], c = fig.firstChild; fig.style.visibility = value ? "visible" : "hidden"; if (!value) return;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext("2d"), im = g.createImageData(w, h), o = [0, 0, 0];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { value(x, h - 1 - y, o); const q = (y * w + x) * 4; im.data[q] = o[0] * 255; im.data[q + 1] = o[1] * 255; im.data[q + 2] = o[2] * 255; im.data[q + 3] = 255; } g.putImageData(im, 0, 0);
+  c.style.imageRendering = dots ? "pixelated" : "auto"; if (fig.lastChild.dataset.t !== caption) { fig.lastChild.dataset.t = caption; fig.lastChild.innerHTML = caption; } }
+const heat = (t, o, tint) => { t = clamp(t); for (let k = 0; k < 3; k++) o[k] = lerp([0.05, 0.15, 0.15][k], tint[k], t); };
+const signed = (v, o) => { const a = v > 0 ? [0.97, 0.76, 0.6] : [0.47, 0.78, 0.86]; heat(Math.abs(v), o, a); };
+const cap = (a, b) => `<b>${a}</b>${b}`;
+
+// ---- state and drawing -----------------------------------------------------------------------
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const state = {t: 0, play: !still, speed: 1, machine: 0, cuts: DATA.examples[0].nc, az: 0.75, el: 0.62};
+if (still) state.t = 4.6;
+const asked = /^#paso-([1-9])$/.exec(location.hash); if (asked) { state.t = asked[1] - 1 + 0.6; state.play = false; }
+let views = [];
+const mix = (a, b, u) => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = lerp(a[i], b[i], u); return o; };
+const metricNames = ["entre bobinas", "al plasma", "curvatura", "campo"];
+
+function draw(clock) {
+  const step = Math.min(8, Math.floor(state.t)), u = clamp(state.t - step), e = DATA.examples[state.machine], s = STEPS[step];
+  const module = Math.min(3, Math.floor(u * 4)), mu = clamp(u * 4 - module);
+  for (const v of views) {
+    const n = v.n, k = v.key, tint = TINT[k], coef = step < 1 ? n.base : step === 1 ? n.base : step === 2 ? n.base : step === 3 ? mix(n.base, n.first, ease(u * 1.7)) : step < 7 ? n.first : step === 7 ? mix(n.first, n.last, ease(u * 1.5)) : n.last;
+    v.shapePlasma(step === 0 ? Math.round(ease(u * 1.15) * 200) / 200 : 1);
+    // plasma colour
+    if (step === 2) { const ch = Math.floor(u * 4) % 4, f = clamp(u * 4 - Math.floor(u * 4)); v.colorPlasma((i, j, o) => { const jj = Math.floor(j / ZE * 32), a = n.trunk[ch * 1024 + i * 32 + jj], b = Math.cos(M[(ch * 31 + 9) % NM] * i / TH * TAU - N[(ch * 31 + 9) % NM] * j / ZE * TAU - clock * 2); signed(lerp(b * 0.8, a, ease(f * 2)), o); for (let q = 0; q < 3; q++) o[q] = 0.25 + 0.75 * o[q]; }); }
+    else if (step === 4) { const map = k === "P" ? n.believed : n.before, sweep = ease(u * 1.35 - 0.2) * 1.05; v.colorPlasma((i, j, o) => { if (j / ZE > sweep) { o[0] = 0.95; o[1] = 0.89; o[2] = 0.83; } else paint(map[i * ZE + j], o, 0); }); }
+    else if (step === 5 || step === 6) { const map = k === "P" ? n.believed : n.before; v.colorPlasma((i, j, o) => paint(map[i * ZE + j], o, 0)); }
+    else if (step === 7) v.colorPlasma((i, j, o) => { const w = lerp(k === "P" ? n.believed[i * ZE + j] : n.before[i * ZE + j], 0, ease(u * 2)); paint(w, o, 0); });
+    else if (step === 8) v.colorPlasma((i, j, o) => paint(lerp(n.before[i * ZE + j], n.after[i * ZE + j], ease(u * 2.4 - 0.5)), o, 0));
+    else v.colorPlasma((i, j, o) => { const w = step === 0 ? 0.12 * Math.cos(3 * i / TH * TAU - 2 * j / ZE * TAU - clock * 3) * (1 - u) : 0; o[0] = 0.95 + w; o[1] = 0.84 + w; o[2] = 0.76 + w; });
+    // sheet
+    let shape = coef, gain = 0; const part = n.parts.subarray(module * NM * 3, (module + 1) * NM * 3);
+    if (step === 1) { shape = new Float32Array(NM * 3); const skin = e.skin || (e.skin = plasmaCoef(e)); const g = ease(u * 1.4); for (let i = 0; i < NM * 3; i++) shape[i] = lerp(skin[i], n.base[i], g); }
+    if (step === 5) { gain = n.gain[module]; const a = Math.sin(mu * Math.PI) * gain; shape = coef.slice(); for (let i = 0; i < NM * 3; i++) shape[i] += a * part[i]; }
+    v.shapeSheet(shape, (t, z, at, o) => { let b = 0.72;
+      if (step === 4 && k === "P") b = 0.72 + 0.28 * Math.sin(3 * t - 2 * z - clock * 4) * Math.sin(2 * t + 3 * z + clock * 3);
+      if (step === 5) b = 0.62 + 0.38 * [Math.sin(2 * t - 2 * z - clock * 4), Math.sin(5 * z - clock * 4), Math.sin(5 * t - clock * 4), Math.sin(9 * t) * Math.sin(9 * z) * Math.sin(clock * 5)][module];
+      for (let q = 0; q < 3; q++) o[q] = lerp(0.35, 1, b) * lerp(tint[q], 1, 0.25); }, step !== 5 && !(step === 4 && k === "P"));
+    const so = step === 0 ? 0 : step === 1 ? ease(u * 3) : step === 8 ? 1 - ease(u * 2) : 1; v.sheet.material.opacity = 0.34 * so * (step === 5 ? 1.3 : step === 4 && k === "F" ? 0.35 : 1); v.wire.material.opacity = 0.3 * so; v.sheet.visible = v.wire.visible = so > 0.01;
+    // coils
+    const co = step < 3 ? 0 : 1; if (co) v.shapeCoils(step === 5 ? shape : coef, step === 3 ? ease(u * 1.8 - 0.5) : 1.01, 0.0125);
+    for (const c of v.coils) { c.mesh.visible = co > 0; c.mesh.material.opacity = c.own ? 1 : step === 8 ? lerp(0.9, 0.42, ease(u * 2)) : 0.9; c.mesh.material.depthWrite = c.mesh.material.opacity > 0.6; }
+    // Biot-Savart: from every piece of coil to every point of the plasma
+    v.rays.visible = step === 4 && k === "F" && u < 0.94;
+    if (v.rays.visible) { const a = v.streaks.geometry.attributes.position, b = v.heads.geometry.attributes.position, pa = v.plasma.geometry.attributes.position.array, np = pa.length / 3;
+      v.seed.forEach((r, i) => { const c = v.points[Math.floor(r[0] * v.points.length)]; let q = 0, best = 9; for (let z = 0; z < 7; z++) { const w = 3 * Math.floor(((r[1] + z * 0.193) % 1) * np), d = Math.hypot(pa[w] - c[0], pa[w + 1] - c[1], pa[w + 2] - c[2]); if (d < best) { best = d; q = w; } }
+        const f = (r[2] + clock * (0.3 + 0.25 * r[3])) % 1, back = Math.max(0, f - 0.22); for (let z = 0; z < 3; z++) { a.array[6 * i + z] = lerp(c[z], pa[q + z], back); a.array[6 * i + 3 + z] = b.array[3 * i + z] = lerp(c[z], pa[q + z], f); } });
+      a.needsUpdate = b.needsUpdate = true; v.streaks.material.opacity = v.heads.material.opacity = Math.min(1, 6 * u, (0.94 - u) * 9); }
+    tiles(v, step, u, module, e, clock); v.render();
+    // words
+    const r = step >= 8 ? n.m1 : n.m0; $("read" + k).innerHTML = step < 4 ? "" : k === "P" && step < 8 ? `<strong>¿?</strong><span>no conoce su error</span>` : `<strong>${r[3].toFixed(2)}</strong><span>error de campo / límite</span>`;
+    $("tag" + k).textContent = step === 4 ? (k === "P" ? (u < 0.25 ? "Imagina el error…" : `Lo que cree que falla (parecido con la realidad: ${n.corr[0].toFixed(2)})`) : (u < 0.25 ? "Cada trozo de bobina suma su campo…" : "Lo que falla de verdad")) : step === 5 ? `${MODULES[module].name}: movimiento exagerado ×${gain < 10 ? gain.toFixed(1) : Math.round(gain)}` : step === 8 ? `Nota S: ${n.s0.toFixed(2)} → ${n.s1.toFixed(2)}` : step === 3 && u > 0.6 ? `Cortada en ${state.cuts} bobinas por medio periodo` : "";
+  }
+  // shared text and rail
+  const key = step * 10 + (step === 5 ? module : 0); if (draw.key !== key) { draw.key = key; const d = step === 5 ? MODULES[module] : s; $("title").textContent = step === 5 ? `${s.title}: ${d.name.toLowerCase()}` : s.title; $("what").textContent = d.what; $("why").textContent = d.why; document.querySelectorAll("#rail button").forEach((b, i) => { b.classList.toggle("on", i === step); if (i === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+    const box = document.querySelector(".railbox"), on = document.querySelector("#rail .on"); if (box.scrollWidth > box.clientWidth) box.scrollTo({left: on.offsetLeft - box.clientWidth / 2 + 60, behavior: still ? "auto" : "smooth"}); }
+  const rail = $("rail"), bs = rail.querySelectorAll("button"), at = i => bs[i].offsetLeft + bs[i].offsetWidth / 2, x = u > 0.82 && step < 8 ? lerp(at(step), at(step + 1), ease((u - 0.82) / 0.18)) : at(step);
+  ["p", "f"].forEach((c, i) => { const p = rail.querySelector(".packet." + c); p.style.left = x + "px"; const text = s.size[i].replace("N_C", e.nc); if (p.textContent !== text) p.textContent = text; p.style.opacity = u > 0.8 || u < 0.12 ? 1 : 0; });
+  if (document.activeElement !== $("scrub")) $("scrub").value = state.t;
+}
+function plasmaCoef(e) { // the skin of the plasma written as a sheet
+  const o = new Float32Array(NM * 3); for (let k = 0; k < NM; k++) { const m = M[k], n = N[k]; if (m > 4 || Math.abs(n) > 4) continue; const q = m * 9 + n + 4, w = m * 9 - n + 4; if (m === 0 && n > 0) { o[3 * k] = e.r[q] + e.r[w]; o[3 * k + 2] = e.z[q] - e.z[w]; } else { o[3 * k] = e.r[q]; o[3 * k + 2] = e.z[q]; } } return o; }
+function tiles(v, step, u, module, e, clock) { const n = v.n, k = v.key, tint = TINT[k], T = (...a) => tile(k, ...a), none = i => T(i, 1, 1, null);
+  const stamp = `${state.machine}|${step}|${step === 5 ? module : 0}|${step === 0 ? Math.floor(u * 40) : 0}`; if (v.stamp === stamp) return; v.stamp = stamp;
+  if (step === 0) { [[e.r, "R: distancia al eje", 0.13], [e.z, "Z: altura", 0.13]].forEach(([a, name, top], i) => T(i, 9, 5, (x, y, o) => signed(clamp((y * 9 + x) / 45 < u * 1.3 ? 1 : 0) * Math.sign(a[y * 9 + x]) * Math.min(1, Math.sqrt(Math.abs(a[y * 9 + x]) / top)), o), cap(name, "45 ondas (m, n)"), true));
+    const t = e.target; T(2, 4, 1, (x, y, o) => heat(u * 1.6 > x * 0.25 ? 0.4 + 0.15 * x : 0, o, tint), cap("4 límites", `d_CC ${t[0].toFixed(2)} · d_CP ${t[1].toFixed(2)} · κ ${t[2].toFixed(1)} · ε ${(100 * t[3]).toFixed(1)} %`), true); T(3, 9, 1, (x, y, o) => heat(x === e.nfp - 2 || x === 4 + e.nc - 4 ? 1 : 0.12, o, tint), cap("La máquina", `${e.nfp} periodos, ${e.nc} bobinas`), true); }
+  else if (step === 1) ["Normal: hacia fuera", "Normal: toroidal", "Normal: vertical", "Área"].forEach((name, i) => T(i, 32, 32, (x, y, o) => signed(e.map[i * 1024 + y * 32 + x], o), cap(name, "forma del plasma, desenrollada")));
+  else if (step === 2) [0, 1, 2, 3].forEach(i => T(i, 32, 32, (x, y, o) => signed(n.trunk[i * 1024 + y * 32 + x], o), cap(`Canal ${i + 1}`, "salida real del tronco")));
+  else if (step === 3) { const d = new Float32Array(NM * 3); for (let i = 0; i < d.length; i++) d[i] = (n.first[i] - n.base[i]) / e.a; const g = Array.from({length: ST * SS}, (_, i) => local(d, SHEET.c, SHEET.s, i)); const top3 = Math.max(...g.flat().map(Math.abs)) || 1; ["Radial", "Toroidal", "Vertical"].forEach((name, i) => T(i, SS, ST, (x, y, o) => signed(g[y * SS + x][i] / top3, o), cap(name, "lo que se mueve la base"))); none(3); }
+  else if (step === 4) ["Campo B·n", "Separación", "Curvatura", "Holgura"].forEach((name, i) => { const off = [0, 0, 2, 1][i]; if (i === 0) { const map = k === "P" ? n.believed : n.before; T(0, ZE, TH, (x, y, o) => paint(map[y * ZE + x], o, 0), cap(name, k === "P" ? `adivinado, parecido ${n.corr[0].toFixed(2)}` : "calculado")); } else T(i, 32, 32, (x, y, o) => heat(0.5 + (i === 2 ? 1 : -1) * n.errors[off * 1024 + y * 32 + x] / 2.4, o, tint), cap(name, k === "P" ? `adivinado, parecido ${n.corr[i].toFixed(2)}` : "calculado")); });
+  else if (step === 5) MODULES.forEach((m, i) => { const part = n.parts.subarray(i * NM * 3, (i + 1) * NM * 3), g = Array.from({length: ST * SS}, (_, q) => Math.hypot(...local(part, SHEET.c, SHEET.s, q))), top = Math.max(...g) || 1; T(i, SS, ST, (x, y, o) => heat(g[y * SS + x] / top * (i === module ? 1 : 0.35), o, tint), cap(m.name, m.how)); });
+  else if (step === 6) MODULES.forEach((m, i) => { const top = Math.max(...n.waves) || 1; T(i, 9, 8, (x, y, o) => { let q = 0; for (let w = 0; w < NM; w++) if (M[w] === y && Math.abs(N[w]) === x) q = Math.max(q, n.waves[i * NM + w]); heat(Math.sqrt(q / top), o, tint); }, cap(m.name, `${Math.round(100 * n.share[i])} % del cambio`), true); });
+  else if (step === 7) { T(0, ZE, TH, (x, y, o) => paint(n.before[y * ZE + x], o, 0), cap("Antes", "B·n exacto de U₀")); T(1, ZE, TH, (x, y, o) => paint(n.after[y * ZE + x], o, 0), cap("Después", "B·n exacto de U₁")); none(2); none(3); }
+  else [0, 1, 2, 3].forEach(i => { const ok = n.v1[i] <= 1e-3, x1 = clamp(1 - n.v1[i] / 0.6); T(i, 60, 40, (x, y, o) => { const p = y > 24 ? clamp(1 - n.v0[i] / 0.6) : y < 16 ? x1 : -1; heat(x / 60 <= p ? (y > 24 ? 0.45 : 1) : 0.08, o, ok ? [0.93, 0.96, 0.94] : [1, 0.42, 0.42]); }, cap(["Entre bobinas", "Al plasma", "Curvatura", "Campo"][i], ok ? "cumple" : `se pasa un ${(100 * n.v1[i]).toFixed(n.v1[i] < 0.1 ? 1 : 0)} %`), true); });
+}
+
+// ---- controls --------------------------------------------------------------------------------
+function choose(i) { state.machine = i; state.cuts = DATA.examples[i].nc; for (const v of views) { v.stamp = null; v.load(DATA.examples[i]); } draw.key = null; marks(); }
+function cut(n) { state.cuts = n; for (const v of views) v.makeCoils(n); if (state.t < 3) state.t = 3.6; marks(); }
+function marks() { document.querySelectorAll("#machines button").forEach((b, i) => b.setAttribute("aria-pressed", i === state.machine)); document.querySelectorAll("#cuts button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === state.cuts)); $("play").textContent = state.play ? "Pausar" : "Seguir"; }
+$("play").onclick = () => { state.play = !state.play; marks(); };
+$("scrub").oninput = ev => { state.t = Math.min(8.999, +ev.target.value); state.play = false; marks(); };
+$("speed").onchange = ev => { state.speed = +ev.target.value; };
+$("machines").onclick = ev => { const b = ev.target.closest("button"); if (b) choose(+b.dataset.i); };
+$("cuts").onclick = ev => { const b = ev.target.closest("button"); if (b) cut(+b.dataset.n); };
+$("rail").onclick = ev => { const b = ev.target.closest("button"); if (b) { state.t = +b.dataset.i + 0.001; } };
+addEventListener("keydown", ev => { if (/INPUT|SELECT|BUTTON/.test(ev.target.tagName) && ev.key === " ") return; if (ev.target.tagName === "INPUT") return;
+  if (ev.key === " ") { ev.preventDefault(); $("play").click(); } else if (ev.key === "ArrowRight") state.t = Math.min(8, Math.floor(state.t) + 1) + 0.001; else if (ev.key === "ArrowLeft") state.t = Math.max(0, Math.floor(state.t - 0.05)) + 0.001; });
+let drag = null;
+document.querySelectorAll("canvas.gl").forEach(c => { c.onpointerdown = ev => { drag = [ev.clientX, ev.clientY]; c.setPointerCapture(ev.pointerId); }; c.onpointerup = c.onpointercancel = () => { drag = null; }; c.onpointermove = ev => { if (!drag) return; state.az -= (ev.clientX - drag[0]) * 0.008; state.el = clamp(state.el + (ev.clientY - drag[1]) * 0.006, -0.2, 1.45); drag = [ev.clientX, ev.clientY]; }; });
+
+let last = 0, clock = 0;
+function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (state.play) { clock += dt * state.speed; const step = Math.min(8, Math.floor(state.t)); state.t += dt * state.speed / LENGTH[step]; if (state.t >= 9) state.t = 0; if (!drag) state.az += dt * 0.09; }
+  draw(clock); requestAnimationFrame(frame); }
+if (window.THREE) { views = NETS.map(k => new View(k)); choose(0); requestAnimationFrame(frame); window.__lamina = {state, draw, choose, cut}; }
+else $("views").insertAdjacentHTML("beforebegin", `<p class="wrap">No se pudo cargar la librería 3D (hace falta conexión a internet).</p>`);
+}
+</script>
+</body>
+</html>
