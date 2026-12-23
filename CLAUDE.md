@@ -12,8 +12,8 @@ in the documents of section 9.
   fusion + AI portfolio and learning along the way.
 - **Question we answer (D-018):** can a network replace coil optimization? Main line = **Track A**: one
   forward pass, no physics evaluated and no training data embedded in the inference graph.
-- **Status:** phases 0-3 closed; Phase 4 done, it closes when Miguel reads its report. Active: **Phase 5**,
-  comparison of architectures, starting at stage 0. Plan and open tasks: `docs/ROADMAP.md`.
+- **Status:** phases 0-4 closed. Active: **Phase 5**, comparison of architectures, starting at stage 0. Plan
+  and open tasks: `docs/ROADMAP.md`.
 
 ## 2. Rules
 

@@ -328,7 +328,7 @@ quedan para él; guía de lectura en `docs/literature/L1_bobinas/_sintesis.md` �
 
 ### Fase 4 — Métricas diferenciables en JAX (`coilgen.physics`)
 
-> **Recortada (D-028) y ejecutada el 2026-12-23.** El núcleo y su paridad con DESC se hicieron en la Fase 2 (`docs/reports/02b_coilgen_physics.pdf`). El resto —convergencia, márgenes, protección contra colapsos y remates— está en `docs/reports/04_fase4_informe.pdf`. **Se cierra (M4, `v0.3.0`) cuando Miguel lea el informe.** Sus derivaciones a mano quedan aplazadas, sin fecha.
+> **Recortada (D-028), ejecutada y cerrada el 2026-12-23 (M4, `v0.3.0`).** El núcleo y su paridad con DESC se hicieron en la Fase 2 (`docs/reports/02b_coilgen_physics.pdf`). El resto —convergencia, márgenes, protección contra colapsos y remates— está en `docs/reports/04_fase4_informe.pdf`. Las derivaciones a mano de Miguel quedan aplazadas, sin fecha.
 
 **Objetivo.** Implementación propia, rápida, vectorizable y diferenciable de las 4 métricas del benchmark, con paridad numérica demostrada frente a las métricas DESC de upstream.
 
@@ -685,7 +685,7 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 | M1 | 2026-12-21 (2026-12-07) — **cumplido el 2026-12-15** | EDA completo, escalera trivial, split de validación | `v0.1.0` |
 | M2 | 2027-01-11 (2026-12-28) — **cumplido el 2026-12-18** | Baselines reproducidos, harness, receta pura; envío aplazado (D-030) | `v0.2.0` |
 | M3 | 2027-01-24 (2027-01-10) — **cumplido el 2026-12-22** | Revisión de literatura, diagnósticos, catálogo de arquitecturas y plan de la Fase 5 | — |
-| M4 | 2027-02-14 (2027-01-31) — **ejecutado el 2026-12-23, a falta de que Miguel lea el informe** | `coilgen.physics` validado contra DESC | `v0.3.0` |
+| M4 | 2027-02-14 (2027-01-31) — **cumplido el 2026-12-23** | `coilgen.physics` validado contra DESC | `v0.3.0` |
 | M5 | 2027-03-21 (2027-03-07) | Track A v1 con mejora medida frente a la línea base pública pura | `v0.4.0` |
 | M6 | 2027-05-02 (2027-04-18) | Track A v2 (o informe negativo) | `v0.5.0` |
 | M7 | 2027-05-30 (2027-05-16) | (Opcional) estudio offline de refinamiento: curva calidad–cómputo | `v0.6.0` |
@@ -785,7 +785,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - **Al cerrar una fase:** se comprueba la Definition of Done punto por punto, se escribe el informe de fase, Miguel hace su test de Feynman, y se revisan las fases siguientes a la luz de lo aprendido.
 - **Cambios de plan:** cualquier cambio de alcance, orden u objetivos se anota en el registro de cambios de abajo con fecha y motivo, y la decisión razonada va a la BITACORA. No se borran tareas: se marcan como `~~descartada~~` con el motivo.
 - **Hipótesis:** cuando un "(a verificar)" se confirma o se refuta, se actualiza el texto y se enlaza la evidencia.
-- **Fase activa actual:** **Fase 5**, comparación de arquitecturas, empezando por la etapa 0 (filtro de datos D-039/D-040, unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX); después, el control de dos maneras en Kaggle. La Fase 4 está ejecutada (BITACORA, Entrada 27) y se cierra cuando Miguel lea `docs/reports/04_fase4_informe.pdf`; su resultado, `configs/fase5/loss.yaml`, es la pérdida de todas las redes. Fase 3 cerrada el 2026-12-22 (BITACORA, Entrada 23; M3), con los papers ancla y el test de Feynman de Miguel diferidos; Fase 2 cerrada el 2026-12-18 (`v0.2.0`). Para arrancar la Fase 5: `docs/reports/03_fase3_informe.pdf`, `docs/reports/03b_catalogo_arquitecturas_v2.pdf`, `docs/reports/03c_datos_entrenamiento.pdf`, `docs/reports/03_literature_review.md` §5, `docs/reports/03d_arquitectura_lamina.pdf`, `docs/reports/04_fase4_informe.pdf` y BITACORA Entradas 21–27.
+- **Fase activa actual:** **Fase 5**, comparación de arquitecturas, empezando por la etapa 0 (filtro de datos D-039/D-040, unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX); después, el control de dos maneras en Kaggle. Fase 4 cerrada el 2026-12-23 (BITACORA, Entradas 27 y 28; M4, `v0.3.0`), con las derivaciones a mano y el test de Feynman de Miguel diferidos; su resultado, `configs/fase5/loss.yaml`, es la pérdida de todas las redes. Fase 3 cerrada el 2026-12-22 (BITACORA, Entrada 23; M3), con los papers ancla y el test de Feynman de Miguel diferidos; Fase 2 cerrada el 2026-12-18 (`v0.2.0`). Para arrancar la Fase 5: `docs/reports/03_fase3_informe.pdf`, `docs/reports/03b_catalogo_arquitecturas_v2.pdf`, `docs/reports/03c_datos_entrenamiento.pdf`, `docs/reports/03_literature_review.md` §5, `docs/reports/03d_arquitectura_lamina.pdf`, `docs/reports/04_fase4_informe.pdf` y BITACORA Entradas 21–28.
 
 ---
 
@@ -812,3 +812,4 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-22 | 2.6 | Un solo PC (D-041): se quita el segundo de la Fase 0, §6.1 y §9. Referencias nuevas: `docs/BENCHMARK.md` y `docs/COMPUTE.md` (D-042). El plan no cambia | Claude (Opus) + Miguel |
 | 2026-12-22 | 2.7 | Arquitectura nueva que junta FNO y módulos especializados (LÁMINA). La versión pura, LÁMINA-P, entra en la primera ronda de la Fase 5; la híbrida, LÁMINA-F, pasa a la Fase 7 (D-043) | Claude (Opus) + Miguel |
 | 2026-12-23 | 2.8 | Fase 4 ejecutada: mallas, márgenes y protección de la pérdida común de la Fase 5 (D-045 a D-048); el criterio de «100 veces más rápido» se cambia por la validación completa en menos de 10 min (D-044). Se cierra cuando Miguel lea el informe | Claude (Opus) + Miguel |
+| 2026-12-23 | 2.9 | **Fase 4 cerrada (M4 cumplido, `v0.3.0`)** tras leer Miguel el informe; derivaciones a mano y test de Feynman diferidos. Fase activa: Fase 5, etapa 0 | Claude (Opus) + Miguel |

@@ -1614,3 +1614,30 @@ Ninguna.
 
 ### Modelo(s) de Claude usados
 - Opus 5.6 (sesión principal).
+
+---
+
+## Entrada 28 — 2026-12-23 — Cierre de la Fase 4 (M4)
+
+**Sesión / Fase:** sesión 12 (PC Ryzen); cierre de la Fase 4, rama `feat/fase4`, fusionada en `main`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| `ae9afa5` | docs: phase 4 report (commit de la bitácora de la Entrada 27) |
+| (este) | docs: close phase 4 (milestone M4), roadmap v2.9, journal entry 28 |
+
+### Qué se hizo
+- **Miguel leyó el informe de la Fase 4** y autorizó el cierre: fusión en `main`, CI y etiqueta `v0.3.0`.
+- Batería completa en **un solo proceso**, como en la CI: 196 pasan, 1 omitido (24 min en este PC). Es la comprobación que faltaba en la Entrada 27, donde los tests se pasaron por partes. Benchmark oficial: 41 pasan.
+- ROADMAP v2.9 (M4 cumplido) y estado de `CLAUDE.md`.
+
+### Decisiones
+Ninguna.
+
+### Notas de traspaso
+- **Fase activa: Fase 5**, etapa 0: filtro de datos (D-039, D-040), unificación de θ, batches de una sola celda, salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX, y `train_seed` con varias máquinas. Todas las redes usan `configs/fase5/loss.yaml`.
+- Diferido para Miguel, sin bloquear: derivaciones a mano (campo de un filamento y curvatura) y test de Feynman de la Fase 4.
+
+### Modelo(s) de Claude usados
+- Opus 5.6 (sesión principal).
