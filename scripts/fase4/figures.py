@@ -241,21 +241,22 @@ def margin() -> None:
 
 
 def check() -> None:
-    """Old against new loss, seed by seed."""
+    """Change of the scores with the new loss: each seed, and the mean with its interval."""
     r = numbers("loss_check")
-    fig, axes = plt.subplots(1, 2, figsize=(8.5, 3.2))
-    for ax, name, title in zip(axes, ("S", "strict"), ("Nota S", "Strict (%)"), strict=True):
-        scale = 100 if name == "strict" else 1
-        old, new = (scale * np.array(r[name][k]) for k in ("old", "new"))
-        ax.plot([0, 1], [old, new], color=plotting.AXIS, lw=2, zorder=1)
-        ax.plot(0 * old, old, "o", color=BLUE, ms=9, **RING)
-        ax.plot(0 * new + 1, new, "o", color=ORANGE, ms=9, **RING)
-        ax.set_xticks([0, 1], ["pérdida vieja", "pérdida nueva"])
-        ax.set_xlim(-0.4, 1.4)
-        ax.set_ylim(bottom=0)
+    fig, axes = plt.subplots(1, 2, figsize=(8.5, 2.3))
+    panels = (("S", 1, 0.035, "Nota S"), ("strict", 100, 3.5, "Strict (puntos)"))
+    for ax, (name, scale, limit, title) in zip(axes, panels, strict=True):
+        seeds = scale * (np.array(r[name]["new"]) - np.array(r[name]["old"]))
         lo, hi = (scale * v for v in r[name]["interval_95"])
-        change = scale * r[name]["difference"]
-        ax.set_title(f"{title}: {change:+.3g} [{lo:+.3g}, {hi:+.3g}]", loc="left")
+        ax.axvline(0, color=plotting.AXIS, lw=1.2, zorder=1)
+        ax.plot([lo, hi], [1, 1], color=ORANGE, lw=2.5, zorder=2)
+        ax.plot(scale * r[name]["difference"], 1, "o", color=ORANGE, ms=9, **RING)
+        ax.plot(seeds, 0 * seeds, "o", color=BLUE, ms=8, **RING)
+        ax.set_yticks([0, 1], ["cada seed", "media e IC 95 %"])
+        ax.set(xlim=(-limit, limit), ylim=(-0.6, 1.7), xlabel="pérdida nueva − vieja")
+        ax.set_title(title, loc="left")
+    axes[0].axvline(-0.03, color=GREY, ls=(0, (6, 4)), lw=1.2)
+    axes[0].text(-0.0292, 0.42, "límite C6", color=GREY, fontsize=8)
     fig.tight_layout()
     plotting.save(fig, "f6_perdidas")
 

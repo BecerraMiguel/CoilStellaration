@@ -12,8 +12,8 @@ in the documents of section 9.
   fusion + AI portfolio and learning along the way.
 - **Question we answer (D-018):** can a network replace coil optimization? Main line = **Track A**: one
   forward pass, no physics evaluated and no training data embedded in the inference graph.
-- **Status:** phases 0-3 closed. Active: **Phase 5**, comparison of architectures, starting at stage 0.
-  Plan and open tasks: `docs/ROADMAP.md`.
+- **Status:** phases 0-3 closed; Phase 4 done, it closes when Miguel reads its report. Active: **Phase 5**,
+  comparison of architectures, starting at stage 0. Plan and open tasks: `docs/ROADMAP.md`.
 
 ## 2. Rules
 
@@ -35,10 +35,12 @@ in the documents of section 9.
 
 **Training**
 - Measure coil geometry independently of the curve's parameter origin: dense sampling or a random offset
-  per step. Never train against the evaluator's fixed grid (D-026).
+  per step. Never train against the evaluator's fixed grid (D-026). A quantity that compares two coils needs
+  one offset per coil (D-045).
 - The training d_CP is signed, negative inside the plasma (D-027). The unsigned one is only for parity and
   evaluation.
-- Aim inside the feasible set, with ~2 % margin per metric.
+- Phase 5 trains every network with `configs/fase5/loss.yaml` (D-045 to D-048). Margins: 4 % d_CC, 3 % d_CP,
+  3 % curvature, 15 % field error.
 - Never select a model by MSE.
 
 **Evaluation**
@@ -119,6 +121,8 @@ report.
    Detect it by the signed area of the section, not by the sign of `z_sin[1,0]` (`03c`, section 8).
 9. **Shifting a coil's parameter origin** changes the evaluator's κ_max by up to 0.8 %, enough to lose strict
    (`01_eda.md`, A3).
+10. **The Phase 2 loss was blind to most d_CC violations:** it saw 11 of 16 as met, because all coils shared
+    one offset. Fixed in the Phase 5 loss (`04_fase4_informe.md`, 3.3).
 
 ## 6. Commands
 
@@ -181,6 +185,7 @@ report are at the end of that report.
 | Phase 5 protocol, stages and criteria | `docs/reports/03_literature_review.md`, section 5 |
 | Candidate architectures (variable number of coils) | `docs/reports/03b_catalogo_arquitecturas_v2.md` |
 | LÁMINA: our FNO + specialised modules design (D-043), arguments and pilot | `docs/reports/03d_arquitectura_lamina.md` |
+| Loss of Phase 5: meshes, margins, collapse guard, speed | `docs/reports/04_fase4_informe.md` |
 | Recipe and baseline results | `docs/reports/02_fase2_informe.md` |
 | Physics and maths of our metrics | `docs/reports/02b_coilgen_physics.pdf` |
 | Diagnostics E1-E7 | `docs/reports/03_fase3_informe.md` |
@@ -193,6 +198,6 @@ report are at the end of that report.
 | `src/coilgen/physics` | the four metrics in JAX, in parity with DESC |
 | `src/coilgen/training`, `models` | losses, recipes, networks; `models/catalog_variable.py` = Phase 5 skeletons, `models/lamina.py` = LÁMINA |
 | `src/coilgen/eval`, `export` | evaluation sets `dev-300`, `val-full`, `test`; ONNX |
-| `src/coilgen/analysis` | score, diagnostics, public results, ONNX inspection |
-| `scripts/` | entry points; `fase1/`-`fase3/`, `fase5/` regenerate each report's numbers; `colab/`, `kaggle/` |
+| `src/coilgen/analysis` | score, diagnostics, mesh convergence, public results, ONNX inspection |
+| `scripts/` | entry points; `fase1/`-`fase5/` regenerate each report's numbers; `colab/`, `kaggle/` |
 | `external/coilstellaration` | upstream, pinned git submodule |

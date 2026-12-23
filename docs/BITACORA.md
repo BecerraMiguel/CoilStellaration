@@ -1557,3 +1557,60 @@ Ninguna.
 
 ### Modelo(s) de Claude usados
 - Opus 5.6 (sesión principal).
+
+---
+
+## Entrada 27 — 2026-12-23 — Fase 4: mallas, márgenes y protección de la pérdida física
+
+**Sesión / Fase:** sesión 12 (PC Ryzen y T4 de Colab); Fase 4, rama `feat/fase4`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| `ce75711` | fix(models): LAMINA-F runs when float64 is on (commit de la bitácora de la Entrada 26) |
+| `740d96d` | Merge branch 'feat/fase5-lamina': LAMINA-F runs when float64 is on |
+| `6b6ca88` | docs: phase 4 criteria, fixed before measuring |
+| `550f9a2` | feat(training): optional meshes, separate coil shifts and a collapse guard in the loss |
+| `c6c56d6` | feat(analysis): mesh convergence study of the four metrics |
+| `99e071d` | feat(training): common loss of Phase 5, with its speed and harm checks |
+| `f64fc47` | feat(training): 80 field points per coil in the common loss of Phase 5 |
+| `f618817` | feat(analysis): figures and numbers of the phase 4 study |
+| (este) | docs: phase 4 report |
+
+### Qué se hizo
+- Sesión de preguntas de Miguel sobre la fase (mallas, D-026, márgenes, colapsos, remates, criterio de velocidad). Las explicaciones están en el informe, §2, §4, §5 y §7, como pidió.
+- **Criterios escritos antes de medir** (`04_criterios.md`), con aviso de lo que ya se había visto al planificar.
+- **Test de convergencia** con 304 diseños de validación: valor real por zoom, una resolución cada vez y 20 desplazamientos.
+- **Punto ciego en d_CC, confirmado y arreglado.** La receta mueve todas las bobinas a la vez y algunos acercamientos no se ven nunca (14 % en el percentil 95, igual tras 10 que tras 320 pasos). De 16 predicciones que incumplen d_CC, la pérdida veía 11 como correctas. Con un desplazamiento propio por bobina no se escapa ninguna.
+- **Pérdida común de la Fase 5** en `configs/fase5/loss.yaml`. Las opciones nuevas están apagadas por defecto: un test fija los números de la receta de la Fase 2, y 200 pasos de entrenamiento dan pesos idénticos bit a bit con el código de `740d96d`.
+- **Protección contra colapsos**, con vigilancia en cada checkpoint. No toca ninguna de las 132,024 referencias válidas.
+- Remates: dos espiras coaxiales, cobertura de `coilgen.physics` (100 %, 185 líneas), tiempo y memoria por lote en la T4.
+- **Entrenamiento corto en la T4**, pérdida vieja contra nueva, 3 seeds: ΔS = +0.001 [−0.005, +0.007], Δstrict = −0.4 puntos [−1.4, +0.5], sin pasos con NaN. Ni daño ni mejora.
+- **Criterios C0–C7: se cumplen los ocho.** `test` no se ha usado.
+- Toda la batería de tests en verde: 52 (física y pérdida), 27 (curvas y LÁMINA), 117 (resto) y 41 (benchmark oficial).
+- Informe `04_fase4_informe.{md,pdf}`.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-044 | El criterio de cierre «≥ 100 veces más rápido que DESC» se cambia por: validación completa de `fixed_shape` (2,755 filas) en menos de 10 min en una T4, con la paridad intacta. Decisión de Miguel | Se escribió antes de medir. Con la malla oficial los dos hacen casi las mismas cuentas, y la velocidad útil la da la malla de entrenamiento | Dejarlo como no cumplido; optimizar el evaluador |
+| D-045 | En d_CC, la segunda bobina de cada par lleva su propio desplazamiento al azar. Matiza D-026 | Punto ciego permanente medido; el arreglo no cuesta tiempo | Más puntos: con 96 el error permanente baja, pero no desaparece, y cuesta un 22–48 % más |
+| D-046 | Malla de la Fase 5: 80 puntos por bobina para el campo; el resto, como la receta. Las penalizaciones se reescalan para no depender del número de puntos | Cumple C1, C2 y C4. Con 64, el campo no cumple en las referencias solas | 96 puntos (25–29 % más de tiempo); no reescalar, que da el doble de peso al campo con 8 bobinas que con 4 |
+| D-047 | Márgenes: d_CC 4 %, d_CP 3 %, curvatura **3 %** (antes 1.5 %), campo 15 %. Regla en geometría: error de malla + 2 %. Aprobados por Miguel, a falta del test, y confirmados por él | La medida da 4, 3 y 2.5 %; el último se queda en el mínimo acordado | Seguir con el 1.5 % de la receta pública |
+| D-048 | Protección contra colapsos desde el primer paso: corriente ≥ 0.15 veces la media y longitud ≥ 0.8 · 2πa, y vigilancia en cada checkpoint | Hueco real en la pérdida, aunque no se ha visto ningún caso; añadirla a mitad obligaría a repetir entrenamientos | Solo vigilar |
+
+### Incidencias
+- **El primer «valor real» no lo era.** El zoom se quedaba a medio camino cuando dos bobinas van casi paralelas. Se vio porque una malla daba una distancia menor que la «real», algo imposible. Corregido antes del estudio, y ahora hay un test que lo vigila.
+- La primera malla propuesta (96 puntos en campo y d_CC) costaba entre un 50 y un 75 % más por paso. Superaba el criterio C4 y se descartó.
+- `benchmark.py` falló en la T4 al primer intento por pasar a la red solo filas de 3 periodos.
+- **Paridad:** al comparar con las métricas del dataset, una fila de 2,755 se iba a 5.2 × 10⁻⁴ en curvatura. Es el redondeo a float32 de `load_rows` en una bobina muy picuda. En float64 la diferencia máxima es 6 × 10⁻¹¹ (2,741 filas). Queda por debajo de la tolerancia de strict.
+- Dos procesos de tests a la vez llenaron la memoria del PC y Claude Code paró tareas en segundo plano. No se perdió nada, pero en este PC los tests pesados van de uno en uno.
+
+### Notas de traspaso
+- **Miguel:** leer `04_fase4_informe.pdf`. Después, fusionar `feat/fase4` en `main` y etiquetar `v0.3.0` (cierra M4).
+- Aplazado, sin fecha: derivaciones a mano de Miguel (campo de un filamento y curvatura).
+- Siguiente: etapa 0 de la Fase 5. Repetir allí la comprobación C3 en `variable_shape` y llevar `train_seed` a varias máquinas.
+- Cómputo: una T4 de Colab, entre una y dos horas. Runtime borrado.
+
+### Modelo(s) de Claude usados
+- Opus 5.6 (sesión principal).
