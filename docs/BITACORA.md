@@ -1625,12 +1625,15 @@ Ninguna.
 | Hash | Descripción |
 |---|---|
 | `ae9afa5` | docs: phase 4 report (commit de la bitácora de la Entrada 27) |
-| (este) | docs: close phase 4 (milestone M4), roadmap v2.9, journal entry 28 |
+| `03595dc` | docs: close phase 4 (milestone M4), roadmap v2.9, journal entry 28 |
+| `53f71e7` | Merge branch 'feat/fase4': phase 4 (mesh convergence, margins and collapse guard of the physics loss) — CI de GitHub en verde, etiqueta `v0.3.0` |
+| (este) | docs: journal entry 28 with the final hashes and the CI result |
 
 ### Qué se hizo
 - **Miguel leyó el informe de la Fase 4** y autorizó el cierre: fusión en `main`, CI y etiqueta `v0.3.0`.
 - Batería completa en **un solo proceso**, como en la CI: 196 pasan, 1 omitido (24 min en este PC). Es la comprobación que faltaba en la Entrada 27, donde los tests se pasaron por partes. Benchmark oficial: 41 pasan.
 - ROADMAP v2.9 (M4 cumplido) y estado de `CLAUDE.md`.
+- Fusión de `feat/fase4` en `main` (`--no-ff`, `53f71e7`). CI de GitHub en verde a la primera (estilo 9 s, tests 7 min 15 s). Etiqueta `v0.3.0` sobre el commit de fusión.
 
 ### Decisiones
 Ninguna.
