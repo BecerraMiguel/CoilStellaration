@@ -54,6 +54,23 @@ def test_field_on_the_axis_of_one_loop():
     np.testing.assert_allclose(b[:, :2], 0.0, atol=1e-15)
 
 
+def test_field_of_two_coaxial_loops():
+    """Unique coils of different size, place and current, plus the image of each at -z: every loop
+    must add with its own position and sign (Phase 4)."""
+    loops = [(0.7, 0.4, 1e5), (0.45, 1.1, -3e4)]  # radius, height, current
+    c = jnp.asarray(np.stack([circle([0, 0, h], [1, 0, 0], [0, 1, 0], r) for r, h, _ in loops]))
+    z = jnp.array([-0.9, 0.0, 0.3, 1.1, 2.0])
+    x = jnp.stack([0 * z, 0 * z, z], -1)
+    b = biot_savart.field(x, c, jnp.array([i for *_, i in loops]), 1, 64)
+    expected = sum(
+        4e-7 * np.pi * i * r**2 / (2 * (r**2 + (z - s * h) ** 2) ** 1.5)
+        for r, h, i in loops
+        for s in (1, -1)
+    )
+    np.testing.assert_allclose(b[:, 2], expected, rtol=1e-12)
+    np.testing.assert_allclose(b[:, :2], 0.0, atol=1e-15)
+
+
 def test_chunked_field_is_the_same():
     c, i = modular_coils(wiggle=0.01)
     x = surface.points(*torus_boundary(), NFP, *surface.torus_grid(10, 7, 2.0))
