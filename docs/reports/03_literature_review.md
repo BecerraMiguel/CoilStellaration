@@ -154,7 +154,7 @@ Notas de 1 a 5 (5 = mejor; en coste, 5 = barato). **Efecto** es un juicio nuestr
 - **Entrada** (aprobado el 2026-12-20): si la sección se recorre en sentido antihorario, se aplica `r_cos[m,n] → r_cos[m,−n]`, `z_sin[m,n] → −z_sin[m,−n]` (m ≥ 1). En `variable_shape` se decide con el área con signo; el signo de `z_sin[1,0]` falla en 118 fronteras. Las bobinas no cambian.
 - **Salida:** 8 ranuras × 46 con máscara para N_C < 8; la pérdida física solo usa las N_C reales; cada ranura recibe su posición (i + 0.5)/N_C.
 - **Batches de una sola celda (N_FP, N_C)**, elegidas en proporción a sus filas. Coste físico medio por paso: 1.20 veces el de `fixed_shape` (∝ N_FP · N_C²).
-- **Presupuesto:** parámetros de la ficha (7.2–7.5 M), 3,000 pasos de MSE y 100,000 de física, batch 96, misma pérdida (D-026, D-027) y misma selección de checkpoint. Excepción: la ficha 7 no usa pérdida física.
+- **Presupuesto:** parámetros de la ficha (7.2–7.5 M), 3,000 pasos de MSE y 100,000 de física, batch 96, misma pérdida (`configs/fase5/loss.yaml`, D-044 a D-048; `04_fase4_informe.md`) y misma selección de checkpoint. Excepción: la ficha 7 no usa pérdida física.
 - **Ajuste igual para todas:** dos tasas de aprendizaje a 20,000 pasos, 1 seed.
 - **Medidas:** en las filas correctas de nuestra validación de `variable_shape` (6,971), en total, por N_FP y en la celda 3,5 (2,293): strict, S, % que cumple ε y mediana de ε/objetivo, con bootstrap de fronteras. También en todas las filas (como puntúa el benchmark), en 600 filas fijas de entrenamiento (brecha), tiempo y bobinas que cruzan el plasma u otra bobina.
 

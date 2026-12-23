@@ -1,6 +1,6 @@
 # ROADMAP — Proyecto CoilStellaration (`coilgen`)
 
-> Documento vivo compartido entre Miguel y Claude. Versión 2.7 — 2026-12-22.
+> Documento vivo compartido entre Miguel y Claude. Versión 2.8 — 2026-12-23.
 > Idioma: este documento y `docs/BITACORA.md` en español; código, commits, `README.md` y `CLAUDE.md` en inglés.
 > Las afirmaciones marcadas con **(a verificar)** son hipótesis de planificación, no hechos medidos.
 
@@ -328,7 +328,7 @@ quedan para él; guía de lectura en `docs/literature/L1_bobinas/_sintesis.md` �
 
 ### Fase 4 — Métricas diferenciables en JAX (`coilgen.physics`)
 
-> **Recortada (D-028):** el núcleo y su paridad con DESC se hicieron en la Fase 2 y están explicados en `docs/reports/02b_coilgen_physics.pdf`, que adelanta parte del entregable `04_differentiable_metrics.md`. Quedan la convergencia en resolución, la brecha rejilla–continuo y el margen, las versiones suaves si hacen falta, la protección contra coilsets colapsados y las derivaciones de Miguel.
+> **Recortada (D-028), ejecutada y cerrada el 2026-12-23 (M4, `v0.3.0`).** El núcleo y su paridad con DESC se hicieron en la Fase 2 (`docs/reports/02b_coilgen_physics.pdf`). El resto —convergencia, márgenes, protección contra colapsos y remates— está en `docs/reports/04_fase4_informe.pdf`. Las derivaciones a mano de Miguel quedan aplazadas, sin fecha.
 
 **Objetivo.** Implementación propia, rápida, vectorizable y diferenciable de las 4 métricas del benchmark, con paridad numérica demostrada frente a las métricas DESC de upstream.
 
@@ -341,24 +341,25 @@ quedan para él; guía de lectura en `docs/literature/L1_bobinas/_sintesis.md` �
 - [x] `curves.py`: evaluación de `FourierXYZCoil` (posición, tangente, segunda derivada) y curvatura; expansión de las bobinas únicas al toro completo por simetría de periodo y de stellarator, con los signos correctos de corriente.
 - [x] `surface.py`: puntos, normales y elementos de área de la frontera a partir de los coeficientes R/Z; radio menor `a` con la misma definición que upstream.
 - [x] `biot_savart.py`: campo de filamentos por cuadratura; versión por bloques para acotar memoria; opción float32/float64.
-- [ ] *(versión exacta hecha; suave, no)* `metrics.py`: d_CC (entre todas las bobinas del toro completo), d_CP, a·κ_max, ε_max y ε_mean, en versión **exacta** (para evaluar) y **suave** (soft-min/soft-max con temperatura, para entrenar).
+- [x] *(versión exacta hecha; la suave se cierra sin hacer: la pérdida ya reparte el gradiente entre muchos puntos y hay una en `analysis/diagnostics.py`)* `metrics.py`: d_CC (entre todas las bobinas del toro completo), d_CP, a·κ_max, ε_max y ε_mean, en versión **exacta** (para evaluar) y **suave** (soft-min/soft-max con temperatura, para entrenar).
 - [x] **d_CP con signo (D-027):** en el modo entrenamiento, la distancia bobina–plasma es positiva fuera del plasma y negativa dentro (p. ej. signo de la normal exterior en el punto más cercano de la frontera, o test punto-dentro-de-sección en el plano φ de cada punto de la bobina). Una bobina que cruza la frontera debe dar d_CP < 0 y violación grande. El modo evaluación conserva la d_CP sin signo del evaluador (paridad). Test: los círculos de 0.3 R0 que cortan la sección del plasma (`01b_public_results.md` §B3) dan d_CP < 0.
 - [x] `score.py`: violaciones, s_i, S y strict en JAX, idénticos a `benchmark/scoring.py`.
 - [x] **Tests de paridad** contra upstream en ≥ 200 instancias estratificadas (todas las N_FP y N_C): error relativo por métrica.
-- [ ] Estudio de convergencia en resolución: puntos de cuadratura por bobina y malla de la frontera vs. error, e igualación de las mallas que usa el evaluador.
-- [ ] *(los dos modos están hechos; falta medir la brecha y fijar el margen)* **Dos modos de medir la geometría (D-026):** modo *evaluación* con la rejilla fija de 401 puntos por bobina del evaluador (paridad, reportes) y modo *entrenamiento* independiente del origen de `t` (muestreo denso o desplazamiento aleatorio de `t` en cada paso). Test: en el modo entrenamiento, κ_max y las distancias no cambian al desplazar el origen; medir la brecha rejilla–continuo (esperada ≲ 0.8 %) y fijar con ella el margen.
+- [x] (`04_fase4_informe.md` §3; `scripts/fase4/convergence.py`) Estudio de convergencia en resolución: puntos de cuadratura por bobina y malla de la frontera vs. error, e igualación de las mallas que usa el evaluador.
+- [x] (`04_fase4_informe.md` §3–4, D-045, D-046, D-047) **Dos modos de medir la geometría (D-026):** modo *evaluación* con la rejilla fija de 401 puntos por bobina del evaluador (paridad, reportes) y modo *entrenamiento* independiente del origen de `t` (muestreo denso o desplazamiento aleatorio de `t` en cada paso). Test: en el modo entrenamiento, κ_max y las distancias no cambian al desplazar el origen; medir la brecha rejilla–continuo (esperada ≲ 0.8 %) y fijar con ella el margen.
 - [x] Tests de gradiente (diferencias finitas vs. autodiff) y de invariancias (reparametrización, permutación, escala de corriente).
-- [x] (espira y toro; faltan las dos espiras coaxiales) Casos analíticos: espira circular, dos espiras coaxiales, toro con bobinas toroidales ideales.
-- [ ] Benchmark de rendimiento: instancias/segundo en CPU local, GPU de Colab y GPUs del cluster; memoria por tamaño de lote.
+- [x] Casos analíticos: espira circular, dos espiras coaxiales, toro con bobinas toroidales ideales.
+- [x] (PC y T4; el cluster no se ha usado; `04_fase4_informe.md` §6–7) Benchmark de rendimiento: instancias/segundo en CPU local, GPU de Colab y GPUs del cluster; memoria por tamaño de lote.
+- [x] *(añadida, D-048)* Protección contra bobinas colapsadas y corrientes nulas: vigilancia en cada checkpoint y penalización.
 - [x] Validación de extremo a extremo: recalcular el score de los baselines de la Fase 2 con `coilgen.physics` y compararlo con el de DESC, instancia a instancia.
 
-**Entregables.** `src/coilgen/physics/{curves,surface,symmetry,biot_savart,metrics,score}.py`, `tests/physics/`, `notebooks/07_metric_parity.ipynb`, `notebooks/08_resolution_convergence.ipynb`, `docs/reports/04_differentiable_metrics.md`, `docs/notes/derivations.md` (derivaciones de Miguel).
+**Entregables.** `src/coilgen/physics/{curves,surface,symmetry,biot_savart,metrics,score}.py`, `tests/physics/`, `docs/reports/02b_coilgen_physics.pdf` (paridad), `configs/fase5/loss.yaml` (pérdida común de la Fase 5), `scripts/fase4/` y `docs/reports/04_fase4_informe.{md,pdf}`. Los dos notebooks previstos se sustituyen por los scripts y el informe. Aplazado: `docs/notes/derivations.md` (derivaciones de Miguel).
 
 **Definition of Done.**
-- Error relativo mediano ≤ 1e−5 y máximo ≤ 1e−4 en las 3 métricas geométricas; ≤ 1e−3 máximo en ε_max, con el objetivo de bajar a 1e−4 (la tolerancia strict del benchmark es 1e−3, así que el desajuste restante se convierte en margen de entrenamiento explícito).
-- Acuerdo en la decisión strict/no-strict ≥ 99 % de las instancias respecto al evaluador DESC.
-- Throughput ≥ 100× el de la evaluación DESC por instancia en GPU **(objetivo a confirmar con la medida de la Fase 2)**.
-- Gradientes validados; cobertura de tests del módulo ≥ 90 %.
+- [x] (máximo 2.2e−5 y 1.5e−11, Fase 2) Error relativo mediano ≤ 1e−5 y máximo ≤ 1e−4 en las 3 métricas geométricas; ≤ 1e−3 máximo en ε_max, con el objetivo de bajar a 1e−4 (la tolerancia strict del benchmark es 1e−3, así que el desajuste restante se convierte en margen de entrenamiento explícito).
+- [x] (100 %) Acuerdo en la decisión strict/no-strict ≥ 99 % de las instancias respecto al evaluador DESC.
+- [x] (5.8 min) Validación completa de `fixed_shape` (2,755 filas) en menos de 10 min en una T4, con la paridad intacta (D-044). Sustituye a «≥ 100× más rápido que DESC», que no se alcanza: son 6×.
+- [x] (100 %) Gradientes validados; cobertura de tests del módulo ≥ 90 %.
 
 **Aprendizaje para Miguel.** Ley de Biot–Savart para filamentos y su cuadratura (convergencia espectral de la regla trapezoidal en curvas periódicas); geometría diferencial de curvas (curvatura, torsión) y superficies (normal, primera forma fundamental); por qué B·n = 0 caracteriza una superficie de flujo y qué mide el flujo cuadrático; aritmética de punto flotante y cancelación. Lecturas: Zhu et al. 2018 (FOCUS), documentación de `desc.coils` y `desc.objectives`, sección de métricas del paper (Apéndice E). **Miguel deriva a mano** la expresión del campo y de la curvatura y escribe la primera versión de `curves.py`; Claude revisa.
 
@@ -684,7 +685,7 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 | M1 | 2026-12-21 (2026-12-07) — **cumplido el 2026-12-15** | EDA completo, escalera trivial, split de validación | `v0.1.0` |
 | M2 | 2027-01-11 (2026-12-28) — **cumplido el 2026-12-18** | Baselines reproducidos, harness, receta pura; envío aplazado (D-030) | `v0.2.0` |
 | M3 | 2027-01-24 (2027-01-10) — **cumplido el 2026-12-22** | Revisión de literatura, diagnósticos, catálogo de arquitecturas y plan de la Fase 5 | — |
-| M4 | 2027-02-14 (2027-01-31) | `coilgen.physics` validado contra DESC | `v0.3.0` |
+| M4 | 2027-02-14 (2027-01-31) — **cumplido el 2026-12-23** | `coilgen.physics` validado contra DESC | `v0.3.0` |
 | M5 | 2027-03-21 (2027-03-07) | Track A v1 con mejora medida frente a la línea base pública pura | `v0.4.0` |
 | M6 | 2027-05-02 (2027-04-18) | Track A v2 (o informe negativo) | `v0.5.0` |
 | M7 | 2027-05-30 (2027-05-16) | (Opcional) estudio offline de refinamiento: curva calidad–cómputo | `v0.6.0` |
@@ -696,7 +697,7 @@ Calendario tentativo a tiempo parcial (~8–10 h/semana) desde el 2026-11-12. Se
 | Punto | Cuándo | Criterio | Si no se cumple |
 |---|---|---|---|
 | G1 | Tras M2 | Baseline reproducido dentro de ±2σ; score local ≈ oficial | No avanzar: depurar harness o exportación |
-| G2 | Tras M4 | Paridad de métricas en los umbrales de la Fase 4; acuerdo strict ≥ 99 % | Usar DESC para evaluar y las métricas propias solo como pérdida con margen; revaluar el alcance del Track B en ONNX |
+| G2 | Tras M4. **Superada** (2026-12-23) | Paridad de métricas en los umbrales de la Fase 4; acuerdo strict ≥ 99 % | Usar DESC para evaluar y las métricas propias solo como pérdida con margen; revaluar el alcance del Track B en ONNX |
 | G3 | Mitad de la Fase 5 | El fine-tune con pérdida física mejora S̄ en `dev-300` de forma significativa | Sesión de diagnóstico con Fable; probar refinamiento offline para separar "pérdida" de "capacidad del modelo" |
 | G4 | Inicio de la Fase 6. Primera medida (Fase 3): +5.4 puntos con 6 seeds, no superada; la repite la ficha 6 en la Fase 5 | El oráculo best-of-K muestra margen sustancial | Saltar a la Fase 7 y reducir la 6 a destilación |
 | G5 | Inicio de la Fase 7 | Respuesta de los organizadores sobre reglas | Prohibido → estudio offline; permitido → envío etiquetado |
@@ -784,7 +785,7 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 - **Al cerrar una fase:** se comprueba la Definition of Done punto por punto, se escribe el informe de fase, Miguel hace su test de Feynman, y se revisan las fases siguientes a la luz de lo aprendido.
 - **Cambios de plan:** cualquier cambio de alcance, orden u objetivos se anota en el registro de cambios de abajo con fecha y motivo, y la decisión razonada va a la BITACORA. No se borran tareas: se marcan como `~~descartada~~` con el motivo.
 - **Hipótesis:** cuando un "(a verificar)" se confirma o se refuta, se actualiza el texto y se enlaza la evidencia.
-- **Fase activa actual:** **Fase 5**, comparación de arquitecturas, empezando por la etapa 0 (filtro de datos D-039/D-040, unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX); después, el control de dos maneras en Kaggle. Lo que queda de la Fase 4 (recortada, D-028) puede ir en paralelo. Fase 3 cerrada el 2026-12-22 (BITACORA, Entrada 23; M3), con los papers ancla y el test de Feynman de Miguel diferidos; Fase 2 cerrada el 2026-12-18 (`v0.2.0`). Para arrancar la Fase 5: `docs/reports/03_fase3_informe.pdf`, `docs/reports/03b_catalogo_arquitecturas_v2.pdf`, `docs/reports/03c_datos_entrenamiento.pdf`, `docs/reports/03_literature_review.md` §5, `docs/reports/03d_arquitectura_lamina.pdf` y BITACORA Entradas 21–25.
+- **Fase activa actual:** **Fase 5**, comparación de arquitecturas, empezando por la etapa 0 (filtro de datos D-039/D-040, unificación de θ, batches de una sola celda y salida de 8 ranuras con máscara en entrenamiento, evaluación y ONNX); después, el control de dos maneras en Kaggle. Fase 4 cerrada el 2026-12-23 (BITACORA, Entradas 27 y 28; M4, `v0.3.0`), con las derivaciones a mano y el test de Feynman de Miguel diferidos; su resultado, `configs/fase5/loss.yaml`, es la pérdida de todas las redes. Fase 3 cerrada el 2026-12-22 (BITACORA, Entrada 23; M3), con los papers ancla y el test de Feynman de Miguel diferidos; Fase 2 cerrada el 2026-12-18 (`v0.2.0`). Para arrancar la Fase 5: `docs/reports/03_fase3_informe.pdf`, `docs/reports/03b_catalogo_arquitecturas_v2.pdf`, `docs/reports/03c_datos_entrenamiento.pdf`, `docs/reports/03_literature_review.md` §5, `docs/reports/03d_arquitectura_lamina.pdf`, `docs/reports/04_fase4_informe.pdf` y BITACORA Entradas 21–28.
 
 ---
 
@@ -810,3 +811,5 @@ Principio: aportar antes de pedir. Interacciones públicas, técnicas, breves y 
 | 2026-12-22 | 2.5 | Revisión independiente corregida; también se quitan los ejemplos con bobinas que no rodean el plasma (D-040); **Fase 3 cerrada (M3 cumplido)**; fase activa: Fase 5 | Claude (Opus) + Miguel |
 | 2026-12-22 | 2.6 | Un solo PC (D-041): se quita el segundo de la Fase 0, §6.1 y §9. Referencias nuevas: `docs/BENCHMARK.md` y `docs/COMPUTE.md` (D-042). El plan no cambia | Claude (Opus) + Miguel |
 | 2026-12-22 | 2.7 | Arquitectura nueva que junta FNO y módulos especializados (LÁMINA). La versión pura, LÁMINA-P, entra en la primera ronda de la Fase 5; la híbrida, LÁMINA-F, pasa a la Fase 7 (D-043) | Claude (Opus) + Miguel |
+| 2026-12-23 | 2.8 | Fase 4 ejecutada: mallas, márgenes y protección de la pérdida común de la Fase 5 (D-045 a D-048); el criterio de «100 veces más rápido» se cambia por la validación completa en menos de 10 min (D-044). Se cierra cuando Miguel lea el informe | Claude (Opus) + Miguel |
+| 2026-12-23 | 2.9 | **Fase 4 cerrada (M4 cumplido, `v0.3.0`)** tras leer Miguel el informe; derivaciones a mano y test de Feynman diferidos. Fase activa: Fase 5, etapa 0 | Claude (Opus) + Miguel |

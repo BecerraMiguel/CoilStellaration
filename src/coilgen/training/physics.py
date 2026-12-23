@@ -24,12 +24,12 @@ from coilgen.data import STRATA
 from coilgen.models import networks
 from coilgen.models.predictor import Predictor, decode, features, n_features
 from coilgen.physics.metrics import EvalGrid
-from coilgen.training.config import TrainConfig
+from coilgen.training.config import RECIPE_VALIDATION_GRID, TrainConfig
 from coilgen.training.data import Rows, load_rows, standard_transform
-from coilgen.training.losses import Offsets, penalties
+from coilgen.training.losses import GUARD, Offsets, coil_strength, penalties
 
 NFP = 3
-VALIDATION_GRID = EvalGrid(coil=161, surf_theta=33, surf_phi=65, plasma_theta=65, plasma_phi=33)
+VALIDATION_GRID = RECIPE_VALIDATION_GRID
 
 
 def one_cycle(peak: float, steps: int, pct_start: float):
@@ -88,6 +88,17 @@ def evening_matrix(moment: np.ndarray, kind: str, damp: float) -> np.ndarray:
     return (matrix * scale).astype(np.float32)
 
 
+def weakest_coils(coeffs, currents, n_coils, minor_radius) -> tuple[np.ndarray, np.ndarray]:
+    """Least relative current and least length over ``2 pi a`` of each padded coilset, ``[n]``."""
+    real = np.arange(np.shape(currents)[1]) < np.asarray(n_coils)[:, None]
+    scale = np.shape(currents)[1] / np.asarray(n_coils)  # the mean runs over the empty slots too
+    current, length = jax.vmap(coil_strength)(
+        jnp.asarray(coeffs), jnp.asarray(currents * real), jnp.asarray(minor_radius)
+    )
+    current = np.where(real, np.asarray(current) / scale[:, None], np.inf)
+    return current.min(1), np.where(real, np.asarray(length), np.inf).min(1)
+
+
 def validate(predictor: Predictor, rows: Rows, grid: EvalGrid = VALIDATION_GRID) -> dict:
     """Strict feasibility and score on ``rows`` with exact metrics on ``grid``."""
     from coilgen.eval.fast import evaluate_many
@@ -99,6 +110,7 @@ def validate(predictor: Predictor, rows: Rows, grid: EvalGrid = VALIDATION_GRID)
     with jax.default_device(host):
         c, i = predictor.predict(*args, rows.target, rows.nfp, rows.n_coils)
         got = evaluate_many(*args, c, i, rows.nfp, rows.n_coils, grid)
+        weakest = weakest_coils(np.asarray(c), np.asarray(i), rows.n_coils, got["minor_radius"])
     s = scoring.instance_scores(got["metrics"], rows.target)
     out = {
         "strict": float(s["strict"].mean()),
@@ -106,6 +118,10 @@ def validate(predictor: Predictor, rows: Rows, grid: EvalGrid = VALIDATION_GRID)
         "missed": (s["violations"] > scoring.STRICT_TOL).mean(0).tolist(),
         "median_eps_over_target": float(np.median(got["metrics"][:, 3] / rows.target[:, 3])),
         "crosses_plasma": float(got["crosses_plasma"].mean()),
+        # watch for coils that switch off or collapse (Phase 4)
+        "least_current": float(weakest[0].min()),
+        "least_length": float(weakest[1].min()),
+        "weak_coils": float(((weakest[0] < GUARD[0]) | (weakest[1] < GUARD[1])).mean()),
     }
     for j, name in enumerate(STRATA):
         out[f"strict_{name}"] = float(s["strict"][rows.stratum == j].mean())
@@ -150,12 +166,13 @@ def train_seed(
         pred = forward(params, data["r_cos"][b], data["z_sin"][b], data["target"][i])
         return squared_error(pred, i).mean(), {}
 
+    options = h.penalty_options()
     penalty = jax.vmap(
-        lambda rc, zs, t, c, i, o: penalties(
-            rc, zs, t, c, i, NFP, o, h.theta, h.margins, h.signed_plasma_distance
-        ),
+        lambda rc, zs, t, c, i, o: penalties(rc, zs, t, c, i, NFP, o, **options),
         in_axes=(0, 0, 0, 0, 0, None),
     )
+
+    own_partner = h.random_partner_origin
 
     def physics_batch(key):
         k_row, k_other, k_move, k_grid = jax.random.split(key, 4)
@@ -168,12 +185,15 @@ def train_seed(
             x = jnp.concatenate([blend_mean + mixed, x[n_fresh:]])
         r_cos, z_sin = x[:, :45].reshape(-1, 5, 9), x[:, 45:].reshape(-1, 5, 9)
         u = jax.random.uniform(k_grid, (3,))
-        return i, (r_cos, z_sin, data["target"][i]), u
+        # a separate draw, so the recipe's other shifts stay the same
+        partner = jax.random.uniform(jax.random.fold_in(k_grid, 1)) if own_partner else None
+        return i, (r_cos, z_sin, data["target"][i]), (u, partner)
 
-    def objective(pred, i, inputs, u):
+    def objective(pred, i, inputs, shifts):
         r_cos, z_sin, target = inputs
         c, cur = decode(transform, *pred, r_cos)
-        offsets = Offsets(u[0], u[1], u[2] if h.random_coil_origin else 0.0)
+        u, partner = shifts
+        offsets = Offsets(u[0], u[1], u[2] if h.random_coil_origin else 0.0, partner)
         field, geometry, _ = penalty(r_cos, z_sin, target, c, cur, offsets)
         labelled = jnp.arange(h.batch) >= n_fresh
         per = field + h.mu * geometry + h.anchor * squared_error(pred, i) * labelled
@@ -255,7 +275,7 @@ def train_seed(
             meta = {"name": cfg.name, "seed": seed, "track": cfg.data.track, "phase": name}
             meta |= {"step": saved["step"], "n_train_rows": n}
             predictor = Predictor(model, transform, weights, meta)
-            result = validate(predictor, val)
+            result = validate(predictor, val, h.eval_grid)
             saved["seconds"] = time.time() - t0
             row = {"seed": seed, "phase": name, "step": saved["step"]}
             row |= {k: float(v) for k, v in info.items()}

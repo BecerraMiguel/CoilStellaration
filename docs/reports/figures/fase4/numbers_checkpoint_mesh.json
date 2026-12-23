@@ -1,0 +1,56 @@
+{
+ "0": {
+  "all": {
+   "rows": 2755,
+   "same_decision": 0.993103448275862,
+   "strict_official": 0.40834845735027225,
+   "strict_mesh": 0.41524500907441014,
+   "passes_only_on_the_mesh": 19,
+   "passes_only_officially": 0
+  },
+  "healthy": {
+   "rows": 2299,
+   "same_decision": 0.9930404523705959,
+   "strict_official": 0.29534580252283604,
+   "strict_mesh": 0.3023053501522401,
+   "passes_only_on_the_mesh": 16,
+   "passes_only_officially": 0
+  }
+ },
+ "1": {
+  "all": {
+   "rows": 2755,
+   "same_decision": 0.9952813067150635,
+   "strict_official": 0.4261343012704174,
+   "strict_mesh": 0.4308529945553539,
+   "passes_only_on_the_mesh": 13,
+   "passes_only_officially": 0
+  },
+  "healthy": {
+   "rows": 2299,
+   "same_decision": 0.9952153110047847,
+   "strict_official": 0.3170943888647238,
+   "strict_mesh": 0.3218790778599391,
+   "passes_only_on_the_mesh": 11,
+   "passes_only_officially": 0
+  }
+ },
+ "2": {
+  "all": {
+   "rows": 2755,
+   "same_decision": 0.9941923774954627,
+   "strict_official": 0.4294010889292196,
+   "strict_mesh": 0.4352087114337568,
+   "passes_only_on_the_mesh": 16,
+   "passes_only_officially": 0
+  },
+  "healthy": {
+   "rows": 2299,
+   "same_decision": 0.9956502827316225,
+   "strict_official": 0.3218790778599391,
+   "strict_mesh": 0.32622879512831665,
+   "passes_only_on_the_mesh": 10,
+   "passes_only_officially": 0
+  }
+ }
+}
