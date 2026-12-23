@@ -14,6 +14,8 @@ en `docs/reports/03_fase3_informe.pdf`. Las referencias están en `references.bi
 | `L6_modular/` | Módulos especializados siempre activos (idea de Miguel) | nuevo |
 | `L7_geometria/` | Conjuntos, curvas, atención y simetrías | 5 |
 | `L8_exploracion/` | Técnicas fuera de A1–A8 | nuevo |
+| `L9_otras_arquitecturas/` | VAE, GAN, flujos, grafos, KAN, Mamba | nuevo |
+| `L10_lamina/` | FNO con módulos especializados (LÁMINA); solo referencias, sin fichas | nuevo |
 
 ## Preguntas que debe contestar la fase
 

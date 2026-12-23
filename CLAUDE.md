@@ -180,6 +180,7 @@ report are at the end of that report.
 | Training data: checks and counts | `docs/reports/03c_datos_entrenamiento.md` |
 | Phase 5 protocol, stages and criteria | `docs/reports/03_literature_review.md`, section 5 |
 | Candidate architectures (variable number of coils) | `docs/reports/03b_catalogo_arquitecturas_v2.md` |
+| LÁMINA: our FNO + specialised modules design (D-043), arguments and pilot | `docs/reports/03d_arquitectura_lamina.md` |
 | Recipe and baseline results | `docs/reports/02_fase2_informe.md` |
 | Physics and maths of our metrics | `docs/reports/02b_coilgen_physics.pdf` |
 | Diagnostics E1-E7 | `docs/reports/03_fase3_informe.md` |
@@ -190,8 +191,8 @@ report are at the end of that report.
 |---|---|
 | `src/coilgen/data` | pinned revisions, loaders, tracks, own split |
 | `src/coilgen/physics` | the four metrics in JAX, in parity with DESC |
-| `src/coilgen/training`, `models` | losses, recipes, networks; `models/catalog_variable.py` = Phase 5 skeletons |
+| `src/coilgen/training`, `models` | losses, recipes, networks; `models/catalog_variable.py` = Phase 5 skeletons, `models/lamina.py` = LÁMINA |
 | `src/coilgen/eval`, `export` | evaluation sets `dev-300`, `val-full`, `test`; ONNX |
 | `src/coilgen/analysis` | score, diagnostics, public results, ONNX inspection |
-| `scripts/` | entry points; `fase1/`-`fase3/` regenerate each report's numbers; `colab/`, `kaggle/` |
+| `scripts/` | entry points; `fase1/`-`fase3/`, `fase5/` regenerate each report's numbers; `colab/`, `kaggle/` |
 | `external/coilstellaration` | upstream, pinned git submodule |

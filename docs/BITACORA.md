@@ -1470,3 +1470,58 @@ Ninguna nueva en esta entrada. Miguel decidió después quitar también esas fil
 
 ### Modelo(s) de Claude usados
 - Opus 5.6 (sesión principal).
+
+---
+
+## Entrada 25 — 2026-12-22 — LÁMINA: arquitectura nueva que junta FNO y módulos especializados
+
+**Sesión / Fase:** sesión 11 (PC Ryzen y T4 de Colab); diseño para la Fase 5, rama `feat/fase5-lamina`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| `3491736` | docs: shorter CLAUDE.md; benchmark and compute references; single PC (commit de la bitácora de la Entrada 24) |
+| `c82d033` | feat(models): LAMINA, Fourier operators with specialised modules, with its evidence and pilot |
+| (este) | docs: LAMINA report, animation and references; LAMINA-P enters phase 5 (D-043) |
+
+### Qué se hizo
+- **Idea de Miguel:** juntar las FNO y los módulos especializados del catálogo en una sola arquitectura, con una versión pura y otra que pueda usar física y nada más.
+- **Diseño, LÁMINA.** La red predice una lámina de corriente continua alrededor del plasma, cuatro módulos la corrigen y se corta en N_C bobinas. Cada módulo es un tipo distinto de operador de Fourier, según la física de su requisito. Las dos versiones solo se diferencian en el sensor: **LÁMINA-P** (7.37 M pesos) lo aprende; **LÁMINA-F** (7.39 M) lo calcula con una evaluación de Biot–Savart y distancias.
+- `src/coilgen/models/lamina.py` y `tests/test_lamina.py` (19 tests).
+- `scripts/fase5/`: medidas previas al entrenamiento, piloto, figuras, diagrama y animación.
+- Informe `docs/reports/03d_arquitectura_lamina.{md,pdf}` y animación `docs/reports/03d_lamina_animacion.html`, con lo que calculan por dentro las redes del piloto.
+- Siete referencias nuevas comprobadas (`docs/literature/L10_lamina/refs.bib`, unidas a `references.bib`).
+
+### Hallazgos
+Piloto en una T4: **una seed**, cinco máquinas de 17, 2,500 pasos de imitación y 4,000 con física; 560 casos de nuestra validación, sin degenerados, con la malla oficial. No es `val-full`: estas notas no se comparan con las de la Fase 2.
+
+| Redes puras | S, entrenamiento | S, validación | strict, validación |
+|---|---|---|---|
+| ResMLP, mismos pasos | 0.54 | 0.33 | 16.6 % |
+| ResMLP, mismo tiempo de GPU | 0.76 | 0.39 | 19.3 % |
+| LÁMINA-P | 0.66 | 0.45 | 20.5 % |
+
+- Red híbrida, aparte: LÁMINA-F, S 0.80 en entrenamiento, 0.57 en validación y strict 27.5 %.
+- P supera en S a la ResMLP con el mismo tiempo (+0.06, de +0.04 a +0.08). **En strict no está demostrado** (+1.3 puntos, de −1.3 a +3.6). Los intervalos no incluyen la seed.
+- Con 6 bobinas, que nunca vio, la distancia de P a la referencia sube un 4 %; la de la ResMLP, un 52 % (solo imitación).
+- Los módulos se especializan a medias: campo y separación, sí; curvatura casi sobra; **Holgura hace más de la mitad de la corrección y afecta a todo**. Arreglo propuesto, sin probar: que no lea el tronco.
+- Un paso con física cuesta 0.21 s, frente a 0.04 s de la ResMLP: unas 6–9 h de T4 por entrenamiento completo (estimado).
+
+### Incidencias
+- LÁMINA-F con batch de 96 no cupo en la memoria de la T4 durante la fase con física. Se usó 64 para todas las redes.
+
+### Decisiones
+| ID | Decisión | Motivo | Alternativas descartadas |
+|---|---|---|---|
+| D-043 | **LÁMINA-P entra en los entrenamientos de la Fase 5** (primera ronda, con las puras). **LÁMINA-F se deja para después, con las híbridas** (Fase 7), siempre en tabla aparte | Decisión de Miguel. P es pura (D-024) y en el piloto generaliza mejor que la ResMLP; F evalúa Biot–Savart, y la línea principal es la pura (D-018) | Entrenar también F en la Fase 5, en la tabla de híbridas |
+
+### Notas de traspaso
+- La fase activa sigue siendo la 5, etapa 0. La interfaz común debe incluir LÁMINA-P.
+- P suma unas 7–10 unidades al plan (total: 51–71, 64–89 h de T4) y 15–21 más si llega a la final.
+- **Pendiente de Miguel:** qué controles de LÁMINA-P se entrenan (`03d`, §7). El criterio de éxito pide ganar también al control propio de la red. El primero que propongo es «sin módulos».
+- Antes de la primera ronda: comprobar si P cabe con batch de 96, el del protocolo, y probar la exportación a ONNX, que está sin hacer.
+- La FNO con Biot–Savart (ficha 3) sigue en la Fase 5, como estaba.
+- Los checkpoints del piloto están solo en este PC (`outputs/colab/out/`), fuera de git.
+
+### Modelo(s) de Claude usados
+- Opus 5.6 (sesión principal).
