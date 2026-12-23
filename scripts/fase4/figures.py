@@ -52,7 +52,7 @@ def points() -> None:
     data, i = example()
     d, nfp, k = designs(data, i[3]), 3, 5
     fig = plt.figure(figsize=(10.5, 4.4))
-    ax = fig.add_axes((-0.02, 0.0, 0.5, 0.9), projection="3d")
+    ax = fig.add_axes((0.0, 0.0, 0.5, 0.9), projection="3d")
     th, ph = np.meshgrid(np.linspace(0, 2 * np.pi, 60), np.linspace(0, np.pi / nfp, 40))
     x = np.asarray(surface.points(d.r_cos, d.z_sin, nfp, jnp.ravel(th), jnp.ravel(ph)))
     x = x.reshape(*th.shape, 3)
@@ -68,7 +68,7 @@ def points() -> None:
     both = np.vstack([x.reshape(-1, 3), fine.reshape(-1, 3)])
     for axis, lo, hi in zip("xyz", both.min(0), both.max(0), strict=True):
         getattr(ax, f"set_{axis}lim")(lo, hi)
-    ax.set_box_aspect(np.ptp(both, axis=0), zoom=1.12)
+    ax.set_box_aspect(np.ptp(both, axis=0), zoom=1.25)
     ax.view_init(18, 20)
     ax.set_axis_off()
     fig.text(0.02, 0.94, "5 bobinas × 64 puntos; medio periodo de plasma, 32 × 16", color=INK)
@@ -155,7 +155,9 @@ def convergence() -> None:
                 n = [q["points"] for q in r[key]]
                 y = [q["kept"]["p95_abs"] for q in r[key]]
                 ax.plot(n, y, "o-", color=color, ms=6, label=label, **RING)
-            ax.legend(loc="lower left", title="lo que queda tras 20 pasos", title_fontsize=8)
+            style = {"frameon": True, "framealpha": 1, "edgecolor": "none"}
+            title_2 = "lo que queda tras 20 pasos"
+            ax.legend(loc="lower left", title=title_2, title_fontsize=8, **style)
             values = n
         else:
             values = [q["points"] for q in r[name]]
@@ -167,6 +169,9 @@ def convergence() -> None:
                 ax.legend(loc="lower left")
         ax.axvline(now, color=GREY, lw=1.5, ls=(0, (6, 4)), zorder=1)
         ax.text(now, 0.99, " receta", transform=ax.get_xaxis_transform(), va="top", color=GREY)
+        if name == "quadrature":
+            ax.axvline(80, color=ORANGE, lw=1.5, zorder=1)
+            ax.text(80, 0.88, " nueva", transform=ax.get_xaxis_transform(), va="top", color=GREY)
         ax.set(xscale="log", yscale="log", ylim=(1e-3, 300))
         ax.set_xticks(values, [f"{v:g}" for v in values], fontsize=8)
         ax.minorticks_off()
@@ -179,22 +184,24 @@ def convergence() -> None:
 
 def machines() -> None:
     """What the coil-coil mesh never sees, machine by machine: recipe against new."""
-    r = numbers("convergence")["meshes"]
-    old = r["recipe"]["together"]["d_CC"]["by_machine"]
-    new = r["new"]["apart"]["d_CC"]["by_machine"]
+    r = numbers("convergence")["patience"]
+    old, new = r["together_64_by_machine"], r["apart_64_by_machine"]
     names = list(old)
     fig, ax = plt.subplots(figsize=(8, 4.6))
     y = np.arange(len(names))[::-1]
     a, b = ([v[n]["worst_abs"] for n in names] for v in (old, new))
     ax.hlines(y, b, a, color=plotting.AXIS, lw=2, zorder=1)
-    ax.plot(a, y, "o", color=BLUE, ms=8, label="malla de la receta", **RING)
-    ax.plot(b, y, "o", color=ORANGE, ms=8, label="malla nueva", **RING)
+    ax.plot(a, y, "o", color=BLUE, ms=8, label="un desplazamiento para todas (receta)", **RING)
+    ax.plot(b, y, "o", color=ORANGE, ms=8, label="uno para cada bobina del par (nueva)", **RING)
     ax.axvline(MARGIN[0], color=GREY, lw=1.5, ls=(0, (6, 4)), zorder=1)
     ax.text(
         MARGIN[0], 1.0, " margen 4 %", transform=ax.get_xaxis_transform(), va="bottom", color=GREY
     )
     ax.set_yticks(y, ["{} periodos, {} bobinas".format(*n.split("_")) for n in names], fontsize=8)
-    ax.set(xscale="symlog", xlabel="d_CC: peor error que queda tras 20 pasos, de 12 diseños (%)")
+    ax.set(
+        xscale="symlog",
+        xlabel="d_CC: peor error que queda tras 320 pasos, de 12 diseños por máquina (%)",
+    )
     ax.set_xticks([0, 1, 10, 100], ["0", "1", "10", "100"])
     ax.set_xlim(left=0)
     ax.legend(loc="lower right")
@@ -225,7 +232,7 @@ def margin() -> None:
     for m, color, label in ((0.985, BLUE, "receta: 1.5 %"), (0.97, ORANGE, "nueva: 3 %")):
         b.plot(x, 1e3 * np.maximum(0, x - m) ** 2, color=color, label=label)
     b.axvline(1, color=GREY, lw=1.5, ls=(0, (6, 4)), zorder=1)
-    b.text(1.002, 0.02, "límite", transform=b.get_xaxis_transform(), color=GREY, fontsize=8)
+    b.text(1.003, 0.9, "límite", transform=b.get_xaxis_transform(), color=GREY, fontsize=8)
     b.set(xlabel="curvatura lograda / máxima permitida")
     b.set_title("Curvatura: del 1.5 al 3 %", loc="left")
     b.legend(loc="upper left")

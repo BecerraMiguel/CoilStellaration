@@ -290,11 +290,17 @@ def numbers() -> dict:
     if (OUT / "patience").exists():
         got = read("patience")
         _, at, where = np.intersect1d(got.pop("i"), t["i"], return_indices=True)
-        after = 10 * 2 ** np.arange(6)
+        after, cell = 10 * 2 ** np.arange(6), 10 * t["nfp"] + t["n_coils"]
         out["patience"] = {"steps": after.tolist()}
         for k, v in got.items():
             error = cg.optimism(v[at], t["metrics"][where, :1], 0)
             out["patience"][k] = [spread(error[:, n - 1]) for n in after]
+            out["patience"][f"{k}_by_machine"] = {
+                f"{f}_{c}": spread(error[g, -1])
+                for f in range(2, 6)
+                for c in range(4, 9)
+                if (g := reference[where] & (cell[where] == 10 * f + c)).any()
+            }
 
     out["meshes"] = {}
     for mesh in MESHES:
@@ -351,7 +357,8 @@ def summary() -> None:
                 f"  worst {r['worst_abs']:.2f}{kept}"
             )
     for name, rows in out.get("patience", {}).items():
-        print(name, [r if name == "steps" else round(r["p95_abs"], 3) for r in rows])
+        if not name.endswith("machine"):
+            print(name, [r if name == "steps" else round(r["p95_abs"], 3) for r in rows])
     for mesh, r in out["meshes"].items():
         for end in ("together", "apart"):
             for n, v in r[end].items():
