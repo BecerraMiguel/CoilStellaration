@@ -27,14 +27,14 @@ MESHES = {  # what each refinement costs, all with the rest of the new loss
     "new, recipe mesh": PenaltyGrid(),
     "new, 96 in d_CC": PenaltyGrid(spacing=96),
     "new, 96 in the field": PenaltyGrid(coil=96, spacing=64, clearance=64),
+    "new, 96 in both": PenaltyGrid(coil=96, spacing=96, clearance=64),
 }
 CELLS = ((3, 5), (5, 7), (2, 8))
 
 
 def step(args) -> dict:
     data = pilot.Data("train", args.used)
-    rows = np.flatnonzero((data.nfp == 3) & (data.nc == 5))
-    model = pilot.Model("resmlp", data, rows, 0)
+    model = pilot.Model("resmlp", data, np.arange(len(data.nc)), 0)
     u = np.array([0.3, 0.6, 0.2], np.float32)
     out = []
     variants = {k: LOSSES["new"].model_copy(update={"grid": g}) for k, g in MESHES.items()}

@@ -35,7 +35,11 @@ FIGURES = REPO_ROOT / "docs" / "reports" / "figures" / "fase4"
 USED = REPO_ROOT / "outputs" / "fase5" / "lamina"
 RECIPE = "outputs/kaggle/coilgen-recipe-final/out/runs/recipe_d026_d027_s1/seed1.npz"
 PER_MACHINE, PREDICTIONS, SHIFTS, BLOCK, PATIENCE = 12, 100, 20, 6, 320
-MESHES = {"recipe": PenaltyGrid(), "new": PenaltyGrid(coil=96, spacing=96, clearance=64)}
+MESHES = {
+    "recipe": PenaltyGrid(),
+    "fine": PenaltyGrid(coil=96, spacing=96, clearance=64),  # too expensive (C4)
+    "new": PenaltyGrid(coil=80, spacing=64, clearance=64),  # configs/fase5/loss.yaml
+}
 """Training meshes measured by ``steps``; the first one is the Phase 2 recipe's."""
 
 

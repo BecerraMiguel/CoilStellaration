@@ -5,7 +5,7 @@ theta: 0.85                       # field error: penalised from 85 % of the targ
 random_coil_origin: true          # D-026
 random_partner_origin: true       # the second coil of each pair moves on its own in d_CC
 signed_plasma_distance: true      # D-027
-grid: {coil: 96, spacing: 96, clearance: 64}   # points per coil: field, d_CC, d_CP (recipe: 64)
+grid: {coil: 80, spacing: 64, clearance: 64}   # points per coil: field, d_CC, d_CP (recipe: 64)
 even_mesh: true                   # weights that do not depend on the number of points
 min_current: 0.15                 # guard: least current, share of the coilset's mean
 min_length: 0.8                   # guard: least length, share of 2 pi a

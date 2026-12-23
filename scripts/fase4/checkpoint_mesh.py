@@ -56,6 +56,9 @@ def summary() -> None:
     healthy = ~is_degenerate(es.targets)
     out = {}
     for seed in KERNEL:
+        if sum(len(np.load(p)) for p in OUT.glob(f"{seed}_*.npy")) < len(es.nfp):
+            print("seed", seed, "is not complete")
+            continue
         got = np.concatenate([np.load(p) for p in sorted(OUT.glob(f"{seed}_*.npy"))])
         table = pd.read_parquet(folder(seed, "eval") / f"seed{seed}_val-full" / "instances.parquet")
         table = table.set_index("requirements_id").loc[es.requirements_id]
