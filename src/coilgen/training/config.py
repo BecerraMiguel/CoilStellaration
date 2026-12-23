@@ -8,7 +8,14 @@ from typing import Literal
 import pydantic
 import yaml
 
+from coilgen.data.config import REPO_ROOT
 from coilgen.models.networks import ModelConfig
+from coilgen.physics.metrics import EvalGrid
+from coilgen.training.losses import DEFAULT_GRID, PenaltyGrid
+
+RECIPE_VALIDATION_GRID = EvalGrid(
+    coil=161, surf_theta=33, surf_phi=65, plasma_theta=65, plasma_phi=33
+)
 
 
 class DataConfig(pydantic.BaseModel, extra="forbid"):
@@ -72,6 +79,29 @@ class PhysicsConfig(pydantic.BaseModel, extra="forbid"):
     """D-026: shift the coils' sampling points at random every step."""
     signed_plasma_distance: bool = False
     """D-027: a coil point inside the plasma counts as a negative distance."""
+    random_partner_origin: bool = False
+    """Phase 4: the second coil of each pair gets its own random shift in the coil-coil distance."""
+    grid: PenaltyGrid = DEFAULT_GRID
+    """Points where the penalties are measured."""
+    even_mesh: bool = False
+    """Phase 4: make the penalties independent of the number of points (``losses.mesh_weights``)."""
+    min_current: float = 0.0
+    min_length: float = 0.0
+    """Phase 4 guard: least current (share of the coilset's mean) and least length (share of the
+    plasma's perimeter 2 pi a) of a coil. 0 = no guard."""
+    eval_grid: EvalGrid = RECIPE_VALIDATION_GRID
+    """Grid of the strict feasibility that selects the checkpoint."""
+
+    def penalty_options(self) -> dict:
+        """Keyword arguments of :func:`coilgen.training.losses.penalties`."""
+        return {
+            "theta": self.theta,
+            "margins": self.margins,
+            "signed": self.signed_plasma_distance,
+            "grid": self.grid,
+            "even_mesh": self.even_mesh,
+            "floors": (self.min_current, self.min_length),
+        }
 
 
 class TrainConfig(pydantic.BaseModel, extra="forbid"):
@@ -89,8 +119,17 @@ class TrainConfig(pydantic.BaseModel, extra="forbid"):
         return self
 
 
+def load_physics(path: Path | str) -> PhysicsConfig:
+    """Read a file with only the ``physics`` block, such as the loss shared by all of Phase 5."""
+    return PhysicsConfig(**yaml.safe_load(Path(path).read_text()))
+
+
 def load_config(path: Path | str, overrides: list[str] = ()) -> TrainConfig:
-    """Read a YAML config; ``overrides`` are ``dotted.key=value`` strings (YAML values)."""
+    """Read a YAML config; ``overrides`` are ``dotted.key=value`` strings (YAML values).
+
+    ``physics: {common: FILE, ...}`` starts from the block of another file, with its path from the
+    root of the repository, and changes only the keys given next to it.
+    """
     raw = yaml.safe_load(Path(path).read_text())
     for item in overrides:
         key, value = item.split("=", 1)
@@ -99,4 +138,7 @@ def load_config(path: Path | str, overrides: list[str] = ()) -> TrainConfig:
         for p in parents:
             node = node.setdefault(p, {})
         node[last] = yaml.safe_load(value)
+    physics = raw.get("physics") or {}
+    if common := physics.pop("common", None):
+        raw["physics"] = yaml.safe_load((REPO_ROOT / common).read_text()) | physics
     return TrainConfig(**raw)
