@@ -221,6 +221,7 @@ def train(model: Model, data: Data, rows, stage: str, steps: int, batch: int, pe
 
     rng, params = np.random.default_rng(args.seed), model.params
     opt, average, seen, t0 = tx.init(params), params, [], time.time()
+    skipped = jnp.zeros(())
     names = list(pools)
     for n in range(steps):
         machine = names[n % len(names)]
@@ -230,6 +231,7 @@ def train(model: Model, data: Data, rows, stage: str, steps: int, batch: int, pe
         rate = np.float32(schedule(n))
         params, opt, average, info = step(machine, params, opt, average, b, labels, u, rate)
         seen.append(info)
+        skipped += info["skipped"]
         if n % 250 == 249 or n + 1 == steps or n == len(names):
             mean = {k: float(np.mean([float(x[k]) for x in seen[-200:]])) for k in info}
             print(
@@ -241,7 +243,9 @@ def train(model: Model, data: Data, rows, stage: str, steps: int, batch: int, pe
             )
             seen = seen[-200:]
     model.params = average
-    return {"seconds": time.time() - t0, "steps": steps, "batch": batch} | mean
+    # `mean` covers the last 200 steps; the count, all of them
+    spent = {"seconds": time.time() - t0, "steps": steps, "batch": batch}
+    return spent | mean | {"skipped_steps": int(skipped)}
 
 
 # ------------------------------------------------------------------------------------------------

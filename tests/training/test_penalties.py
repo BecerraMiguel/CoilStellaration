@@ -273,3 +273,20 @@ def test_phase_4_options_reach_the_loss_from_the_config():
     assert options["grid"] == PenaltyGrid(spacing=96) and options["floors"] == GUARD
     c, i = modular_coils(wiggle=0.01)
     assert np.isfinite(loss(c, i, **options)[0])
+
+
+def test_the_common_loss_of_phase_5_loads_and_can_be_changed(tmp_path):
+    from coilgen.data.config import REPO_ROOT
+    from coilgen.training.config import load_config, load_physics
+
+    common = load_physics(REPO_ROOT / "configs" / "fase5" / "loss.yaml")
+    assert common.fresh == 0 and common.random_partner_origin and common.even_mesh
+    assert common.penalty_options()["floors"] == GUARD
+    path = tmp_path / "x.yaml"
+    path.write_text(
+        "name: x\ndata: {track: fixed_shape, rows: benchmark, drop_outliers: false}\n"
+        "model: {kind: direct, hidden: 8, layers: 1, max_coils: 5}\n"
+        "physics: {common: configs/fase5/loss.yaml, steps: 7}\n"
+    )
+    h = load_config(path).physics
+    assert h.steps == 7 and h.margins == common.margins and h.grid == common.grid

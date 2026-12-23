@@ -1,0 +1,12 @@
+# The physics loss shared by every architecture of Phase 5 (docs/reports/04_fase4_informe.md).
+# Use it from a training config with `physics: {common: configs/fase5/loss.yaml, ...}`.
+margins: [1.04, 1.03, 0.97]       # d_CC, d_CP, curvature: mesh error + 2 %
+theta: 0.85                       # field error: penalised from 85 % of the target
+random_coil_origin: true          # D-026
+random_partner_origin: true       # the second coil of each pair moves on its own in d_CC
+signed_plasma_distance: true      # D-027
+grid: {coil: 96, spacing: 96, clearance: 64}   # points per coil: field, d_CC, d_CP (recipe: 64)
+even_mesh: true                   # weights that do not depend on the number of points
+min_current: 0.15                 # guard: least current, share of the coilset's mean
+min_length: 0.8                   # guard: least length, share of 2 pi a
+fresh: 0.0                        # no blended boundaries (D-036, D-037)

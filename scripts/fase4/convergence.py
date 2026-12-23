@@ -3,6 +3,7 @@
     uv run python scripts/fase4/convergence.py sample            # 304 designs, once
     uv run python scripts/fase4/convergence.py run --nfp 3       # ~10 min; one process per N_FP
     uv run python scripts/fase4/convergence.py steps --mesh recipe --nfp 3
+    uv run python scripts/fase4/convergence.py patience          # d_CC after 10 to 320 steps
     uv run python scripts/fase4/convergence.py summary
 
 ``run`` computes the real values and the resolution ladders; ``steps`` evaluates the training loss's
@@ -23,6 +24,8 @@ import numpy as np
 
 from coilgen.analysis import convergence as cg
 from coilgen.data.config import REPO_ROOT
+from coilgen.physics import curves, surface
+from coilgen.physics.metrics import pair_distance2
 from coilgen.training.losses import Offsets, PenaltyGrid, penalties
 
 jax.config.update("jax_enable_x64", True)
@@ -31,8 +34,8 @@ OUT = REPO_ROOT / "outputs" / "fase4"
 FIGURES = REPO_ROOT / "docs" / "reports" / "figures" / "fase4"
 USED = REPO_ROOT / "outputs" / "fase5" / "lamina"
 RECIPE = "outputs/kaggle/coilgen-recipe-final/out/runs/recipe_d026_d027_s1/seed1.npz"
-PER_MACHINE, PREDICTIONS, SHIFTS, BLOCK = 12, 100, 20, 6
-MESHES = {"recipe": PenaltyGrid()}
+PER_MACHINE, PREDICTIONS, SHIFTS, BLOCK, PATIENCE = 12, 100, 20, 6, 320
+MESHES = {"recipe": PenaltyGrid(), "new": PenaltyGrid(coil=96, spacing=96, clearance=64)}
 """Training meshes measured by ``steps``; the first one is the Phase 2 recipe's."""
 
 
@@ -169,6 +172,35 @@ def steps(mesh: str, nfp: int, limit: int | None) -> None:
         blocks(f"steps_{mesh}", rows, len(rows) if limit else 12, work)
 
 
+def patience(nfp: int, limit: int | None) -> None:
+    """What d_CC still misses after more and more steps, with both ends together and apart."""
+    data = dict(np.load(OUT / "sample.npz"))
+    rows = np.flatnonzero(data["nfp"] == nfp)[:limit]
+    arms = (("together_64", 64, False), ("apart_64", 64, True), ("apart_96", 96, True))
+
+    @jax.jit
+    def seen(d, key):
+        ci, cj = (c.astype(jnp.float32) for c in cg.close_pairs(d, nfp, 96))
+        a = surface.minor_radius(d.r_cos, d.z_sin, nfp)
+        shifts = jax.random.uniform(key, (PATIENCE, 2), jnp.float32)
+
+        def spacing(u, n, apart):
+            p = curves.evaluate(ci, curves.parameter_grid(n, u[0]))
+            q = curves.evaluate(cj, curves.parameter_grid(n, u[1] if apart else u[0]))
+            return jnp.sqrt(jax.vmap(pair_distance2)(p, q).min()) / a
+
+        return {
+            name: jax.lax.map(lambda u, n=n, apart=apart: spacing(u, n, apart), shifts)
+            for name, n, apart in arms
+        }
+
+    def work(i):
+        got = [jax.device_get(seen(designs(data, j), jax.random.key(int(j)))) for j in i]
+        return {k: np.minimum.accumulate(np.stack([g[k] for g in got]), 1) for k in got[0]}
+
+    blocks("patience", rows, 24, work)
+
+
 # ------------------------------------------------------------------------------------------------
 METRICS = ("d_CC", "d_CP", "kappa", "eps")
 LIMIT_KEPT = (2.0, 1.0, 1.0, 5.0)  # C1, % of the real value
@@ -201,17 +233,18 @@ def real_values() -> dict:
     return got | {k: sample[k][i] for k in ("target", "nfp", "n_coils", "prediction")}
 
 
-def step_errors(mesh: str, end: str, t: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """``(one step [n, shifts, 4], kept after all shifts [n, 4], usable [n, 4])`` in %."""
+def step_errors(mesh: str, end: str, t: dict) -> tuple[np.ndarray, ...]:
+    """``(one step [n, shifts, 4], kept after all shifts [n, 4], usable [n, 4])`` in %, and the
+    positions in ``t`` of the ``n`` designs measured by both."""
     got = read(f"steps_{mesh}")
-    where = np.flatnonzero(np.isin(t["i"], got["i"]))
-    seen = got[f"{end}_achieved"] * t["target"][where][:, None]
+    _, at, where = np.intersect1d(got["i"], t["i"], return_indices=True)
+    seen = got[f"{end}_achieved"][at] * t["target"][where][:, None]
     real = t["metrics"][where]
     one = np.stack([cg.optimism(seen[..., m], real[:, None, m], m) for m in range(4)], -1)
     # a coil inside the plasma has no plasma distance to compare, and breaks the quadrature
     usable = np.ones((len(where), 4), bool)
     usable[t["crosses"][where]] = [True, False, True, False]
-    return one, one.min(1), usable
+    return one, one.min(1), usable, where
 
 
 def numbers() -> dict:
@@ -250,29 +283,49 @@ def numbers() -> dict:
         ladder[name] = rows
     out["ladders"] = ladder
 
+    if (OUT / "patience").exists():
+        got = read("patience")
+        _, at, where = np.intersect1d(got.pop("i"), t["i"], return_indices=True)
+        after = 10 * 2 ** np.arange(6)
+        out["patience"] = {"steps": after.tolist()}
+        for k, v in got.items():
+            error = cg.optimism(v[at], t["metrics"][where, :1], 0)
+            out["patience"][k] = [spread(error[:, n - 1]) for n in after]
+
     out["meshes"] = {}
     for mesh in MESHES:
         if not (OUT / f"steps_{mesh}").exists():
             continue
         out["meshes"][mesh] = {"grid": MESHES[mesh]._asdict()}
         for end in ("together", "apart"):
-            one, kept, usable = step_errors(mesh, end, t)
-            r = {}
+            one, kept, usable, where = step_errors(mesh, end, t)
+            r, cell = {}, (10 * t["nfp"] + t["n_coils"])[where]
             for m, n in enumerate(METRICS):
                 u = usable[:, m]
                 r[n] = {"step": spread(one[u, :, m]), "kept": spread(kept[u, m])}
                 r[n]["C1"] = r[n]["kept"]["p95_abs"] <= LIMIT_KEPT[m]
                 r[n]["C2"] = r[n]["step"]["median"] < MARGIN[m]
                 for label, group in (("references", reference), ("predictions", ~reference)):
-                    g = group[np.isin(t["i"], read(f"steps_{mesh}")["i"])] & u
+                    g = group[where] & u
                     r[n][label] = spread(kept[g, m]) if g.any() else None
                 r[n]["by_machine"] = {
                     f"{f}_{k}": spread(kept[g, m])
                     for f in range(2, 6)
                     for k in range(4, 9)
-                    if (g := u & (t["nfp"] == f) & (t["n_coils"] == k) & reference).any()
+                    if (g := u & (cell == 10 * f + k) & reference[where]).any()
                 }
             out["meshes"][mesh][end] = r
+            # d_CC failures of the recipe's predictions that its own loss cannot see
+            got = read(f"steps_{mesh}")
+            _, at, where = np.intersect1d(got["i"], t["i"], return_indices=True)
+            seen = got[f"{end}_achieved"][at, :, 0].min(1)
+            fails = t["prediction"] & (t["metrics"][:, 0] < 0.999 * t["target"][:, 0])
+            r["d_CC"]["hidden"] = {
+                "predictions": int(t["prediction"][where].sum()),
+                "real_failures": int(fails[where].sum()),
+                "seen_as_met": int((fails[where] & (seen >= 1)).sum()),
+                "without_penalty": int((fails[where] & (seen >= 1.04)).sum()),
+            }
     return out
 
 
@@ -293,6 +346,8 @@ def summary() -> None:
                 f"  {r['points']:>5}: median {r['median']:.3f}  p95 {r['p95_abs']:.3f}"
                 f"  worst {r['worst_abs']:.2f}{kept}"
             )
+    for name, rows in out.get("patience", {}).items():
+        print(name, [r if name == "steps" else round(r["p95_abs"], 3) for r in rows])
     for mesh, r in out["meshes"].items():
         for end in ("together", "apart"):
             for n, v in r[end].items():
@@ -305,7 +360,7 @@ def summary() -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("what", choices=("sample", "run", "steps", "summary"))
+    ap.add_argument("what", choices=("sample", "run", "steps", "patience", "summary"))
     ap.add_argument("--nfp", type=int, nargs="+", default=[2, 3, 4, 5])
     ap.add_argument("--mesh", choices=MESHES, default="recipe")
     ap.add_argument("--limit", type=int, help="designs per N_FP, for a quick look")
@@ -314,5 +369,8 @@ if __name__ == "__main__":
         sample()
     if args.what == "summary":
         summary()
-    for nfp in args.nfp if args.what in ("run", "steps") else ():
-        run(nfp, args.limit) if args.what == "run" else steps(args.mesh, nfp, args.limit)
+    for nfp in args.nfp if args.what in ("run", "steps", "patience") else ():
+        if args.what == "steps":
+            steps(args.mesh, nfp, args.limit)
+        else:
+            {"run": run, "patience": patience}[args.what](nfp, args.limit)
