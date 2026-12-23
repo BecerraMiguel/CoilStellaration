@@ -1525,3 +1525,35 @@ Piloto en una T4: **una seed**, cinco máquinas de 17, 2,500 pasos de imitación
 
 ### Modelo(s) de Claude usados
 - Opus 5.6 (sesión principal).
+
+---
+
+## Entrada 26 — 2026-12-22 — Fusión de LÁMINA en `main` y arreglo de la CI
+
+**Sesión / Fase:** sesión 11 (PC Ryzen); diseño para la Fase 5, rama `feat/fase5-lamina`.
+
+### Commits
+| Hash | Descripción |
+|---|---|
+| `f5f999c` | docs: LAMINA report, animation and references; LAMINA-P enters phase 5 (D-043) (commit de la bitácora de la Entrada 25) |
+| `9ea1302` | Merge branch 'feat/fase5-lamina': LAMINA, Fourier operators with specialised modules (D-043) — **CI en rojo** |
+| (este) | fix(models): LAMINA-F runs when float64 is on |
+
+### Qué se hizo
+- Fusión de `feat/fase5-lamina` en `main` (`--no-ff`), con la autorización de Miguel. La CI de GitHub falló en nuestros tests.
+- **Arreglo** en `exact_errors` (`src/coilgen/models/lamina.py`): las bobinas pasan al mismo tipo de número que la entrada antes de calcular el campo. Con 32 bits, como en el piloto, no cambia nada.
+- Dos tests nuevos (21 en total): las dos redes con los 64 bits activados. Los demás tests de LÁMINA fijan ahora 32 bits, para no depender del orden.
+
+### Incidencias
+- **Causa:** importar DESC activa los números de 64 bits en todo el proceso. En la CI, `test_curves.py` lo importa justo antes de los tests de LÁMINA, y LÁMINA-F mezclaba 32 y 64 bits. LÁMINA-P no fallaba.
+- **Por qué no se vio aquí:** antes del commit, los tests de LÁMINA se pasaron en un proceso aparte, por la memoria de este PC.
+
+### Decisiones
+Ninguna.
+
+### Notas de traspaso
+- Al repartir los tests en procesos, pasar también `tests/test_curves.py tests/test_lamina.py` juntos: es el orden que rompió la CI.
+- Los tests de LÁMINA gastan 2–3.6 GB por proceso: dos procesos a la vez como mucho en este PC.
+
+### Modelo(s) de Claude usados
+- Opus 5.6 (sesión principal).
