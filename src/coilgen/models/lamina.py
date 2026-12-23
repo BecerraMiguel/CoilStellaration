@@ -246,7 +246,9 @@ def demodulate(r: jax.Array, theta: np.ndarray, zeta: np.ndarray, nc: int) -> Pa
 def exact_errors(sheet: Sheet, p: Plasma) -> Errors:
     """One evaluation of Biot-Savart and of the coil geometry (no weights)."""
     nfp, nc = cv.shape_of(p.batch)
-    coeffs, current = (x[:, :nc] for x in read_coils(sheet, p.batch))
+    # one dtype for coils and plasma: with x64 on (importing DESC does it) they would differ
+    dtype = p.batch.r_cos.dtype
+    coeffs, current = (x[:, :nc].astype(dtype) for x in read_coils(sheet, p.batch))
     half = (np.arange(FIELD_ZETA // 2) + 0.5) * 2 * np.pi / FIELD_ZETA
     theta, zeta = (g.ravel() for g in np.meshgrid(_ANGLE, half, indexing="ij"))
     t = curves.parameter_grid(GRID)

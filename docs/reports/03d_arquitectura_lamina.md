@@ -334,7 +334,7 @@ Propongo estos controles, para saber de dónde viene cada punto:
 Chen y otros reparten las frecuencias entre expertos con un enrutador que elige. Aquí no hay enrutador: los cuatro módulos trabajan siempre, como pedía la ficha 4. Las siete referencias nuevas están en `docs/literature/L10_lamina/refs.bib`.
 
 ```bash
-uv run pytest tests/test_lamina.py                        # 19 pruebas de las dos redes
+uv run pytest tests/test_lamina.py                        # 21 pruebas de las dos redes
 uv run python scripts/fase5/lamina_evidence.py data       # y sheet, spectral, symbol, fingerprints...
 uv run python scripts/fase5/lamina_pilot.py physics lamina_pure --out DIR --used DIR   # con GPU
 uv run python scripts/fase5/lamina_figures.py

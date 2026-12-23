@@ -13,6 +13,13 @@ OUR_BEST = 7_340_774
 MACHINES = ((3, 5), (2, 8), (5, 4))
 
 
+@pytest.fixture(autouse=True)
+def _x32():
+    """Networks train in float32; importing DESC in an earlier test turns float64 on."""
+    with jax.enable_x64(False):
+        yield
+
+
 def random_sheet(n: int, seed: int = 0) -> lamina.Sheet:
     rng = np.random.default_rng(seed)
     decay = 0.1 / (1 + lamina.SHEET_M**2 + lamina.SHEET_N**2)[None, :, None]
@@ -188,3 +195,14 @@ def test_gradients_reach_every_module(name, monkeypatch):
     assert all(np.isfinite(g).all() for g in grads.values())
     for module in (*lamina.MODULES, "trunk0", "arbiter/weights", "sheet"):
         assert any(np.abs(g).max() > 0 for k, g in grads.items() if k.startswith(module)), module
+
+
+@pytest.mark.parametrize("name", lamina.ARCHITECTURES)
+def test_twin_runs_with_x64_on(name, monkeypatch):
+    """DESC turns float64 on for the whole process; the float32 inputs must still go through."""
+    monkeypatch.setitem(lamina.SIZES, name, {"c": 6, "layers": 1, "c_module": 4, "c_sense": 4})
+    b = cv.batch_of(1, 3, 4)
+    expected = lamina.ARCHITECTURES[name](lamina.Net(), b)
+    with jax.enable_x64(True):
+        got = lamina.ARCHITECTURES[name](lamina.Net(), b)
+    np.testing.assert_allclose(got, expected, atol=1e-4)
